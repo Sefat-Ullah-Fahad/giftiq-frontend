@@ -1,0 +1,5382 @@
+{
+  "catalog": {
+    "boxes": [
+      {
+        "id": "box-3.5x3.5x1.5-kraft",
+        "name": "Kraft Brown Box",
+        "slug": "kraft-3.5x3.5x1.5",
+        "dimensions": "3.5 × 3.5 × 1.5 inches",
+        "shortDimensions": "3.5/3.5/1.5",
+        "colorKey": "kraft",
+        "colorName": "Kraft Brown Box",
+        "basePrice": 30,
+        "stock": 45,
+        "capacityLabel": "Ring, earrings or small charm",
+        "maxItems": 3,
+        "isAvailable": true,
+        "image": "/assets/aistudio/image_ca0ece5f.png",
+        "imagePosition": "center",
+        "description": "Warm artisanal corrugated kraft finish. Outer dimensions: 3.5 × 3.5 × 1.5 inches."
+      },
+      {
+        "id": "box-3.5x3.5x1.5-white",
+        "name": "White Box — Compact",
+        "slug": "white-3.5x3.5x1.5",
+        "dimensions": "3.5 × 3.5 × 1.5 inches",
+        "shortDimensions": "3.5/3.5/1.5",
+        "colorKey": "white",
+        "colorName": "White Box",
+        "basePrice": 32,
+        "stock": 45,
+        "capacityLabel": "Jewelry, charm or mini keepsake",
+        "maxItems": 3,
+        "isAvailable": true,
+        "image": "/assets/aistudio/image_d8000c8f.png",
+        "imagePosition": "center",
+        "description": "Crisp matte ivory-white rigid board. Outer dimensions: 3.5 × 3.5 × 1.5 inches."
+      },
+      {
+        "id": "box-3.5x3.5x1.5-premium",
+        "name": "White Box — Wide",
+        "slug": "white-wide-3.5x3.5x1.5",
+        "dimensions": "3.5 × 3.5 × 1.5 inches (Wide Front)",
+        "shortDimensions": "3.5/3.5/1.5",
+        "colorKey": "white",
+        "colorName": "White Box",
+        "basePrice": 34,
+        "stock": 40,
+        "capacityLabel": "Watch, perfume mini or treats",
+        "maxItems": 4,
+        "isAvailable": true,
+        "image": "/assets/aistudio/image_a19c0f13.png",
+        "imagePosition": "center",
+        "description": "Clean wide-front white presentation box. Outer dimensions: 3.5 × 3.5 × 1.5 inches."
+      },
+      {
+        "id": "box-4x4x2-white",
+        "name": "White Box",
+        "slug": "white-4x4x2",
+        "dimensions": "4 × 4 × 2 inches",
+        "shortDimensions": "4/4/2",
+        "colorKey": "white",
+        "colorName": "White Box",
+        "basePrice": 36,
+        "stock": 45,
+        "capacityLabel": "Jewelry, lip balm & 1–2 treats",
+        "maxItems": 4,
+        "isAvailable": true,
+        "image": "/assets/aistudio/image_c5e528df.png",
+        "imagePosition": "center",
+        "description": "Crisp matte ivory-white box ideal for compact gift sets. Outer dimensions: 4 × 4 × 2 inches."
+      },
+      {
+        "id": "box-8.5x5.5x3-kraft",
+        "name": "Kraft Brown Box",
+        "slug": "kraft-8.5x5.5x3",
+        "dimensions": "8.5 × 5.5 × 3 inches",
+        "shortDimensions": "8.5/5.5/3",
+        "colorKey": "kraft",
+        "colorName": "Kraft Brown Box",
+        "basePrice": 40,
+        "stock": 45,
+        "capacityLabel": "Popular hamper — 5–8 gifts",
+        "maxItems": 9,
+        "isAvailable": true,
+        "image": "/assets/aistudio/image_37c78f54.png",
+        "imagePosition": "center",
+        "description": "Warm corrugated kraft hamper box for birthdays & gifts. Outer dimensions: 8.5 × 5.5 × 3 inches."
+      },
+      {
+        "id": "box-10x8x2-kraft",
+        "name": "Kraft Brown Box",
+        "slug": "kraft-10x8x2",
+        "dimensions": "10 × 8 × 2 inches",
+        "shortDimensions": "10/8/2",
+        "colorKey": "kraft",
+        "colorName": "Kraft Brown Box",
+        "basePrice": 42,
+        "stock": 45,
+        "capacityLabel": "Flat luxury set — 7–10 gifts",
+        "maxItems": 11,
+        "isAvailable": true,
+        "image": "/assets/aistudio/image_999e9e4b.png",
+        "imagePosition": "center",
+        "description": "Wide flat kraft gift box for curated hampers and stationery. Outer dimensions: 10 × 8 × 2 inches."
+      },
+      {
+        "id": "box-combo-stack-premium",
+        "name": "Custom Assorted Size Box",
+        "slug": "custom-assorted-13x10x3",
+        "dimensions": "Up to 13 × 10 × 3 inches (Kraft or White)",
+        "shortDimensions": "12/10/2 – 13/10/3",
+        "colorKey": "premium",
+        "colorName": "Custom Premium Box",
+        "basePrice": 45,
+        "stock": 30,
+        "capacityLabel": "Grand hamper — 10–18 gifts",
+        "maxItems": 18,
+        "isAvailable": true,
+        "image": "/assets/aistudio/image_33fbcc20.png",
+        "imagePosition": "center",
+        "description": "Choose any large or custom size from our Kraft & White studio range up to 13 × 10 × 3 inches."
+      }
+    ],
+    "wrappingPapers": [
+      {
+        "id": "wrap-lavender-bow",
+        "name": "Lavender Bow & Heart",
+        "slug": "lavender-bow-heart",
+        "color": "Soft Lilac",
+        "patternType": "solid-pink",
+        "swatchPrimary": "#C8A2DF",
+        "swatchSecondary": "#7C3A9E",
+        "price": 45,
+        "stock": 90,
+        "isActive": true,
+        "image": "/assets/aistudio/weaper_6_0b68a2cc.png",
+        "imagePosition": "68% 50%",
+        "description": "Smooth lilac boutique wrap printed with satin bows, tiny hearts, and sparkles."
+      },
+      {
+        "id": "wrap-navy-bow",
+        "name": "Midnight Navy Bow & Heart",
+        "slug": "midnight-navy-bow-heart",
+        "color": "Deep Navy & Silver",
+        "patternType": "black-luxury",
+        "swatchPrimary": "#16325C",
+        "swatchSecondary": "#E5ECF5",
+        "price": 55,
+        "stock": 85,
+        "isActive": true,
+        "image": "/assets/aistudio/wraper_4_e8eefc45.png",
+        "imagePosition": "68% 50%",
+        "description": "Rich matte midnight navy wrapping paper accented with crisp silver-white bows and hearts."
+      },
+      {
+        "id": "wrap-black-gold-bow",
+        "name": "Black & Gold Bow & Heart",
+        "slug": "black-gold-bow-heart",
+        "color": "Obsidian & Gold",
+        "patternType": "luxury-gold",
+        "swatchPrimary": "#1E1D1B",
+        "swatchSecondary": "#D6B676",
+        "price": 65,
+        "stock": 75,
+        "isActive": true,
+        "image": "/assets/aistudio/wraper3_6a5532a9.png",
+        "imagePosition": "68% 50%",
+        "description": "Velvet-matte charcoal black wrap finished with warm metallic gold bows, hearts, and stars."
+      },
+      {
+        "id": "wrap-pink-bow",
+        "name": "Blush Pink Bow & Heart",
+        "slug": "blush-pink-bow-heart",
+        "color": "Rose Pink",
+        "patternType": "floral",
+        "swatchPrimary": "#F6B7C6",
+        "swatchSecondary": "#C94D7C",
+        "price": 45,
+        "stock": 100,
+        "isActive": true,
+        "image": "/assets/aistudio/wraper_2_f6bac625.png",
+        "imagePosition": "68% 50%",
+        "description": "Signature blush pink wrapping sheet patterned with dusty-rose bows and delicate hearts."
+      },
+      {
+        "id": "wrap-cream-crimson-bow",
+        "name": "Cream & Crimson Bow & Heart",
+        "slug": "cream-crimson-bow-heart",
+        "color": "Ivory & Red",
+        "patternType": "red-heart",
+        "swatchPrimary": "#F3ECE4",
+        "swatchSecondary": "#9E2133",
+        "price": 50,
+        "stock": 80,
+        "isActive": true,
+        "image": "/assets/aistudio/852a7320-15a3-468e-8680-e3ac1d26c5a7_07912821.png",
+        "imagePosition": "68% 50%",
+        "description": "Warm ivory cotton-tone wrap patterned with romantic crimson bows, hearts, and sparkles."
+      }
+    ],
+    "ribbonTypes": [
+      {
+        "id": "rt-satin",
+        "name": "Satin Ribbon",
+        "price": 35,
+        "textureStyle": "satin",
+        "description": "Silky single-faced sheen, soft drape",
+        "isAvailable": true,
+        "image": "/assets/photos/rt-satin.jpg"
+      },
+      {
+        "id": "rt-double-satin",
+        "name": "Double-Faced Satin Ribbon",
+        "price": 55,
+        "textureStyle": "double-satin",
+        "description": "Lush glossy finish on both sides",
+        "isAvailable": true,
+        "image": "/assets/photos/rt-double-satin.jpg"
+      },
+      {
+        "id": "rt-velvet",
+        "name": "Velvet Ribbon",
+        "price": 85,
+        "textureStyle": "velvet",
+        "description": "Plush heirloom velvet texture",
+        "isAvailable": true,
+        "image": "/assets/photos/rt-velvet.jpg"
+      },
+      {
+        "id": "rt-organza",
+        "name": "Organza Ribbon",
+        "price": 40,
+        "textureStyle": "organza",
+        "description": "Airy translucent woven shimmer",
+        "isAvailable": true,
+        "image": "/assets/photos/rt-organza.jpg"
+      },
+      {
+        "id": "rt-grosgrain",
+        "name": "Grosgrain Ribbon",
+        "price": 45,
+        "textureStyle": "grosgrain",
+        "description": "Crisp ribbed structured edges",
+        "isAvailable": true,
+        "image": "/assets/photos/rt-grosgrain.jpg"
+      },
+      {
+        "id": "rt-silk",
+        "name": "Silk Ribbon",
+        "price": 95,
+        "textureStyle": "silk",
+        "description": "Hand-finished raw-edge matte silk",
+        "isAvailable": true,
+        "image": "/assets/photos/rt-silk.jpg"
+      },
+      {
+        "id": "rt-metallic",
+        "name": "Metallic Ribbon",
+        "price": 65,
+        "textureStyle": "metallic",
+        "description": "Luminous woven metallic thread",
+        "isAvailable": true,
+        "image": "/assets/photos/rt-metallic.jpg"
+      },
+      {
+        "id": "rt-luxury",
+        "name": "Luxury Decorative Ribbon",
+        "price": 110,
+        "textureStyle": "luxury",
+        "description": "Wide embroidered couture gift trim",
+        "isAvailable": true,
+        "image": "/src/assets/images/ribbon_spools_luxury_1797676865976.jpg"
+      }
+    ],
+    "ribbonColors": [
+      {
+        "id": "rc-baby-pink",
+        "name": "Baby Pink",
+        "hex": "#F3C6CF",
+        "sheenHex": "#FCE3E8",
+        "isAvailable": true
+      },
+      {
+        "id": "rc-dusty-pink",
+        "name": "Dusty Pink",
+        "hex": "#C98A95",
+        "sheenHex": "#E0B2BA",
+        "isAvailable": true
+      },
+      {
+        "id": "rc-hot-pink",
+        "name": "Hot Pink",
+        "hex": "#D94B7F",
+        "sheenHex": "#F07DA8",
+        "isAvailable": true
+      },
+      {
+        "id": "rc-red",
+        "name": "Red",
+        "hex": "#B92B38",
+        "sheenHex": "#DB5A66",
+        "isAvailable": true
+      },
+      {
+        "id": "rc-burgundy",
+        "name": "Burgundy",
+        "hex": "#682132",
+        "sheenHex": "#944356",
+        "isAvailable": true
+      },
+      {
+        "id": "rc-white",
+        "name": "White",
+        "hex": "#F6F4F0",
+        "sheenHex": "#FFFFFF",
+        "isAvailable": true
+      },
+      {
+        "id": "rc-cream",
+        "name": "Cream",
+        "hex": "#EDE2D0",
+        "sheenHex": "#FAF3E7",
+        "isAvailable": true
+      },
+      {
+        "id": "rc-champagne",
+        "name": "Champagne",
+        "hex": "#D8C2B8",
+        "sheenHex": "#EEE0D9",
+        "isAvailable": true
+      },
+      {
+        "id": "rc-gold",
+        "name": "Gold",
+        "hex": "#C9A255",
+        "sheenHex": "#E7CA87",
+        "isAvailable": true
+      },
+      {
+        "id": "rc-silver",
+        "name": "Silver",
+        "hex": "#B4BAC2",
+        "sheenHex": "#E0E4E9",
+        "isAvailable": true
+      },
+      {
+        "id": "rc-black",
+        "name": "Black",
+        "hex": "#231F20",
+        "sheenHex": "#4E4749",
+        "isAvailable": true
+      },
+      {
+        "id": "rc-lavender",
+        "name": "Lavender",
+        "hex": "#B9A7D6",
+        "sheenHex": "#DBD0EC",
+        "isAvailable": true
+      },
+      {
+        "id": "rc-baby-blue",
+        "name": "Baby Blue",
+        "hex": "#A9CBE4",
+        "sheenHex": "#D1E6F5",
+        "isAvailable": true
+      },
+      {
+        "id": "rc-emerald",
+        "name": "Emerald Green",
+        "hex": "#1F634F",
+        "sheenHex": "#3B8A72",
+        "isAvailable": true
+      },
+      {
+        "id": "rc-chocolate",
+        "name": "Chocolate Brown",
+        "hex": "#5D3C2D",
+        "sheenHex": "#86604E",
+        "isAvailable": true
+      }
+    ],
+    "bowStyles": [
+      {
+        "id": "bow-classic",
+        "name": "Classic Bow",
+        "price": 25,
+        "description": "Balanced signature satin loop bow with notched tails",
+        "isAvailable": true,
+        "styleKey": "classic",
+        "image": "/src/assets/images/bow_classic_satin_1797676865597.jpg"
+      },
+      {
+        "id": "bow-double",
+        "name": "Double Layer Bow",
+        "price": 45,
+        "description": "Layered fullness for an unmistakable gift silhouette",
+        "isAvailable": true,
+        "styleKey": "double",
+        "image": "/src/assets/images/bow_double_luxury_1797676865479.jpg"
+      },
+      {
+        "id": "bow-luxury",
+        "name": "Luxury Large Bow",
+        "price": 75,
+        "description": "Oversized structured centerpiece bow crafted by hand",
+        "isAvailable": true,
+        "styleKey": "luxury-large",
+        "image": "/assets/photos/bow-luxury.jpg"
+      },
+      {
+        "id": "bow-minimal",
+        "name": "Minimal Bow",
+        "price": 15,
+        "description": "Petite single-knot tie for modern understated boxes",
+        "isAvailable": true,
+        "styleKey": "minimal",
+        "image": "/assets/photos/bow-minimal.jpg"
+      },
+      {
+        "id": "bow-butterfly",
+        "name": "Butterfly Bow",
+        "price": 55,
+        "description": "Delicate pinched wings with graceful curved streamers",
+        "isAvailable": true,
+        "styleKey": "butterfly",
+        "image": "/src/assets/images/bow_minimal_butterfly_1797676864303.jpg"
+      }
+    ],
+    "categories": [
+      {
+        "id": "cat-chocolates",
+        "slug": "chocolates",
+        "name": "Chocolates & Sweets",
+        "shortName": "Chocolates",
+        "description": "Individual chocolate bars, truffles & sweet packs with exact size pricing.",
+        "stepNumber": 4,
+        "displayOrder": 1,
+        "isActive": true
+      },
+      {
+        "id": "cat-fashion",
+        "slug": "fashion",
+        "name": "Fashion & Accessories",
+        "shortName": "Accessories",
+        "description": "Earrings, fine-look jewelry, purses, hair clips & everyday keepsakes.",
+        "stepNumber": 5,
+        "displayOrder": 2,
+        "isActive": true
+      },
+      {
+        "id": "cat-beauty",
+        "slug": "beauty",
+        "name": "Beauty & Self-Care",
+        "shortName": "Beauty",
+        "description": "Lip care, mini perfumes, sheet masks, lotions & travel skincare.",
+        "stepNumber": 6,
+        "displayOrder": 3,
+        "isActive": true
+      },
+      {
+        "id": "cat-stationery",
+        "slug": "stationery",
+        "name": "Stationery & Cute Items",
+        "shortName": "Stationery",
+        "description": "Journals, gel pens, washi tape, sticky notes & memory albums.",
+        "stepNumber": 7,
+        "displayOrder": 4,
+        "isActive": true
+      },
+      {
+        "id": "cat-lifestyle",
+        "slug": "lifestyle",
+        "name": "Mugs, Bottles & Lifestyle",
+        "shortName": "Lifestyle",
+        "description": "Ceramic mugs, tumblers, scented candles, frames & LED accents.",
+        "stepNumber": 8,
+        "displayOrder": 5,
+        "isActive": true
+      },
+      {
+        "id": "cat-flowers",
+        "slug": "flowers",
+        "name": "Flowers & Decorative Items",
+        "shortName": "Flowers",
+        "description": "Dried blooms, crochet roses, mini bouquets & botanical accents.",
+        "stepNumber": 9,
+        "displayOrder": 6,
+        "isActive": true
+      },
+      {
+        "id": "cat-birthday",
+        "slug": "birthday",
+        "name": "Birthday & Special Occasion",
+        "shortName": "Occasion",
+        "description": "Crowns, candles, cake toppers, banners & celebration accents.",
+        "stepNumber": 10,
+        "displayOrder": 7,
+        "isActive": true
+      },
+      {
+        "id": "cat-packaging",
+        "slug": "packaging",
+        "name": "Additional Packaging Accessories",
+        "shortName": "Extras",
+        "description": "Wax seals, shredded filler, tissue sheets, gift tags & cellophane.",
+        "stepNumber": 12,
+        "displayOrder": 8,
+        "isActive": true
+      }
+    ],
+    "products": [
+      {
+        "id": "dm-small",
+        "name": "Dairy Milk Small",
+        "slug": "dm-small",
+        "brand": "Cadbury",
+        "category": "chocolates",
+        "subcategory": "Cadbury Dairy Milk",
+        "description": "Smooth classic Cadbury Dairy Milk pocket bar.",
+        "visualKey": "chocolate-bar",
+        "accentColor": "#3D2266",
+        "secondaryColor": "#D4A84E",
+        "basePrice": 60,
+        "variants": [
+          {
+            "id": "dm-small-v1",
+            "label": "Small Bar (24g)",
+            "price": 60,
+            "stock": 80
+          }
+        ],
+        "stock": 80,
+        "boxCompatibility": [
+          "all"
+        ],
+        "isAvailable": true,
+        "isFeatured": true,
+        "image": "/assets/photos/dm-small.jpg"
+      },
+      {
+        "id": "dm-medium",
+        "name": "Dairy Milk Medium",
+        "slug": "dm-medium",
+        "brand": "Cadbury",
+        "category": "chocolates",
+        "subcategory": "Cadbury Dairy Milk",
+        "description": "Everyday favorite creamy milk chocolate bar.",
+        "visualKey": "chocolate-bar",
+        "accentColor": "#442673",
+        "secondaryColor": "#E0B75C",
+        "basePrice": 120,
+        "variants": [
+          {
+            "id": "dm-medium-v1",
+            "label": "Medium Bar (52g)",
+            "price": 120,
+            "stock": 65
+          }
+        ],
+        "stock": 65,
+        "boxCompatibility": [
+          "all"
+        ],
+        "isAvailable": true,
+        "isFeatured": false,
+        "image": "/assets/photos/dm-medium.jpg"
+      },
+      {
+        "id": "dm-large",
+        "name": "Dairy Milk Large",
+        "slug": "dm-large",
+        "brand": "Cadbury",
+        "category": "chocolates",
+        "subcategory": "Cadbury Dairy Milk",
+        "description": "Generous sharing-sized Cadbury Dairy Milk bar.",
+        "visualKey": "chocolate-bar",
+        "accentColor": "#351B5C",
+        "secondaryColor": "#C99B3B",
+        "basePrice": 260,
+        "variants": [
+          {
+            "id": "dm-large-v1",
+            "label": "Large Bar (120g)",
+            "price": 260,
+            "stock": 50
+          }
+        ],
+        "stock": 50,
+        "boxCompatibility": [
+          "all"
+        ],
+        "isAvailable": true,
+        "isFeatured": false,
+        "image": "/assets/photos/dm-large.jpg"
+      },
+      {
+        "id": "dm-silk",
+        "name": "Dairy Milk Silk",
+        "slug": "dm-silk",
+        "brand": "Cadbury",
+        "category": "chocolates",
+        "subcategory": "Cadbury Dairy Milk",
+        "description": "Extra-smooth velvety chocolate bar crafted for gifting.",
+        "visualKey": "chocolate-bar",
+        "accentColor": "#542A82",
+        "secondaryColor": "#EED387",
+        "basePrice": 220,
+        "variants": [
+          {
+            "id": "dm-silk-v1",
+            "label": "Silk Bar (60g)",
+            "price": 220,
+            "stock": 45
+          },
+          {
+            "id": "dm-silk-v2",
+            "label": "Silk Bar (150g)",
+            "price": 460,
+            "stock": 30
+          }
+        ],
+        "stock": 75,
+        "boxCompatibility": [
+          "all"
+        ],
+        "isAvailable": true,
+        "isFeatured": true,
+        "image": "/assets/photos/dm-silk.jpg"
+      },
+      {
+        "id": "dm-fruit-nut",
+        "name": "Dairy Milk Fruit & Nut",
+        "slug": "dm-fruit-nut",
+        "brand": "Cadbury",
+        "category": "chocolates",
+        "subcategory": "Cadbury Dairy Milk",
+        "description": "Creamy milk chocolate folded with raisins and almonds.",
+        "visualKey": "chocolate-bar",
+        "accentColor": "#4F1E5C",
+        "secondaryColor": "#C48446",
+        "basePrice": 140,
+        "variants": [
+          {
+            "id": "dm-fruit-nut-v1",
+            "label": "Regular (36g)",
+            "price": 140,
+            "stock": 55
+          },
+          {
+            "id": "dm-fruit-nut-v2",
+            "label": "Large (120g)",
+            "price": 340,
+            "stock": 32
+          }
+        ],
+        "stock": 87,
+        "boxCompatibility": [
+          "all"
+        ],
+        "isAvailable": true,
+        "isFeatured": false,
+        "image": "/assets/photos/dm-fruit-nut.jpg"
+      },
+      {
+        "id": "kk-small",
+        "name": "KitKat Small",
+        "slug": "kk-small",
+        "brand": "KitKat",
+        "category": "chocolates",
+        "subcategory": "KitKat",
+        "description": "Crisp light wafer covered in smooth milk chocolate.",
+        "visualKey": "wafer-bar",
+        "accentColor": "#C62828",
+        "secondaryColor": "#FFFFFF",
+        "basePrice": 45,
+        "variants": [
+          {
+            "id": "kk-small-v1",
+            "label": "2 Finger (18g)",
+            "price": 45,
+            "stock": 90
+          }
+        ],
+        "stock": 90,
+        "boxCompatibility": [
+          "all"
+        ],
+        "isAvailable": true,
+        "isFeatured": false,
+        "image": "/assets/photos/kk-small.jpg"
+      },
+      {
+        "id": "kk-regular",
+        "name": "KitKat Regular",
+        "slug": "kk-regular",
+        "brand": "KitKat",
+        "category": "chocolates",
+        "subcategory": "KitKat",
+        "description": "Classic four-finger snap wafer chocolate bar.",
+        "visualKey": "wafer-bar",
+        "accentColor": "#D32F2F",
+        "secondaryColor": "#F9F3EE",
+        "basePrice": 95,
+        "variants": [
+          {
+            "id": "kk-regular-v1",
+            "label": "4 Finger (41g)",
+            "price": 95,
+            "stock": 75
+          }
+        ],
+        "stock": 75,
+        "boxCompatibility": [
+          "all"
+        ],
+        "isAvailable": true,
+        "isFeatured": false,
+        "image": "/assets/photos/kk-regular.jpg"
+      },
+      {
+        "id": "kk-chunky",
+        "name": "KitKat Chunky",
+        "slug": "kk-chunky",
+        "brand": "KitKat",
+        "category": "chocolates",
+        "subcategory": "KitKat",
+        "description": "Extra-thick crispy wafer finger enrobed in chocolate.",
+        "visualKey": "wafer-bar",
+        "accentColor": "#A81C1C",
+        "secondaryColor": "#F2D0B8",
+        "basePrice": 125,
+        "variants": [
+          {
+            "id": "kk-chunky-v1",
+            "label": "Single Chunky (40g)",
+            "price": 125,
+            "stock": 60
+          }
+        ],
+        "stock": 60,
+        "boxCompatibility": [
+          "all"
+        ],
+        "isAvailable": true,
+        "isFeatured": false,
+        "image": "/assets/photos/kk-chunky.jpg"
+      },
+      {
+        "id": "kk-mini",
+        "name": "KitKat Mini Pack",
+        "slug": "kk-mini",
+        "brand": "KitKat",
+        "category": "chocolates",
+        "subcategory": "KitKat",
+        "description": "Assorted individually wrapped mini KitKat treats.",
+        "visualKey": "candy-pack",
+        "accentColor": "#B71C1C",
+        "secondaryColor": "#FBE9E7",
+        "basePrice": 260,
+        "variants": [
+          {
+            "id": "kk-mini-v1",
+            "label": "Pack of 6 Minis",
+            "price": 260,
+            "stock": 40
+          },
+          {
+            "id": "kk-mini-v2",
+            "label": "Pack of 12 Minis",
+            "price": 490,
+            "stock": 25
+          }
+        ],
+        "stock": 65,
+        "boxCompatibility": [
+          "all"
+        ],
+        "isAvailable": true,
+        "isFeatured": false,
+        "image": "/assets/photos/kk-mini.jpg"
+      },
+      {
+        "id": "kinder-joy",
+        "name": "Kinder Joy",
+        "slug": "kinder-joy",
+        "brand": "Kinder",
+        "category": "chocolates",
+        "subcategory": "Kinder",
+        "description": "Iconic cocoa-and-milk cream treat with mini spoon.",
+        "visualKey": "egg-treat",
+        "accentColor": "#F25C2A",
+        "secondaryColor": "#FFFFFF",
+        "basePrice": 115,
+        "variants": [
+          {
+            "id": "kinder-joy-v1",
+            "label": "Single Egg (20g)",
+            "price": 115,
+            "stock": 70
+          },
+          {
+            "id": "kinder-joy-v2",
+            "label": "Twin Pack",
+            "price": 220,
+            "stock": 35
+          }
+        ],
+        "stock": 105,
+        "boxCompatibility": [
+          "all"
+        ],
+        "isAvailable": true,
+        "isFeatured": true,
+        "image": "/assets/photos/kinder-joy.jpg"
+      },
+      {
+        "id": "kinder-bueno",
+        "name": "Kinder Bueno",
+        "slug": "kinder-bueno",
+        "brand": "Kinder",
+        "category": "chocolates",
+        "subcategory": "Kinder",
+        "description": "Delicate hazelnut cream filled crisp wafer duo.",
+        "visualKey": "wafer-bar",
+        "accentColor": "#E9DFD3",
+        "secondaryColor": "#C47A40",
+        "basePrice": 195,
+        "variants": [
+          {
+            "id": "kinder-bueno-v1",
+            "label": "Classic Twin Bar (43g)",
+            "price": 195,
+            "stock": 50
+          },
+          {
+            "id": "kinder-bueno-v2",
+            "label": "White Twin Bar (39g)",
+            "price": 210,
+            "stock": 35
+          }
+        ],
+        "stock": 85,
+        "boxCompatibility": [
+          "all"
+        ],
+        "isAvailable": true,
+        "isFeatured": false,
+        "image": "/assets/photos/kinder-bueno.jpg"
+      },
+      {
+        "id": "kinder-choc",
+        "name": "Kinder Chocolate",
+        "slug": "kinder-choc",
+        "brand": "Kinder",
+        "category": "chocolates",
+        "subcategory": "Kinder",
+        "description": "Silky milk chocolate fingers with sweet milky core.",
+        "visualKey": "chocolate-bar",
+        "accentColor": "#D64123",
+        "secondaryColor": "#FFFFFF",
+        "basePrice": 155,
+        "variants": [
+          {
+            "id": "kinder-choc-v1",
+            "label": "4-Bar Pack (50g)",
+            "price": 155,
+            "stock": 55
+          },
+          {
+            "id": "kinder-choc-v2",
+            "label": "8-Bar Pack (100g)",
+            "price": 295,
+            "stock": 35
+          }
+        ],
+        "stock": 90,
+        "boxCompatibility": [
+          "all"
+        ],
+        "isAvailable": true,
+        "isFeatured": false,
+        "image": "/assets/photos/kinder-choc.jpg"
+      },
+      {
+        "id": "kinder-mini",
+        "name": "Kinder Mini",
+        "slug": "kinder-mini",
+        "brand": "Kinder",
+        "category": "chocolates",
+        "subcategory": "Kinder",
+        "description": "Bite-sized individually wrapped Kinder bars.",
+        "visualKey": "candy-pack",
+        "accentColor": "#E65336",
+        "secondaryColor": "#FFF8F2",
+        "basePrice": 390,
+        "variants": [
+          {
+            "id": "kinder-mini-v1",
+            "label": "Mini Pack (120g)",
+            "price": 390,
+            "stock": 30
+          }
+        ],
+        "stock": 30,
+        "boxCompatibility": [
+          "all"
+        ],
+        "isAvailable": true,
+        "isFeatured": false,
+        "image": "/assets/photos/kinder-mini.jpg"
+      },
+      {
+        "id": "fr-single",
+        "name": "Ferrero Rocher Single",
+        "slug": "fr-single",
+        "brand": "Ferrero Rocher",
+        "category": "chocolates",
+        "subcategory": "Ferrero Rocher",
+        "description": "Signature golden-foil whole hazelnut praline truffle.",
+        "visualKey": "truffle-gold",
+        "accentColor": "#C49A3A",
+        "secondaryColor": "#5C3A21",
+        "basePrice": 85,
+        "variants": [
+          {
+            "id": "fr-single-v1",
+            "label": "1 Piece",
+            "price": 85,
+            "stock": 100
+          }
+        ],
+        "stock": 100,
+        "boxCompatibility": [
+          "all"
+        ],
+        "isAvailable": true,
+        "isFeatured": false,
+        "image": "/assets/photos/fr-single.jpg"
+      },
+      {
+        "id": "fr-3pc",
+        "name": "Ferrero Rocher 3 Pieces",
+        "slug": "fr-3pc",
+        "brand": "Ferrero Rocher",
+        "category": "chocolates",
+        "subcategory": "Ferrero Rocher",
+        "description": "Elegant three-piece golden truffle pack.",
+        "visualKey": "truffle-gold",
+        "accentColor": "#B88D31",
+        "secondaryColor": "#4A2E19",
+        "basePrice": 240,
+        "variants": [
+          {
+            "id": "fr-3pc-v1",
+            "label": "3-Piece Strip",
+            "price": 240,
+            "stock": 60
+          }
+        ],
+        "stock": 60,
+        "boxCompatibility": [
+          "all"
+        ],
+        "isAvailable": true,
+        "isFeatured": true,
+        "image": "/assets/photos/fr-3pc.jpg"
+      },
+      {
+        "id": "fr-5pc",
+        "name": "Ferrero Rocher 5 Pieces",
+        "slug": "fr-5pc",
+        "brand": "Ferrero Rocher",
+        "category": "chocolates",
+        "subcategory": "Ferrero Rocher",
+        "description": "Refined five-piece presentation box of golden pralines.",
+        "visualKey": "truffle-gold",
+        "accentColor": "#A67E28",
+        "secondaryColor": "#3F2614",
+        "basePrice": 395,
+        "variants": [
+          {
+            "id": "fr-5pc-v1",
+            "label": "5-Piece Box",
+            "price": 395,
+            "stock": 45
+          }
+        ],
+        "stock": 45,
+        "boxCompatibility": [
+          "all"
+        ],
+        "isAvailable": true,
+        "isFeatured": false,
+        "image": "/assets/photos/fr-5pc.jpg"
+      },
+      {
+        "id": "fr-8pc",
+        "name": "Ferrero Rocher 8 Pieces",
+        "slug": "fr-8pc",
+        "brand": "Ferrero Rocher",
+        "category": "chocolates",
+        "subcategory": "Ferrero Rocher",
+        "description": "Gift-ready eight-piece assorted Ferrero Rocher collection.",
+        "visualKey": "truffle-gold",
+        "accentColor": "#967022",
+        "secondaryColor": "#331E0F",
+        "basePrice": 640,
+        "variants": [
+          {
+            "id": "fr-8pc-v1",
+            "label": "8-Piece Heart/Box",
+            "price": 640,
+            "stock": 30
+          }
+        ],
+        "stock": 30,
+        "boxCompatibility": [
+          "all"
+        ],
+        "isAvailable": true,
+        "isFeatured": false,
+        "image": "/assets/photos/fr-8pc.jpg"
+      },
+      {
+        "id": "snickers",
+        "name": "Snickers",
+        "slug": "snickers",
+        "brand": "Snickers",
+        "category": "chocolates",
+        "subcategory": "Other Chocolates",
+        "description": "Roasted peanuts, nougat, and caramel in milk chocolate.",
+        "visualKey": "chocolate-bar",
+        "accentColor": "#4A2A1D",
+        "secondaryColor": "#D39E54",
+        "basePrice": 110,
+        "variants": [
+          {
+            "id": "snickers-v1",
+            "label": "Regular (50g)",
+            "price": 110,
+            "stock": 65
+          },
+          {
+            "id": "snickers-v2",
+            "label": "Almond (45g)",
+            "price": 140,
+            "stock": 40
+          }
+        ],
+        "stock": 105,
+        "boxCompatibility": [
+          "all"
+        ],
+        "isAvailable": true,
+        "isFeatured": false,
+        "image": "/assets/photos/snickers.jpg"
+      },
+      {
+        "id": "mars",
+        "name": "Mars",
+        "slug": "mars",
+        "brand": "Mars",
+        "category": "chocolates",
+        "subcategory": "Other Chocolates",
+        "description": "Whipped nougat and rich caramel bar.",
+        "visualKey": "chocolate-bar",
+        "accentColor": "#2B1F24",
+        "secondaryColor": "#C63838",
+        "basePrice": 110,
+        "variants": [
+          {
+            "id": "mars-v1",
+            "label": "Regular (51g)",
+            "price": 110,
+            "stock": 60
+          }
+        ],
+        "stock": 60,
+        "boxCompatibility": [
+          "all"
+        ],
+        "isAvailable": true,
+        "isFeatured": false,
+        "image": "/assets/photos/mars.jpg"
+      },
+      {
+        "id": "twix",
+        "name": "Twix",
+        "slug": "twix",
+        "brand": "Twix",
+        "category": "chocolates",
+        "subcategory": "Other Chocolates",
+        "description": "Crunchy biscuit fingers topped with caramel.",
+        "visualKey": "wafer-bar",
+        "accentColor": "#C6964B",
+        "secondaryColor": "#543421",
+        "basePrice": 115,
+        "variants": [
+          {
+            "id": "twix-v1",
+            "label": "Twin Bar (50g)",
+            "price": 115,
+            "stock": 65
+          }
+        ],
+        "stock": 65,
+        "boxCompatibility": [
+          "all"
+        ],
+        "isAvailable": true,
+        "isFeatured": false,
+        "image": "/assets/photos/twix.jpg"
+      },
+      {
+        "id": "bounty",
+        "name": "Bounty",
+        "slug": "bounty",
+        "brand": "Bounty",
+        "category": "chocolates",
+        "subcategory": "Other Chocolates",
+        "description": "Moist tender coconut wrapped in milk chocolate.",
+        "visualKey": "chocolate-bar",
+        "accentColor": "#2C8EB5",
+        "secondaryColor": "#FFFFFF",
+        "basePrice": 120,
+        "variants": [
+          {
+            "id": "bounty-v1",
+            "label": "Twin Bar (57g)",
+            "price": 120,
+            "stock": 55
+          }
+        ],
+        "stock": 55,
+        "boxCompatibility": [
+          "all"
+        ],
+        "isAvailable": true,
+        "isFeatured": false,
+        "image": "/assets/photos/bounty.jpg"
+      },
+      {
+        "id": "toblerone",
+        "name": "Toblerone",
+        "slug": "toblerone",
+        "brand": "Toblerone",
+        "category": "chocolates",
+        "subcategory": "Other Chocolates",
+        "description": "Swiss honey and almond nougat triangular peaks.",
+        "visualKey": "triangle-bar",
+        "accentColor": "#D4A847",
+        "secondaryColor": "#A62D2D",
+        "basePrice": 175,
+        "variants": [
+          {
+            "id": "toblerone-v1",
+            "label": "50g Bar",
+            "price": 175,
+            "stock": 45
+          },
+          {
+            "id": "toblerone-v2",
+            "label": "100g Bar",
+            "price": 340,
+            "stock": 35
+          }
+        ],
+        "stock": 80,
+        "boxCompatibility": [
+          "all"
+        ],
+        "isAvailable": true,
+        "isFeatured": false,
+        "image": "/assets/photos/toblerone.jpg"
+      },
+      {
+        "id": "lindt",
+        "name": "Lindt",
+        "slug": "lindt",
+        "brand": "Lindt",
+        "category": "chocolates",
+        "subcategory": "Other Chocolates",
+        "description": "Master-crafted Swiss dark chocolate and melting truffles.",
+        "visualKey": "chocolate-bar",
+        "accentColor": "#1E325C",
+        "secondaryColor": "#D6B66B",
+        "basePrice": 520,
+        "variants": [
+          {
+            "id": "lindt-v1",
+            "label": "Excellence 70% Dark (100g)",
+            "price": 520,
+            "stock": 28
+          },
+          {
+            "id": "lindt-v2",
+            "label": "Lindor Truffles (3 pcs)",
+            "price": 270,
+            "stock": 40
+          }
+        ],
+        "stock": 68,
+        "boxCompatibility": [
+          "all"
+        ],
+        "isAvailable": true,
+        "isFeatured": true,
+        "image": "/assets/photos/lindt.jpg"
+      },
+      {
+        "id": "hersheys",
+        "name": "Hershey's",
+        "slug": "hersheys",
+        "brand": "Hershey's",
+        "category": "chocolates",
+        "subcategory": "Other Chocolates",
+        "description": "Smooth classic American chocolate bars.",
+        "visualKey": "chocolate-bar",
+        "accentColor": "#3D251C",
+        "secondaryColor": "#F2E8DC",
+        "basePrice": 150,
+        "variants": [
+          {
+            "id": "hersheys-v1",
+            "label": "Cookies n Creme (40g)",
+            "price": 150,
+            "stock": 50
+          },
+          {
+            "id": "hersheys-v2",
+            "label": "Milk Chocolate (40g)",
+            "price": 140,
+            "stock": 50
+          }
+        ],
+        "stock": 100,
+        "boxCompatibility": [
+          "all"
+        ],
+        "isAvailable": true,
+        "isFeatured": false,
+        "image": "/assets/photos/hersheys.jpg"
+      },
+      {
+        "id": "mms",
+        "name": "M&M's",
+        "slug": "mms",
+        "brand": "M&M's",
+        "category": "chocolates",
+        "subcategory": "Other Chocolates",
+        "description": "Colorful crisp sugar-coated chocolate lentils.",
+        "visualKey": "candy-pack",
+        "accentColor": "#5D3624",
+        "secondaryColor": "#E5B23E",
+        "basePrice": 135,
+        "variants": [
+          {
+            "id": "mms-v1",
+            "label": "Milk Chocolate (45g)",
+            "price": 135,
+            "stock": 55
+          },
+          {
+            "id": "mms-v2",
+            "label": "Peanut (45g)",
+            "price": 145,
+            "stock": 50
+          }
+        ],
+        "stock": 105,
+        "boxCompatibility": [
+          "all"
+        ],
+        "isAvailable": true,
+        "isFeatured": false,
+        "image": "/assets/photos/mms.jpg"
+      },
+      {
+        "id": "milkybar",
+        "name": "Milkybar",
+        "slug": "milkybar",
+        "brand": "Milkybar",
+        "category": "chocolates",
+        "subcategory": "Other Chocolates",
+        "description": "Creamy velvety white chocolate bar.",
+        "visualKey": "chocolate-bar",
+        "accentColor": "#F7F1E3",
+        "secondaryColor": "#2B6CB0",
+        "basePrice": 55,
+        "variants": [
+          {
+            "id": "milkybar-v1",
+            "label": "Small (25g)",
+            "price": 55,
+            "stock": 70
+          },
+          {
+            "id": "milkybar-v2",
+            "label": "Medium (55g)",
+            "price": 120,
+            "stock": 50
+          }
+        ],
+        "stock": 120,
+        "boxCompatibility": [
+          "all"
+        ],
+        "isAvailable": true,
+        "isFeatured": false,
+        "image": "/assets/photos/milkybar.jpg"
+      },
+      {
+        "id": "lollipop",
+        "name": "Lollipop",
+        "slug": "lollipop",
+        "category": "chocolates",
+        "subcategory": "Other Sweets",
+        "description": "Fruit-flavored hand-spun swirl lollipops.",
+        "visualKey": "lollipop",
+        "accentColor": "#E37A8B",
+        "secondaryColor": "#F8E7B9",
+        "basePrice": 45,
+        "variants": [
+          {
+            "id": "lollipop-v1",
+            "label": "Artisan Swirl (Single)",
+            "price": 45,
+            "stock": 80
+          },
+          {
+            "id": "lollipop-v2",
+            "label": "Pack of 3",
+            "price": 120,
+            "stock": 45
+          }
+        ],
+        "stock": 125,
+        "boxCompatibility": [
+          "all"
+        ],
+        "isAvailable": true,
+        "isFeatured": false,
+        "image": "/assets/photos/lollipop.jpg"
+      },
+      {
+        "id": "gummy-bears",
+        "name": "Gummy Bears",
+        "slug": "gummy-bears",
+        "category": "chocolates",
+        "subcategory": "Other Sweets",
+        "description": "Soft chewy fruit-juice gummy bears.",
+        "visualKey": "candy-pack",
+        "accentColor": "#E09250",
+        "secondaryColor": "#70B77E",
+        "basePrice": 95,
+        "variants": [
+          {
+            "id": "gummy-bears-v1",
+            "label": "Mini Pouch (60g)",
+            "price": 95,
+            "stock": 65
+          },
+          {
+            "id": "gummy-bears-v2",
+            "label": "Share Pouch (150g)",
+            "price": 210,
+            "stock": 35
+          }
+        ],
+        "stock": 100,
+        "boxCompatibility": [
+          "all"
+        ],
+        "isAvailable": true,
+        "isFeatured": false,
+        "image": "/assets/photos/gummy-bears.jpg"
+      },
+      {
+        "id": "marshmallows",
+        "name": "Marshmallows",
+        "slug": "marshmallows",
+        "category": "chocolates",
+        "subcategory": "Other Sweets",
+        "description": "Fluffy vanilla and strawberry twisted marshmallows.",
+        "visualKey": "candy-pack",
+        "accentColor": "#F5D6DF",
+        "secondaryColor": "#FFFFFF",
+        "basePrice": 110,
+        "variants": [
+          {
+            "id": "marshmallows-v1",
+            "label": "Pastel Pack (80g)",
+            "price": 110,
+            "stock": 55
+          }
+        ],
+        "stock": 55,
+        "boxCompatibility": [
+          "all"
+        ],
+        "isAvailable": true,
+        "isFeatured": false,
+        "image": "/assets/photos/marshmallows.jpg"
+      },
+      {
+        "id": "jelly-candies",
+        "name": "Jelly Candies",
+        "slug": "jelly-candies",
+        "category": "chocolates",
+        "subcategory": "Other Sweets",
+        "description": "Sugared soft fruit jelly bites in cheerful colors.",
+        "visualKey": "candy-pack",
+        "accentColor": "#C65B7C",
+        "secondaryColor": "#F7C97E",
+        "basePrice": 95,
+        "variants": [
+          {
+            "id": "jelly-candies-v1",
+            "label": "Assorted Pack (90g)",
+            "price": 95,
+            "stock": 60
+          }
+        ],
+        "stock": 60,
+        "boxCompatibility": [
+          "all"
+        ],
+        "isAvailable": true,
+        "isFeatured": false,
+        "image": "/assets/photos/jelly-candies.jpg"
+      },
+      {
+        "id": "choc-cookies",
+        "name": "Chocolate Cookies",
+        "slug": "choc-cookies",
+        "category": "chocolates",
+        "subcategory": "Other Sweets",
+        "description": "Bakery-style double chocolate chunk butter cookies.",
+        "visualKey": "cookie-box",
+        "accentColor": "#6E4530",
+        "secondaryColor": "#E8CFA6",
+        "basePrice": 160,
+        "variants": [
+          {
+            "id": "choc-cookies-v1",
+            "label": "Mini Tin (4 pcs)",
+            "price": 160,
+            "stock": 40
+          },
+          {
+            "id": "choc-cookies-v2",
+            "label": "Gift Pack (8 pcs)",
+            "price": 290,
+            "stock": 30
+          }
+        ],
+        "stock": 70,
+        "boxCompatibility": [
+          "all"
+        ],
+        "isAvailable": true,
+        "isFeatured": false,
+        "image": "/assets/photos/choc-cookies.jpg"
+      },
+      {
+        "id": "candy-packs",
+        "name": "Candy Packs",
+        "slug": "candy-packs",
+        "category": "chocolates",
+        "subcategory": "Other Sweets",
+        "description": "Curated assortment of pastel sour belts and drops.",
+        "visualKey": "candy-pack",
+        "accentColor": "#D88296",
+        "secondaryColor": "#F5ECEF",
+        "basePrice": 140,
+        "variants": [
+          {
+            "id": "candy-packs-v1",
+            "label": "Mixed Mini Jar (100g)",
+            "price": 140,
+            "stock": 50
+          }
+        ],
+        "stock": 50,
+        "boxCompatibility": [
+          "all"
+        ],
+        "isAvailable": true,
+        "isFeatured": false,
+        "image": "/assets/photos/candy-packs.jpg"
+      },
+      {
+        "id": "ear-stud",
+        "name": "Stud Earrings",
+        "slug": "ear-stud",
+        "category": "fashion",
+        "subcategory": "Earrings",
+        "description": "Minimalist daily-wear solitaire sparkle stud earrings.",
+        "visualKey": "earrings",
+        "accentColor": "#D6B06B",
+        "secondaryColor": "#F8F4EE",
+        "basePrice": 180,
+        "variants": [
+          {
+            "id": "ear-stud-v1",
+            "label": "Gold Tone",
+            "price": 180,
+            "stock": 35
+          },
+          {
+            "id": "ear-stud-v2",
+            "label": "Silver Tone",
+            "price": 180,
+            "stock": 35
+          }
+        ],
+        "stock": 70,
+        "boxCompatibility": [
+          "all"
+        ],
+        "isAvailable": true,
+        "isFeatured": false,
+        "image": "/assets/photos/ear-stud.jpg"
+      },
+      {
+        "id": "ear-pearl",
+        "name": "Pearl Earrings",
+        "slug": "ear-pearl",
+        "category": "fashion",
+        "subcategory": "Earrings",
+        "description": "Lustrous faux-freshwater pearl earrings on hypoallergenic posts.",
+        "visualKey": "earrings",
+        "accentColor": "#F4EDE6",
+        "secondaryColor": "#C9A255",
+        "basePrice": 240,
+        "variants": [
+          {
+            "id": "ear-pearl-v1",
+            "label": "Classic Round",
+            "price": 240,
+            "stock": 30
+          },
+          {
+            "id": "ear-pearl-v2",
+            "label": "Baroque Drop",
+            "price": 290,
+            "stock": 25
+          }
+        ],
+        "stock": 55,
+        "boxCompatibility": [
+          "all"
+        ],
+        "isAvailable": true,
+        "isFeatured": true,
+        "image": "/assets/photos/ear-pearl.jpg"
+      },
+      {
+        "id": "ear-hoop",
+        "name": "Hoop Earrings",
+        "slug": "ear-hoop",
+        "category": "fashion",
+        "subcategory": "Earrings",
+        "description": "Lightweight hollow gold-finish sculpted hoops.",
+        "visualKey": "earrings",
+        "accentColor": "#C9A255",
+        "secondaryColor": "#EFE4D2",
+        "basePrice": 195,
+        "variants": [
+          {
+            "id": "ear-hoop-v1",
+            "label": "Small 15mm",
+            "price": 195,
+            "stock": 40
+          },
+          {
+            "id": "ear-hoop-v2",
+            "label": "Chunky 25mm",
+            "price": 260,
+            "stock": 30
+          }
+        ],
+        "stock": 70,
+        "boxCompatibility": [
+          "all"
+        ],
+        "isAvailable": true,
+        "isFeatured": false,
+        "image": "/assets/photos/ear-hoop.jpg"
+      },
+      {
+        "id": "ear-heart",
+        "name": "Heart Earrings",
+        "slug": "ear-heart",
+        "category": "fashion",
+        "subcategory": "Earrings",
+        "description": "Romantic petite puffed heart earrings.",
+        "visualKey": "earrings",
+        "accentColor": "#C97B86",
+        "secondaryColor": "#E5B885",
+        "basePrice": 220,
+        "variants": [
+          {
+            "id": "ear-heart-v1",
+            "label": "Blush Enamel",
+            "price": 220,
+            "stock": 32
+          },
+          {
+            "id": "ear-heart-v2",
+            "label": "Polished Gold",
+            "price": 210,
+            "stock": 32
+          }
+        ],
+        "stock": 64,
+        "boxCompatibility": [
+          "all"
+        ],
+        "isAvailable": true,
+        "isFeatured": false,
+        "image": "/assets/photos/ear-heart.jpg"
+      },
+      {
+        "id": "ear-butterfly",
+        "name": "Butterfly Earrings",
+        "slug": "ear-butterfly",
+        "category": "fashion",
+        "subcategory": "Earrings",
+        "description": "Delicate shimmering butterfly stud and drop pair.",
+        "visualKey": "earrings",
+        "accentColor": "#C9B3E0",
+        "secondaryColor": "#D9BE80",
+        "basePrice": 265,
+        "variants": [
+          {
+            "id": "ear-butterfly-v1",
+            "label": "Crystal Wing",
+            "price": 265,
+            "stock": 28
+          }
+        ],
+        "stock": 28,
+        "boxCompatibility": [
+          "all"
+        ],
+        "isAvailable": true,
+        "isFeatured": false,
+        "image": "/assets/photos/ear-butterfly.jpg"
+      },
+      {
+        "id": "ear-drop",
+        "name": "Drop Earrings",
+        "slug": "ear-drop",
+        "category": "fashion",
+        "subcategory": "Earrings",
+        "description": "Graceful evening drop earrings that catch soft light.",
+        "visualKey": "earrings",
+        "accentColor": "#D1AA68",
+        "secondaryColor": "#F2E5DF",
+        "basePrice": 320,
+        "variants": [
+          {
+            "id": "ear-drop-v1",
+            "label": "Champagne Stone",
+            "price": 320,
+            "stock": 25
+          }
+        ],
+        "stock": 25,
+        "boxCompatibility": [
+          "all"
+        ],
+        "isAvailable": true,
+        "isFeatured": false,
+        "image": "/assets/photos/ear-drop.jpg"
+      },
+      {
+        "id": "ear-korean",
+        "name": "Korean Earrings",
+        "slug": "ear-korean",
+        "category": "fashion",
+        "subcategory": "Earrings",
+        "description": "Trending Seoul-inspired delicate bow and pearl earrings.",
+        "visualKey": "earrings",
+        "accentColor": "#E2B7BF",
+        "secondaryColor": "#FFFFFF",
+        "basePrice": 280,
+        "variants": [
+          {
+            "id": "ear-korean-v1",
+            "label": "Ribbon Pearl Pair",
+            "price": 280,
+            "stock": 30
+          },
+          {
+            "id": "ear-korean-v2",
+            "label": "Daisy Stud Pair",
+            "price": 250,
+            "stock": 30
+          }
+        ],
+        "stock": 60,
+        "boxCompatibility": [
+          "all"
+        ],
+        "isAvailable": true,
+        "isFeatured": false,
+        "image": "/assets/photos/ear-korean.jpg"
+      },
+      {
+        "id": "ear-set",
+        "name": "Fashion Earrings Set",
+        "slug": "ear-set",
+        "category": "fashion",
+        "subcategory": "Earrings",
+        "description": "Coordinated set of hoops, pearls, and minimal studs.",
+        "visualKey": "earrings",
+        "accentColor": "#D4A85B",
+        "secondaryColor": "#F4EDE7",
+        "basePrice": 390,
+        "variants": [
+          {
+            "id": "ear-set-v1",
+            "label": "6-Pair Curated Card",
+            "price": 390,
+            "stock": 25
+          }
+        ],
+        "stock": 25,
+        "boxCompatibility": [
+          "all"
+        ],
+        "isAvailable": true,
+        "isFeatured": false,
+        "image": "/assets/photos/ear-set.jpg"
+      },
+      {
+        "id": "jwl-bracelet",
+        "name": "Bracelet",
+        "slug": "jwl-bracelet",
+        "category": "fashion",
+        "subcategory": "Jewelry",
+        "description": "Adjustable fine-link everyday bracelet.",
+        "visualKey": "jewelry-bracelet",
+        "accentColor": "#C9A255",
+        "secondaryColor": "#F6F0E8",
+        "basePrice": 260,
+        "variants": [
+          {
+            "id": "jwl-bracelet-v1",
+            "label": "Dainty Chain",
+            "price": 260,
+            "stock": 35
+          },
+          {
+            "id": "jwl-bracelet-v2",
+            "label": "Cuff Bangle",
+            "price": 340,
+            "stock": 25
+          }
+        ],
+        "stock": 60,
+        "boxCompatibility": [
+          "all"
+        ],
+        "isAvailable": true,
+        "isFeatured": false,
+        "image": "/assets/photos/jwl-bracelet.jpg"
+      },
+      {
+        "id": "jwl-pearl-brac",
+        "name": "Pearl Bracelet",
+        "slug": "jwl-pearl-brac",
+        "category": "fashion",
+        "subcategory": "Jewelry",
+        "description": "Luminous ivory pearl beaded bracelet with gold clasp.",
+        "visualKey": "jewelry-bracelet",
+        "accentColor": "#F5EFE9",
+        "secondaryColor": "#D6B66B",
+        "basePrice": 320,
+        "variants": [
+          {
+            "id": "jwl-pearl-brac-v1",
+            "label": "Single Strand",
+            "price": 320,
+            "stock": 28
+          }
+        ],
+        "stock": 28,
+        "boxCompatibility": [
+          "all"
+        ],
+        "isAvailable": true,
+        "isFeatured": false,
+        "image": "/assets/photos/jwl-pearl-brac.jpg"
+      },
+      {
+        "id": "jwl-charm-brac",
+        "name": "Charm Bracelet",
+        "slug": "jwl-charm-brac",
+        "category": "fashion",
+        "subcategory": "Jewelry",
+        "description": "Delicate chain bracelet finished with petite enamel charms.",
+        "visualKey": "jewelry-bracelet",
+        "accentColor": "#C98A95",
+        "secondaryColor": "#D6B66B",
+        "basePrice": 380,
+        "variants": [
+          {
+            "id": "jwl-charm-brac-v1",
+            "label": "Heart & Star Charms",
+            "price": 380,
+            "stock": 25
+          }
+        ],
+        "stock": 25,
+        "boxCompatibility": [
+          "all"
+        ],
+        "isAvailable": true,
+        "isFeatured": false,
+        "image": "/assets/photos/jwl-charm-brac.jpg"
+      },
+      {
+        "id": "jwl-necklace",
+        "name": "Necklace",
+        "slug": "jwl-necklace",
+        "category": "fashion",
+        "subcategory": "Jewelry",
+        "description": "Polished tarnish-resistant layered collar necklace.",
+        "visualKey": "jewelry-necklace",
+        "accentColor": "#C9A255",
+        "secondaryColor": "#FAF4EC",
+        "basePrice": 420,
+        "variants": [
+          {
+            "id": "jwl-necklace-v1",
+            "label": "Layered Snake Chain",
+            "price": 420,
+            "stock": 24
+          },
+          {
+            "id": "jwl-necklace-v2",
+            "label": "Herringbone Chain",
+            "price": 480,
+            "stock": 20
+          }
+        ],
+        "stock": 44,
+        "boxCompatibility": [
+          "all"
+        ],
+        "isAvailable": true,
+        "isFeatured": false,
+        "image": "/assets/photos/jwl-necklace.jpg"
+      },
+      {
+        "id": "jwl-pendant",
+        "name": "Pendant Necklace",
+        "slug": "jwl-pendant",
+        "category": "fashion",
+        "subcategory": "Jewelry",
+        "description": "Graceful fine chain with minimalist pendant.",
+        "visualKey": "jewelry-necklace",
+        "accentColor": "#C9A255",
+        "secondaryColor": "#E8BBC4",
+        "basePrice": 390,
+        "variants": [
+          {
+            "id": "jwl-pendant-v1",
+            "label": "Solitaire Crystal",
+            "price": 390,
+            "stock": 30
+          },
+          {
+            "id": "jwl-pendant-v2",
+            "label": "Initial Gold Disc",
+            "price": 430,
+            "stock": 25
+          }
+        ],
+        "stock": 55,
+        "boxCompatibility": [
+          "all"
+        ],
+        "isAvailable": true,
+        "isFeatured": true,
+        "image": "/assets/photos/jwl-pendant.jpg"
+      },
+      {
+        "id": "jwl-ring",
+        "name": "Ring",
+        "slug": "jwl-ring",
+        "category": "fashion",
+        "subcategory": "Jewelry",
+        "description": "Sculpted polished solitaire band ring.",
+        "visualKey": "jewelry-ring",
+        "accentColor": "#D4AE6A",
+        "secondaryColor": "#FFFFFF",
+        "basePrice": 180,
+        "variants": [
+          {
+            "id": "jwl-ring-v1",
+            "label": "Size 6",
+            "price": 180,
+            "stock": 25
+          },
+          {
+            "id": "jwl-ring-v2",
+            "label": "Size 7",
+            "price": 180,
+            "stock": 25
+          },
+          {
+            "id": "jwl-ring-v3",
+            "label": "Size 8",
+            "price": 180,
+            "stock": 20
+          }
+        ],
+        "stock": 70,
+        "boxCompatibility": [
+          "all"
+        ],
+        "isAvailable": true,
+        "isFeatured": false,
+        "image": "/assets/photos/jwl-ring.jpg"
+      },
+      {
+        "id": "jwl-adj-ring",
+        "name": "Adjustable Ring",
+        "slug": "jwl-adj-ring",
+        "category": "fashion",
+        "subcategory": "Jewelry",
+        "description": "Flexible open-back fit designed for effortless gifting.",
+        "visualKey": "jewelry-ring",
+        "accentColor": "#C98A95",
+        "secondaryColor": "#E0B973",
+        "basePrice": 220,
+        "variants": [
+          {
+            "id": "jwl-adj-ring-v1",
+            "label": "Open Twist Gold",
+            "price": 220,
+            "stock": 35
+          },
+          {
+            "id": "jwl-adj-ring-v2",
+            "label": "Pearl Open Ring",
+            "price": 240,
+            "stock": 30
+          }
+        ],
+        "stock": 65,
+        "boxCompatibility": [
+          "all"
+        ],
+        "isAvailable": true,
+        "isFeatured": false,
+        "image": "/assets/photos/jwl-adj-ring.jpg"
+      },
+      {
+        "id": "jwl-anklet",
+        "name": "Anklet",
+        "slug": "jwl-anklet",
+        "category": "fashion",
+        "subcategory": "Jewelry",
+        "description": "Lightweight summery ankle chain with extender.",
+        "visualKey": "jewelry-bracelet",
+        "accentColor": "#C9A255",
+        "secondaryColor": "#EAD8D1",
+        "basePrice": 230,
+        "variants": [
+          {
+            "id": "jwl-anklet-v1",
+            "label": "Fine Bead Chain",
+            "price": 230,
+            "stock": 30
+          }
+        ],
+        "stock": 30,
+        "boxCompatibility": [
+          "all"
+        ],
+        "isAvailable": true,
+        "isFeatured": false,
+        "image": "/assets/photos/jwl-anklet.jpg"
+      },
+      {
+        "id": "jwl-set",
+        "name": "Jewelry Set",
+        "slug": "jwl-set",
+        "category": "fashion",
+        "subcategory": "Jewelry",
+        "description": "Coordinated velvet-card pendant, stud, and bracelet set.",
+        "visualKey": "jewelry-set",
+        "accentColor": "#C9A255",
+        "secondaryColor": "#F7ECEE",
+        "basePrice": 680,
+        "variants": [
+          {
+            "id": "jwl-set-v1",
+            "label": "Necklace + Earrings Set",
+            "price": 680,
+            "stock": 18
+          },
+          {
+            "id": "jwl-set-v2",
+            "label": "Full 3-Piece Set",
+            "price": 890,
+            "stock": 14
+          }
+        ],
+        "stock": 32,
+        "boxCompatibility": [
+          "all"
+        ],
+        "isAvailable": true,
+        "isFeatured": false,
+        "image": "/assets/photos/jwl-set.jpg"
+      },
+      {
+        "id": "acc-keychain",
+        "name": "Keychain",
+        "slug": "acc-keychain",
+        "category": "fashion",
+        "subcategory": "Other Accessories",
+        "description": "Hand-stitched vegan leather strap keychain.",
+        "visualKey": "accessory-tag",
+        "accentColor": "#8B6F60",
+        "secondaryColor": "#D4AE6A",
+        "basePrice": 160,
+        "variants": [
+          {
+            "id": "acc-keychain-v1",
+            "label": "Minimal Leather Loop",
+            "price": 160,
+            "stock": 45
+          }
+        ],
+        "stock": 45,
+        "boxCompatibility": [
+          "all"
+        ],
+        "isAvailable": true,
+        "isFeatured": false,
+        "image": "/assets/photos/acc-keychain.jpg"
+      },
+      {
+        "id": "acc-cute-key",
+        "name": "Cute Keychain",
+        "slug": "acc-cute-key",
+        "category": "fashion",
+        "subcategory": "Other Accessories",
+        "description": "Glossy pastel charm keychain for bags and keys.",
+        "visualKey": "accessory-tag",
+        "accentColor": "#E6A8B4",
+        "secondaryColor": "#FFF5F7",
+        "basePrice": 190,
+        "variants": [
+          {
+            "id": "acc-cute-key-v1",
+            "label": "Enamel Bow Charm",
+            "price": 190,
+            "stock": 40
+          },
+          {
+            "id": "acc-cute-key-v2",
+            "label": "Cherry Resin Charm",
+            "price": 210,
+            "stock": 35
+          }
+        ],
+        "stock": 75,
+        "boxCompatibility": [
+          "all"
+        ],
+        "isAvailable": true,
+        "isFeatured": false,
+        "image": "/assets/photos/acc-cute-key.jpg"
+      },
+      {
+        "id": "acc-couple-key",
+        "name": "Couple Keychain",
+        "slug": "acc-couple-key",
+        "category": "fashion",
+        "subcategory": "Other Accessories",
+        "description": "Interlocking brushed-metal duo keychain pair.",
+        "visualKey": "accessory-tag",
+        "accentColor": "#2B2628",
+        "secondaryColor": "#C97B86",
+        "basePrice": 320,
+        "variants": [
+          {
+            "id": "acc-couple-key-v1",
+            "label": "Matching Two-Piece Set",
+            "price": 320,
+            "stock": 30
+          }
+        ],
+        "stock": 30,
+        "boxCompatibility": [
+          "all"
+        ],
+        "isAvailable": true,
+        "isFeatured": false,
+        "image": "/assets/photos/acc-couple-key.jpg"
+      },
+      {
+        "id": "acc-hair-clip",
+        "name": "Hair Clip",
+        "slug": "acc-hair-clip",
+        "category": "fashion",
+        "subcategory": "Other Accessories",
+        "description": "Gentle non-slip pearl hair clips for effortless styling.",
+        "visualKey": "hair-clip",
+        "accentColor": "#E5C4CB",
+        "secondaryColor": "#D4AE6A",
+        "basePrice": 165,
+        "variants": [
+          {
+            "id": "acc-hair-clip-v1",
+            "label": "Pearl Barrette Duo",
+            "price": 165,
+            "stock": 45
+          }
+        ],
+        "stock": 45,
+        "boxCompatibility": [
+          "all"
+        ],
+        "isAvailable": true,
+        "isFeatured": false,
+        "image": "/assets/photos/acc-hair-clip.jpg"
+      },
+      {
+        "id": "acc-claw-clip",
+        "name": "Claw Clip",
+        "slug": "acc-claw-clip",
+        "category": "fashion",
+        "subcategory": "Other Accessories",
+        "description": "Strong-grip matte acetate claw clip.",
+        "visualKey": "hair-clip",
+        "accentColor": "#BFA393",
+        "secondaryColor": "#F4EDE7",
+        "basePrice": 190,
+        "variants": [
+          {
+            "id": "acc-claw-clip-v1",
+            "label": "Matte Tortoise (L)",
+            "price": 190,
+            "stock": 40
+          },
+          {
+            "id": "acc-claw-clip-v2",
+            "label": "Blush Satin (M)",
+            "price": 175,
+            "stock": 40
+          }
+        ],
+        "stock": 80,
+        "boxCompatibility": [
+          "all"
+        ],
+        "isAvailable": true,
+        "isFeatured": false,
+        "image": "/assets/photos/acc-claw-clip.jpg"
+      },
+      {
+        "id": "acc-scrunchie",
+        "name": "Scrunchie",
+        "slug": "acc-scrunchie",
+        "category": "fashion",
+        "subcategory": "Other Accessories",
+        "description": "Soft crease-free satin hair scrunchies.",
+        "visualKey": "scrunchie",
+        "accentColor": "#DFA8B3",
+        "secondaryColor": "#F7ECEE",
+        "basePrice": 95,
+        "variants": [
+          {
+            "id": "acc-scrunchie-v1",
+            "label": "Single Silk Scrunchie",
+            "price": 95,
+            "stock": 65
+          },
+          {
+            "id": "acc-scrunchie-v2",
+            "label": "Trio Pastel Pack",
+            "price": 240,
+            "stock": 35
+          }
+        ],
+        "stock": 100,
+        "boxCompatibility": [
+          "all"
+        ],
+        "isAvailable": true,
+        "isFeatured": false,
+        "image": "/assets/photos/acc-scrunchie.jpg"
+      },
+      {
+        "id": "acc-hair-band",
+        "name": "Hair Band",
+        "slug": "acc-hair-band",
+        "category": "fashion",
+        "subcategory": "Other Accessories",
+        "description": "Cushioned French-style knotted headband.",
+        "visualKey": "scrunchie",
+        "accentColor": "#D4B6A7",
+        "secondaryColor": "#F9F3EE",
+        "basePrice": 220,
+        "variants": [
+          {
+            "id": "acc-hair-band-v1",
+            "label": "Padded Velvet Band",
+            "price": 220,
+            "stock": 35
+          }
+        ],
+        "stock": 35,
+        "boxCompatibility": [
+          "all"
+        ],
+        "isAvailable": true,
+        "isFeatured": false,
+        "image": "/assets/photos/acc-hair-band.jpg"
+      },
+      {
+        "id": "acc-mini-wallet",
+        "name": "Mini Wallet",
+        "slug": "acc-mini-wallet",
+        "category": "fashion",
+        "subcategory": "Other Accessories",
+        "description": "Compact bifold zip wallet with coin pocket and card slots.",
+        "visualKey": "wallet",
+        "accentColor": "#C98A95",
+        "secondaryColor": "#E8D8CE",
+        "basePrice": 490,
+        "variants": [
+          {
+            "id": "acc-mini-wallet-v1",
+            "label": "Blush Pink",
+            "price": 490,
+            "stock": 25
+          },
+          {
+            "id": "acc-mini-wallet-v2",
+            "label": "Warm Taupe",
+            "price": 490,
+            "stock": 25
+          },
+          {
+            "id": "acc-mini-wallet-v3",
+            "label": "Charcoal Black",
+            "price": 490,
+            "stock": 22
+          }
+        ],
+        "stock": 72,
+        "boxCompatibility": [
+          "all"
+        ],
+        "isAvailable": true,
+        "isFeatured": true,
+        "image": "/assets/photos/acc-mini-wallet.jpg"
+      },
+      {
+        "id": "acc-money-bag",
+        "name": "Money Bag / Coin Purse",
+        "slug": "acc-money-bag",
+        "category": "fashion",
+        "subcategory": "Other Accessories",
+        "description": "Charming kiss-clasp mini money bag and coin pouch.",
+        "visualKey": "wallet",
+        "accentColor": "#B57B84",
+        "secondaryColor": "#F3E7E1",
+        "basePrice": 280,
+        "variants": [
+          {
+            "id": "acc-money-bag-v1",
+            "label": "Quilted Blush",
+            "price": 280,
+            "stock": 35
+          },
+          {
+            "id": "acc-money-bag-v2",
+            "label": "Vintage Clasp Cream",
+            "price": 310,
+            "stock": 30
+          }
+        ],
+        "stock": 65,
+        "boxCompatibility": [
+          "all"
+        ],
+        "isAvailable": true,
+        "isFeatured": false,
+        "image": "/assets/photos/acc-money-bag.jpg"
+      },
+      {
+        "id": "acc-card-holder",
+        "name": "Card Holder",
+        "slug": "acc-card-holder",
+        "category": "fashion",
+        "subcategory": "Other Accessories",
+        "description": "Slim 6-slot pocket cardholder with center note sleeve.",
+        "visualKey": "wallet",
+        "accentColor": "#6E5A54",
+        "secondaryColor": "#E6DBD2",
+        "basePrice": 260,
+        "variants": [
+          {
+            "id": "acc-card-holder-v1",
+            "label": "Mocha Leatherette",
+            "price": 260,
+            "stock": 40
+          },
+          {
+            "id": "acc-card-holder-v2",
+            "label": "Rose Quartz",
+            "price": 260,
+            "stock": 35
+          }
+        ],
+        "stock": 75,
+        "boxCompatibility": [
+          "all"
+        ],
+        "isAvailable": true,
+        "isFeatured": false,
+        "image": "/assets/photos/acc-card-holder.jpg"
+      },
+      {
+        "id": "acc-mini-purse",
+        "name": "Mini Purse",
+        "slug": "acc-mini-purse",
+        "category": "fashion",
+        "subcategory": "Other Accessories",
+        "description": "Structured boutique evening mini purse with detachable strap.",
+        "visualKey": "purse",
+        "accentColor": "#D8B3BA",
+        "secondaryColor": "#C9A255",
+        "basePrice": 790,
+        "variants": [
+          {
+            "id": "acc-mini-purse-v1",
+            "label": "Pearl Chain Crossbody",
+            "price": 790,
+            "stock": 16
+          },
+          {
+            "id": "acc-mini-purse-v2",
+            "label": "Matte Cream Clutch",
+            "price": 720,
+            "stock": 18
+          }
+        ],
+        "stock": 34,
+        "boxCompatibility": [
+          "all"
+        ],
+        "isAvailable": true,
+        "isFeatured": false,
+        "image": "/assets/photos/acc-mini-purse.jpg"
+      },
+      {
+        "id": "acc-sunglasses",
+        "name": "Sunglasses",
+        "slug": "acc-sunglasses",
+        "category": "fashion",
+        "subcategory": "Other Accessories",
+        "description": "UV400 tinted boutique sunglasses with soft pouch.",
+        "visualKey": "sunglasses",
+        "accentColor": "#2D2726",
+        "secondaryColor": "#C9A255",
+        "basePrice": 480,
+        "variants": [
+          {
+            "id": "acc-sunglasses-v1",
+            "label": "Tortoise Oval",
+            "price": 480,
+            "stock": 22
+          },
+          {
+            "id": "acc-sunglasses-v2",
+            "label": "Jet Black Cat-Eye",
+            "price": 480,
+            "stock": 22
+          }
+        ],
+        "stock": 44,
+        "boxCompatibility": [
+          "all"
+        ],
+        "isAvailable": true,
+        "isFeatured": false,
+        "image": "/assets/photos/acc-sunglasses.jpg"
+      },
+      {
+        "id": "acc-watch",
+        "name": "Fashion Watch",
+        "slug": "acc-watch",
+        "category": "fashion",
+        "subcategory": "Other Accessories",
+        "description": "Minimalist analog quartz wristwatch with slim bezel.",
+        "visualKey": "watch",
+        "accentColor": "#D4AE6A",
+        "secondaryColor": "#F5E7E9",
+        "basePrice": 980,
+        "variants": [
+          {
+            "id": "acc-watch-v1",
+            "label": "Rose Gold Mesh",
+            "price": 980,
+            "stock": 15
+          },
+          {
+            "id": "acc-watch-v2",
+            "label": "Ivory Leather Strap",
+            "price": 920,
+            "stock": 15
+          }
+        ],
+        "stock": 30,
+        "boxCompatibility": [
+          "all"
+        ],
+        "isAvailable": true,
+        "isFeatured": false,
+        "image": "/assets/photos/acc-watch.jpg"
+      },
+      {
+        "id": "bty-lip-balm",
+        "name": "Lip Balm",
+        "slug": "bty-lip-balm",
+        "category": "beauty",
+        "subcategory": "Lip Care",
+        "description": "Hydrating botanical shea butter tinted lip balm.",
+        "visualKey": "beauty-tube",
+        "accentColor": "#E598A5",
+        "secondaryColor": "#FFFFFF",
+        "basePrice": 190,
+        "variants": [
+          {
+            "id": "bty-lip-balm-v1",
+            "label": "Strawberry Sheer",
+            "price": 190,
+            "stock": 50
+          },
+          {
+            "id": "bty-lip-balm-v2",
+            "label": "Honey Vanilla",
+            "price": 190,
+            "stock": 45
+          }
+        ],
+        "stock": 95,
+        "boxCompatibility": [
+          "all"
+        ],
+        "isAvailable": true,
+        "isFeatured": false,
+        "image": "/assets/photos/bty-lip-balm.jpg"
+      },
+      {
+        "id": "bty-lip-gloss",
+        "name": "Lip Gloss",
+        "slug": "bty-lip-gloss",
+        "category": "beauty",
+        "subcategory": "Lip Care",
+        "description": "Non-sticky cushion shine lip gloss with doe-foot applicator.",
+        "visualKey": "beauty-tube",
+        "accentColor": "#D46E82",
+        "secondaryColor": "#F8E3E7",
+        "basePrice": 290,
+        "variants": [
+          {
+            "id": "bty-lip-gloss-v1",
+            "label": "Petal Pink Glass",
+            "price": 290,
+            "stock": 40
+          },
+          {
+            "id": "bty-lip-gloss-v2",
+            "label": "Clear Shimmer",
+            "price": 270,
+            "stock": 40
+          }
+        ],
+        "stock": 80,
+        "boxCompatibility": [
+          "all"
+        ],
+        "isAvailable": true,
+        "isFeatured": true,
+        "image": "/assets/photos/bty-lip-gloss.jpg"
+      },
+      {
+        "id": "bty-lipstick",
+        "name": "Lipstick",
+        "slug": "bty-lipstick",
+        "category": "beauty",
+        "subcategory": "Lip Care",
+        "description": "Rich creamy matte bullet lipstick in weighted gold tube.",
+        "visualKey": "lipstick",
+        "accentColor": "#A63A4B",
+        "secondaryColor": "#231F20",
+        "basePrice": 420,
+        "variants": [
+          {
+            "id": "bty-lipstick-v1",
+            "label": "Velvet Rose",
+            "price": 420,
+            "stock": 30
+          },
+          {
+            "id": "bty-lipstick-v2",
+            "label": "Terracotta Nude",
+            "price": 420,
+            "stock": 28
+          },
+          {
+            "id": "bty-lipstick-v3",
+            "label": "Classic Crimson",
+            "price": 450,
+            "stock": 25
+          }
+        ],
+        "stock": 83,
+        "boxCompatibility": [
+          "all"
+        ],
+        "isAvailable": true,
+        "isFeatured": false,
+        "image": "/assets/photos/bty-lipstick.jpg"
+      },
+      {
+        "id": "bty-mini-perfume",
+        "name": "Mini Perfume",
+        "slug": "bty-mini-perfume",
+        "category": "beauty",
+        "subcategory": "Fragrance",
+        "description": "Pocket-sized Eau de Parfum glass spray atomizer.",
+        "visualKey": "perfume",
+        "accentColor": "#E7BFC7",
+        "secondaryColor": "#C9A255",
+        "basePrice": 480,
+        "variants": [
+          {
+            "id": "bty-mini-perfume-v1",
+            "label": "Rose & Peony (15ml)",
+            "price": 480,
+            "stock": 32
+          },
+          {
+            "id": "bty-mini-perfume-v2",
+            "label": "Vanilla Amber (15ml)",
+            "price": 490,
+            "stock": 28
+          }
+        ],
+        "stock": 60,
+        "boxCompatibility": [
+          "all"
+        ],
+        "isAvailable": true,
+        "isFeatured": true,
+        "image": "/assets/photos/bty-mini-perfume.jpg"
+      },
+      {
+        "id": "bty-body-mist",
+        "name": "Body Mist",
+        "slug": "bty-body-mist",
+        "category": "beauty",
+        "subcategory": "Fragrance",
+        "description": "Light refreshing all-over fragrance mist.",
+        "visualKey": "perfume",
+        "accentColor": "#C6DCE8",
+        "secondaryColor": "#FFFFFF",
+        "basePrice": 360,
+        "variants": [
+          {
+            "id": "bty-body-mist-v1",
+            "label": "Cotton Bloom (75ml)",
+            "price": 360,
+            "stock": 35
+          },
+          {
+            "id": "bty-body-mist-v2",
+            "label": "Velvet Berry (75ml)",
+            "price": 380,
+            "stock": 30
+          }
+        ],
+        "stock": 65,
+        "boxCompatibility": [
+          "all"
+        ],
+        "isAvailable": true,
+        "isFeatured": false,
+        "image": "/assets/photos/bty-body-mist.jpg"
+      },
+      {
+        "id": "bty-hand-cream",
+        "name": "Hand Cream",
+        "slug": "bty-hand-cream",
+        "category": "beauty",
+        "subcategory": "Body Care",
+        "description": "Fast-absorbing silky hand balm in vintage aluminum tube.",
+        "visualKey": "beauty-tube",
+        "accentColor": "#E8D6CC",
+        "secondaryColor": "#6E5A54",
+        "basePrice": 220,
+        "variants": [
+          {
+            "id": "bty-hand-cream-v1",
+            "label": "Rosewater (30ml)",
+            "price": 220,
+            "stock": 45
+          },
+          {
+            "id": "bty-hand-cream-v2",
+            "label": "Shea Almond (30ml)",
+            "price": 220,
+            "stock": 45
+          }
+        ],
+        "stock": 90,
+        "boxCompatibility": [
+          "all"
+        ],
+        "isAvailable": true,
+        "isFeatured": false,
+        "image": "/assets/photos/bty-hand-cream.jpg"
+      },
+      {
+        "id": "bty-face-mask",
+        "name": "Face Mask",
+        "slug": "bty-face-mask",
+        "category": "beauty",
+        "subcategory": "Skincare",
+        "description": "Gentle purifying cream face mask for radiant skin.",
+        "visualKey": "beauty-pouch",
+        "accentColor": "#DCE8E0",
+        "secondaryColor": "#4A6E59",
+        "basePrice": 180,
+        "variants": [
+          {
+            "id": "bty-face-mask-v1",
+            "label": "Pink Clay Pod",
+            "price": 180,
+            "stock": 40
+          },
+          {
+            "id": "bty-face-mask-v2",
+            "label": "Green Tea Detox",
+            "price": 180,
+            "stock": 40
+          }
+        ],
+        "stock": 80,
+        "boxCompatibility": [
+          "all"
+        ],
+        "isAvailable": true,
+        "isFeatured": false,
+        "image": "/assets/photos/bty-face-mask.jpg"
+      },
+      {
+        "id": "bty-sheet-mask",
+        "name": "Sheet Mask",
+        "slug": "bty-sheet-mask",
+        "category": "beauty",
+        "subcategory": "Skincare",
+        "description": "Serum-drenched cotton hydrating single sheet mask.",
+        "visualKey": "beauty-pouch",
+        "accentColor": "#F5E4E8",
+        "secondaryColor": "#C97B86",
+        "basePrice": 120,
+        "variants": [
+          {
+            "id": "bty-sheet-mask-v1",
+            "label": "Hyaluronic Glow",
+            "price": 120,
+            "stock": 75
+          },
+          {
+            "id": "bty-sheet-mask-v2",
+            "label": "Vitamin C Brighten",
+            "price": 120,
+            "stock": 70
+          }
+        ],
+        "stock": 145,
+        "boxCompatibility": [
+          "all"
+        ],
+        "isAvailable": true,
+        "isFeatured": false,
+        "image": "/assets/photos/bty-sheet-mask.jpg"
+      },
+      {
+        "id": "bty-mini-moist",
+        "name": "Mini Moisturizer",
+        "slug": "bty-mini-moist",
+        "category": "beauty",
+        "subcategory": "Skincare",
+        "description": "Lightweight barrier-repair daily gel cream.",
+        "visualKey": "beauty-jar",
+        "accentColor": "#F2E7DF",
+        "secondaryColor": "#B89B8B",
+        "basePrice": 340,
+        "variants": [
+          {
+            "id": "bty-mini-moist-v1",
+            "label": "Travel Jar (25ml)",
+            "price": 340,
+            "stock": 30
+          }
+        ],
+        "stock": 30,
+        "boxCompatibility": [
+          "all"
+        ],
+        "isAvailable": true,
+        "isFeatured": false,
+        "image": "/assets/photos/bty-mini-moist.jpg"
+      },
+      {
+        "id": "bty-body-lotion",
+        "name": "Body Lotion",
+        "slug": "bty-body-lotion",
+        "category": "beauty",
+        "subcategory": "Body Care",
+        "description": "Silky soothing everyday moisturizing body lotion.",
+        "visualKey": "beauty-tube",
+        "accentColor": "#EFE2D6",
+        "secondaryColor": "#A6876E",
+        "basePrice": 320,
+        "variants": [
+          {
+            "id": "bty-body-lotion-v1",
+            "label": "Oat & Vanilla (100ml)",
+            "price": 320,
+            "stock": 35
+          }
+        ],
+        "stock": 35,
+        "boxCompatibility": [
+          "all"
+        ],
+        "isAvailable": true,
+        "isFeatured": false,
+        "image": "/assets/photos/bty-body-lotion.jpg"
+      },
+      {
+        "id": "bty-nail-polish",
+        "name": "Nail Polish",
+        "slug": "bty-nail-polish",
+        "category": "beauty",
+        "subcategory": "Nails",
+        "description": "Chip-resistant glossy gel-effect mini lacquer.",
+        "visualKey": "nail-polish",
+        "accentColor": "#D498A3",
+        "secondaryColor": "#FFFFFF",
+        "basePrice": 165,
+        "variants": [
+          {
+            "id": "bty-nail-polish-v1",
+            "label": "Ballet Blush",
+            "price": 165,
+            "stock": 50
+          },
+          {
+            "id": "bty-nail-polish-v2",
+            "label": "Deep Burgundy",
+            "price": 165,
+            "stock": 40
+          },
+          {
+            "id": "bty-nail-polish-v3",
+            "label": "Pearl Nude",
+            "price": 165,
+            "stock": 45
+          }
+        ],
+        "stock": 135,
+        "boxCompatibility": [
+          "all"
+        ],
+        "isAvailable": true,
+        "isFeatured": false,
+        "image": "/assets/photos/bty-nail-polish.jpg"
+      },
+      {
+        "id": "bty-makeup-pouch",
+        "name": "Makeup Pouch",
+        "slug": "bty-makeup-pouch",
+        "category": "beauty",
+        "subcategory": "Accessories",
+        "description": "Soft lined cosmetic zipper pouch for travel essentials.",
+        "visualKey": "purse",
+        "accentColor": "#E6CDD2",
+        "secondaryColor": "#C9A255",
+        "basePrice": 380,
+        "variants": [
+          {
+            "id": "bty-makeup-pouch-v1",
+            "label": "Quilted Velvet Small",
+            "price": 380,
+            "stock": 28
+          }
+        ],
+        "stock": 28,
+        "boxCompatibility": [
+          "all"
+        ],
+        "isAvailable": true,
+        "isFeatured": false,
+        "image": "/assets/photos/bty-makeup-pouch.jpg"
+      },
+      {
+        "id": "bty-skincare-set",
+        "name": "Mini Skincare Set",
+        "slug": "bty-skincare-set",
+        "category": "beauty",
+        "subcategory": "Skincare",
+        "description": "Cleanser, hydrating toner, and moisturizer travel trio.",
+        "visualKey": "beauty-set",
+        "accentColor": "#E7DDD5",
+        "secondaryColor": "#C97B86",
+        "basePrice": 790,
+        "variants": [
+          {
+            "id": "bty-skincare-set-v1",
+            "label": "3-Step Glow Kit",
+            "price": 790,
+            "stock": 18
+          }
+        ],
+        "stock": 18,
+        "boxCompatibility": [
+          "all"
+        ],
+        "isAvailable": true,
+        "isFeatured": false,
+        "image": "/assets/photos/bty-skincare-set.jpg"
+      },
+      {
+        "id": "bty-hair-serum",
+        "name": "Hair Serum",
+        "slug": "bty-hair-serum",
+        "category": "beauty",
+        "subcategory": "Hair Care",
+        "description": "Lightweight frizz-taming glossing hair oil dropper.",
+        "visualKey": "perfume",
+        "accentColor": "#D4B07A",
+        "secondaryColor": "#5C4630",
+        "basePrice": 350,
+        "variants": [
+          {
+            "id": "bty-hair-serum-v1",
+            "label": "Argan Mini (30ml)",
+            "price": 350,
+            "stock": 30
+          }
+        ],
+        "stock": 30,
+        "boxCompatibility": [
+          "all"
+        ],
+        "isAvailable": true,
+        "isFeatured": false,
+        "image": "/assets/photos/bty-hair-serum.jpg"
+      },
+      {
+        "id": "bty-mini-shampoo",
+        "name": "Mini Shampoo",
+        "slug": "bty-mini-shampoo",
+        "category": "beauty",
+        "subcategory": "Hair Care",
+        "description": "Gentle sulfate-free nourishing travel shampoo.",
+        "visualKey": "beauty-tube",
+        "accentColor": "#DDE7E2",
+        "secondaryColor": "#52796F",
+        "basePrice": 210,
+        "variants": [
+          {
+            "id": "bty-mini-shampoo-v1",
+            "label": "Botanical Travel (60ml)",
+            "price": 210,
+            "stock": 40
+          }
+        ],
+        "stock": 40,
+        "boxCompatibility": [
+          "all"
+        ],
+        "isAvailable": true,
+        "isFeatured": false,
+        "image": "/assets/photos/bty-mini-shampoo.jpg"
+      },
+      {
+        "id": "stn-mini-note",
+        "name": "Mini Notebook",
+        "slug": "stn-mini-note",
+        "category": "stationery",
+        "subcategory": "Notebooks",
+        "description": "Soft-touch linen cover pocket notebook with cream pages.",
+        "visualKey": "notebook",
+        "accentColor": "#E6C2C9",
+        "secondaryColor": "#231F20",
+        "basePrice": 160,
+        "variants": [
+          {
+            "id": "stn-mini-note-v1",
+            "label": "A6 Ruled",
+            "price": 160,
+            "stock": 50
+          },
+          {
+            "id": "stn-mini-note-v2",
+            "label": "A6 Dotted",
+            "price": 175,
+            "stock": 45
+          }
+        ],
+        "stock": 95,
+        "boxCompatibility": [
+          "all"
+        ],
+        "isAvailable": true,
+        "isFeatured": false,
+        "image": "/assets/photos/stn-mini-note.jpg"
+      },
+      {
+        "id": "stn-diary",
+        "name": "Diary",
+        "slug": "stn-diary",
+        "category": "stationery",
+        "subcategory": "Notebooks",
+        "description": "Stitched keepsake diary with silk bookmark ribbon.",
+        "visualKey": "notebook",
+        "accentColor": "#D6C4B8",
+        "secondaryColor": "#8B6E5B",
+        "basePrice": 340,
+        "variants": [
+          {
+            "id": "stn-diary-v1",
+            "label": "Hardcover Ribbon Diary",
+            "price": 340,
+            "stock": 32
+          }
+        ],
+        "stock": 32,
+        "boxCompatibility": [
+          "all"
+        ],
+        "isAvailable": true,
+        "isFeatured": false,
+        "image": "/assets/photos/stn-diary.jpg"
+      },
+      {
+        "id": "stn-journal",
+        "name": "Journal",
+        "slug": "stn-journal",
+        "category": "stationery",
+        "subcategory": "Notebooks",
+        "description": "Guided daily reflection and planning journal.",
+        "visualKey": "notebook",
+        "accentColor": "#F2E7DF",
+        "secondaryColor": "#B86B77",
+        "basePrice": 420,
+        "variants": [
+          {
+            "id": "stn-journal-v1",
+            "label": "Gratitude A5 Journal",
+            "price": 420,
+            "stock": 28
+          }
+        ],
+        "stock": 28,
+        "boxCompatibility": [
+          "all"
+        ],
+        "isAvailable": true,
+        "isFeatured": true,
+        "image": "/assets/photos/stn-journal.jpg"
+      },
+      {
+        "id": "stn-gel-pen",
+        "name": "Gel Pen",
+        "slug": "stn-gel-pen",
+        "category": "stationery",
+        "subcategory": "Pens",
+        "description": "Ultra-smooth quick-dry minimalist gel ink pen.",
+        "visualKey": "pen",
+        "accentColor": "#C98A95",
+        "secondaryColor": "#D4AE6A",
+        "basePrice": 55,
+        "variants": [
+          {
+            "id": "stn-gel-pen-v1",
+            "label": "0.5mm Black (Single)",
+            "price": 55,
+            "stock": 100
+          },
+          {
+            "id": "stn-gel-pen-v2",
+            "label": "Rose Barrel Set of 3",
+            "price": 150,
+            "stock": 55
+          }
+        ],
+        "stock": 155,
+        "boxCompatibility": [
+          "all"
+        ],
+        "isAvailable": true,
+        "isFeatured": false,
+        "image": "/assets/photos/stn-gel-pen.jpg"
+      },
+      {
+        "id": "stn-color-pens",
+        "name": "Color Pen Set",
+        "slug": "stn-color-pens",
+        "category": "stationery",
+        "subcategory": "Pens",
+        "description": "Soft pastel brush & fineliner marker pack.",
+        "visualKey": "pen",
+        "accentColor": "#B9A7D6",
+        "secondaryColor": "#F4A261",
+        "basePrice": 240,
+        "variants": [
+          {
+            "id": "stn-color-pens-v1",
+            "label": "6 Pastel Fineliners",
+            "price": 240,
+            "stock": 38
+          },
+          {
+            "id": "stn-color-pens-v2",
+            "label": "12 Pastel Set",
+            "price": 420,
+            "stock": 25
+          }
+        ],
+        "stock": 63,
+        "boxCompatibility": [
+          "all"
+        ],
+        "isAvailable": true,
+        "isFeatured": false,
+        "image": "/assets/photos/stn-color-pens.jpg"
+      },
+      {
+        "id": "stn-highlighter",
+        "name": "Highlighter",
+        "slug": "stn-highlighter",
+        "category": "stationery",
+        "subcategory": "Pens",
+        "description": "Eye-friendly muted pastel chisel highlighters.",
+        "visualKey": "pen",
+        "accentColor": "#F2D3A4",
+        "secondaryColor": "#E6B8C0",
+        "basePrice": 180,
+        "variants": [
+          {
+            "id": "stn-highlighter-v1",
+            "label": "4 Soft Pastel Set",
+            "price": 180,
+            "stock": 45
+          }
+        ],
+        "stock": 45,
+        "boxCompatibility": [
+          "all"
+        ],
+        "isAvailable": true,
+        "isFeatured": false,
+        "image": "/assets/photos/stn-highlighter.jpg"
+      },
+      {
+        "id": "stn-sticky-notes",
+        "name": "Sticky Notes",
+        "slug": "stn-sticky-notes",
+        "category": "stationery",
+        "subcategory": "Paper Goods",
+        "description": "Aesthetic grid and plain tear-off desk notes.",
+        "visualKey": "sticky-note",
+        "accentColor": "#F5E4CA",
+        "secondaryColor": "#C98A95",
+        "basePrice": 95,
+        "variants": [
+          {
+            "id": "stn-sticky-notes-v1",
+            "label": "Pastel Block (100 sheets)",
+            "price": 95,
+            "stock": 65
+          }
+        ],
+        "stock": 65,
+        "boxCompatibility": [
+          "all"
+        ],
+        "isAvailable": true,
+        "isFeatured": false,
+        "image": "/assets/photos/stn-sticky-notes.jpg"
+      },
+      {
+        "id": "stn-washi",
+        "name": "Washi Tape",
+        "slug": "stn-washi",
+        "category": "stationery",
+        "subcategory": "Paper Goods",
+        "description": "Semi-translucent decorative masking tape for journals.",
+        "visualKey": "washi-tape",
+        "accentColor": "#E6BCC4",
+        "secondaryColor": "#D4AE6A",
+        "basePrice": 75,
+        "variants": [
+          {
+            "id": "stn-washi-v1",
+            "label": "Single Floral Roll",
+            "price": 75,
+            "stock": 60
+          },
+          {
+            "id": "stn-washi-v2",
+            "label": "Set of 4 Rolls",
+            "price": 250,
+            "stock": 35
+          }
+        ],
+        "stock": 95,
+        "boxCompatibility": [
+          "all"
+        ],
+        "isAvailable": true,
+        "isFeatured": false,
+        "image": "/assets/photos/stn-washi.jpg"
+      },
+      {
+        "id": "stn-stickers",
+        "name": "Sticker Pack",
+        "slug": "stn-stickers",
+        "category": "stationery",
+        "subcategory": "Paper Goods",
+        "description": "Curated matte peel-and-stick journal decals.",
+        "visualKey": "sticker-pack",
+        "accentColor": "#F2C6CE",
+        "secondaryColor": "#A6886D",
+        "basePrice": 110,
+        "variants": [
+          {
+            "id": "stn-stickers-v1",
+            "label": "50 Vintage Botanicals",
+            "price": 110,
+            "stock": 60
+          }
+        ],
+        "stock": 60,
+        "boxCompatibility": [
+          "all"
+        ],
+        "isAvailable": true,
+        "isFeatured": false,
+        "image": "/assets/photos/stn-stickers.jpg"
+      },
+      {
+        "id": "stn-bookmark",
+        "name": "Bookmark",
+        "slug": "stn-bookmark",
+        "category": "stationery",
+        "subcategory": "Paper Goods",
+        "description": "Etched slim metal bookmark finished with silk tassel.",
+        "visualKey": "accessory-tag",
+        "accentColor": "#C9A255",
+        "secondaryColor": "#F4EDE7",
+        "basePrice": 135,
+        "variants": [
+          {
+            "id": "stn-bookmark-v1",
+            "label": "Brass Tassel Leaf",
+            "price": 135,
+            "stock": 50
+          }
+        ],
+        "stock": 50,
+        "boxCompatibility": [
+          "all"
+        ],
+        "isAvailable": true,
+        "isFeatured": false,
+        "image": "/assets/photos/stn-bookmark.jpg"
+      },
+      {
+        "id": "stn-calendar",
+        "name": "Mini Calendar",
+        "slug": "stn-calendar",
+        "category": "stationery",
+        "subcategory": "Desk Items",
+        "description": "Compact desk card calendar on raw beechwood easel.",
+        "visualKey": "notebook",
+        "accentColor": "#ECE3DA",
+        "secondaryColor": "#6F6561",
+        "basePrice": 260,
+        "variants": [
+          {
+            "id": "stn-calendar-v1",
+            "label": "Wooden Stand 2027",
+            "price": 260,
+            "stock": 28
+          }
+        ],
+        "stock": 28,
+        "boxCompatibility": [
+          "all"
+        ],
+        "isAvailable": true,
+        "isFeatured": false,
+        "image": "/assets/photos/stn-calendar.jpg"
+      },
+      {
+        "id": "stn-eraser",
+        "name": "Cute Eraser",
+        "slug": "stn-eraser",
+        "category": "stationery",
+        "subcategory": "Desk Items",
+        "description": "Soft latex-free pastel macaron shaped erasers.",
+        "visualKey": "sticky-note",
+        "accentColor": "#F4CCD4",
+        "secondaryColor": "#FFFFFF",
+        "basePrice": 85,
+        "variants": [
+          {
+            "id": "stn-eraser-v1",
+            "label": "Pastel Macaron Set",
+            "price": 85,
+            "stock": 60
+          }
+        ],
+        "stock": 60,
+        "boxCompatibility": [
+          "all"
+        ],
+        "isAvailable": true,
+        "isFeatured": false,
+        "image": "/assets/photos/stn-eraser.jpg"
+      },
+      {
+        "id": "stn-pencil-case",
+        "name": "Pencil Case",
+        "slug": "stn-pencil-case",
+        "category": "stationery",
+        "subcategory": "Desk Items",
+        "description": "Wide-opening soft corduroy stationery zipper pouch.",
+        "visualKey": "purse",
+        "accentColor": "#DDD0C8",
+        "secondaryColor": "#231F20",
+        "basePrice": 280,
+        "variants": [
+          {
+            "id": "stn-pencil-case-v1",
+            "label": "Corduroy Cream Pouch",
+            "price": 280,
+            "stock": 35
+          }
+        ],
+        "stock": 35,
+        "boxCompatibility": [
+          "all"
+        ],
+        "isAvailable": true,
+        "isFeatured": false,
+        "image": "/assets/photos/stn-pencil-case.jpg"
+      },
+      {
+        "id": "stn-scrapbook",
+        "name": "Mini Scrapbook",
+        "slug": "stn-scrapbook",
+        "category": "stationery",
+        "subcategory": "Memory Books",
+        "description": "Thick blank kraft-page memory book for polaroids.",
+        "visualKey": "notebook",
+        "accentColor": "#C9A07A",
+        "secondaryColor": "#FAF5F0",
+        "basePrice": 320,
+        "variants": [
+          {
+            "id": "stn-scrapbook-v1",
+            "label": "Kraft Spiral (24 pages)",
+            "price": 320,
+            "stock": 30
+          }
+        ],
+        "stock": 30,
+        "boxCompatibility": [
+          "all"
+        ],
+        "isAvailable": true,
+        "isFeatured": false,
+        "image": "/assets/photos/stn-scrapbook.jpg"
+      },
+      {
+        "id": "stn-photo-album",
+        "name": "Photo Album",
+        "slug": "stn-photo-album",
+        "category": "stationery",
+        "subcategory": "Memory Books",
+        "description": "Heirloom cloth-bound instant photo keepsake album.",
+        "visualKey": "notebook",
+        "accentColor": "#E5D3D6",
+        "secondaryColor": "#8A676D",
+        "basePrice": 450,
+        "variants": [
+          {
+            "id": "stn-photo-album-v1",
+            "label": "Linen Pocket (40 photos)",
+            "price": 450,
+            "stock": 22
+          }
+        ],
+        "stock": 22,
+        "boxCompatibility": [
+          "all"
+        ],
+        "isAvailable": true,
+        "isFeatured": false,
+        "image": "/assets/photos/stn-photo-album.jpg"
+      },
+      {
+        "id": "life-mug",
+        "name": "Ceramic Mug",
+        "slug": "life-mug",
+        "category": "lifestyle",
+        "subcategory": "Drinkware",
+        "description": "Hand-glazed stoneware coffee mug with comfortable ear handle.",
+        "visualKey": "mug",
+        "accentColor": "#F3EBE4",
+        "secondaryColor": "#9E7F6B",
+        "basePrice": 340,
+        "variants": [
+          {
+            "id": "life-mug-v1",
+            "label": "Speckled Ivory (320ml)",
+            "price": 340,
+            "stock": 32
+          },
+          {
+            "id": "life-mug-v2",
+            "label": "Blush Matte (320ml)",
+            "price": 360,
+            "stock": 28
+          }
+        ],
+        "stock": 60,
+        "boxCompatibility": [
+          "all"
+        ],
+        "isAvailable": true,
+        "isFeatured": false,
+        "image": "/assets/photos/life-mug.jpg"
+      },
+      {
+        "id": "life-pers-mug",
+        "name": "Personalized Mug",
+        "slug": "life-pers-mug",
+        "category": "lifestyle",
+        "subcategory": "Drinkware",
+        "description": "Glossy ceramic mug personalized with recipient name or initials.",
+        "visualKey": "mug",
+        "accentColor": "#FFFFFF",
+        "secondaryColor": "#C97B86",
+        "basePrice": 420,
+        "variants": [
+          {
+            "id": "life-pers-mug-v1",
+            "label": "Custom Name Printed",
+            "price": 420,
+            "stock": 30
+          }
+        ],
+        "stock": 30,
+        "boxCompatibility": [
+          "all"
+        ],
+        "isAvailable": true,
+        "isFeatured": true,
+        "image": "/assets/photos/life-pers-mug.jpg"
+      },
+      {
+        "id": "life-photo-mug",
+        "name": "Photo Mug",
+        "slug": "life-photo-mug",
+        "category": "lifestyle",
+        "subcategory": "Drinkware",
+        "description": "Fade-proof full-wrap ceramic photo keepsake mug.",
+        "visualKey": "mug",
+        "accentColor": "#F5ECE9",
+        "secondaryColor": "#231F20",
+        "basePrice": 480,
+        "variants": [
+          {
+            "id": "life-photo-mug-v1",
+            "label": "Custom Photo Print",
+            "price": 480,
+            "stock": 25
+          }
+        ],
+        "stock": 25,
+        "boxCompatibility": [
+          "all"
+        ],
+        "isAvailable": true,
+        "isFeatured": false,
+        "image": "/assets/photos/life-photo-mug.jpg"
+      },
+      {
+        "id": "life-glass-cup",
+        "name": "Glass Cup",
+        "slug": "life-glass-cup",
+        "category": "lifestyle",
+        "subcategory": "Drinkware",
+        "description": "Fluted borosilicate iced coffee glass cup.",
+        "visualKey": "glass-cup",
+        "accentColor": "#DCE7EC",
+        "secondaryColor": "#C9A255",
+        "basePrice": 290,
+        "variants": [
+          {
+            "id": "life-glass-cup-v1",
+            "label": "Ribbed Clear Glass",
+            "price": 290,
+            "stock": 34
+          }
+        ],
+        "stock": 34,
+        "boxCompatibility": [
+          "all"
+        ],
+        "isAvailable": true,
+        "isFeatured": false,
+        "image": "/assets/photos/life-glass-cup.jpg"
+      },
+      {
+        "id": "life-tumbler",
+        "name": "Glass Tumbler",
+        "slug": "life-tumbler",
+        "category": "lifestyle",
+        "subcategory": "Drinkware",
+        "description": "Aesthetic reusable glass tumbler with bamboo cap.",
+        "visualKey": "glass-cup",
+        "accentColor": "#E7E3DC",
+        "secondaryColor": "#C9A87C",
+        "basePrice": 390,
+        "variants": [
+          {
+            "id": "life-tumbler-v1",
+            "label": "Bamboo Lid + Straw (450ml)",
+            "price": 390,
+            "stock": 28
+          }
+        ],
+        "stock": 28,
+        "boxCompatibility": [
+          "all"
+        ],
+        "isAvailable": true,
+        "isFeatured": false,
+        "image": "/assets/photos/life-tumbler.jpg"
+      },
+      {
+        "id": "life-bottle",
+        "name": "Water Bottle",
+        "slug": "life-bottle",
+        "category": "lifestyle",
+        "subcategory": "Drinkware",
+        "description": "BPA-free minimalist matte carry water bottle.",
+        "visualKey": "bottle",
+        "accentColor": "#DFC5C9",
+        "secondaryColor": "#231F20",
+        "basePrice": 480,
+        "variants": [
+          {
+            "id": "life-bottle-v1",
+            "label": "Matte Blush (500ml)",
+            "price": 480,
+            "stock": 25
+          }
+        ],
+        "stock": 25,
+        "boxCompatibility": [
+          "all"
+        ],
+        "isAvailable": true,
+        "isFeatured": false,
+        "image": "/assets/photos/life-bottle.jpg"
+      },
+      {
+        "id": "life-thermos",
+        "name": "Mini Thermos",
+        "slug": "life-thermos",
+        "category": "lifestyle",
+        "subcategory": "Drinkware",
+        "description": "Double-wall stainless steel pocket flask keeps drinks hot.",
+        "visualKey": "bottle",
+        "accentColor": "#D8CFC7",
+        "secondaryColor": "#6E5A54",
+        "basePrice": 540,
+        "variants": [
+          {
+            "id": "life-thermos-v1",
+            "label": "Insulated Vacuum (280ml)",
+            "price": 540,
+            "stock": 22
+          }
+        ],
+        "stock": 22,
+        "boxCompatibility": [
+          "all"
+        ],
+        "isAvailable": true,
+        "isFeatured": false,
+        "image": "/assets/photos/life-thermos.jpg"
+      },
+      {
+        "id": "life-sipper",
+        "name": "Sipper Bottle",
+        "slug": "life-sipper",
+        "category": "lifestyle",
+        "subcategory": "Drinkware",
+        "description": "Everyday leakproof desk and gym sipper bottle.",
+        "visualKey": "bottle",
+        "accentColor": "#C8DCE3",
+        "secondaryColor": "#607F8C",
+        "basePrice": 420,
+        "variants": [
+          {
+            "id": "life-sipper-v1",
+            "label": "Pastel Flip-Top (600ml)",
+            "price": 420,
+            "stock": 26
+          }
+        ],
+        "stock": 26,
+        "boxCompatibility": [
+          "all"
+        ],
+        "isAvailable": true,
+        "isFeatured": false,
+        "image": "/assets/photos/life-sipper.jpg"
+      },
+      {
+        "id": "life-candle",
+        "name": "Scented Candle",
+        "slug": "life-candle",
+        "category": "lifestyle",
+        "subcategory": "Home Décor",
+        "description": "Hand-poured soy wax candle in reusable frosted glass.",
+        "visualKey": "candle",
+        "accentColor": "#EDE0D4",
+        "secondaryColor": "#C9986B",
+        "basePrice": 390,
+        "variants": [
+          {
+            "id": "life-candle-v1",
+            "label": "Vanilla & Linen (120g)",
+            "price": 390,
+            "stock": 35
+          },
+          {
+            "id": "life-candle-v2",
+            "label": "Rose & Sandalwood (120g)",
+            "price": 420,
+            "stock": 30
+          }
+        ],
+        "stock": 65,
+        "boxCompatibility": [
+          "all"
+        ],
+        "isAvailable": true,
+        "isFeatured": true,
+        "image": "/assets/photos/life-candle.jpg"
+      },
+      {
+        "id": "life-vase",
+        "name": "Mini Vase",
+        "slug": "life-vase",
+        "category": "lifestyle",
+        "subcategory": "Home Décor",
+        "description": "Sculptural single-stem stoneware table bud vase.",
+        "visualKey": "vase",
+        "accentColor": "#EFE8E1",
+        "secondaryColor": "#BFA89B",
+        "basePrice": 320,
+        "variants": [
+          {
+            "id": "life-vase-v1",
+            "label": "Matte Ceramic Bud Vase",
+            "price": 320,
+            "stock": 28
+          }
+        ],
+        "stock": 28,
+        "boxCompatibility": [
+          "all"
+        ],
+        "isAvailable": true,
+        "isFeatured": false,
+        "image": "/assets/photos/life-vase.jpg"
+      },
+      {
+        "id": "life-frame",
+        "name": "Photo Frame",
+        "slug": "life-frame",
+        "category": "lifestyle",
+        "subcategory": "Home Décor",
+        "description": "Standing tabletop gallery picture frame.",
+        "visualKey": "frame",
+        "accentColor": "#D1B393",
+        "secondaryColor": "#FFFFFF",
+        "basePrice": 290,
+        "variants": [
+          {
+            "id": "life-frame-v1",
+            "label": "4×6 Oak Frame",
+            "price": 290,
+            "stock": 32
+          },
+          {
+            "id": "life-frame-v2",
+            "label": "5×7 Gold Edge Frame",
+            "price": 380,
+            "stock": 24
+          }
+        ],
+        "stock": 56,
+        "boxCompatibility": [
+          "all"
+        ],
+        "isAvailable": true,
+        "isFeatured": false,
+        "image": "/assets/photos/life-frame.jpg"
+      },
+      {
+        "id": "life-plant",
+        "name": "Mini Plant",
+        "slug": "life-plant",
+        "category": "lifestyle",
+        "subcategory": "Home Décor",
+        "description": "Low-maintenance realistic mini potted succulent.",
+        "visualKey": "vase",
+        "accentColor": "#6E8F72",
+        "secondaryColor": "#E5D8CE",
+        "basePrice": 280,
+        "variants": [
+          {
+            "id": "life-plant-v1",
+            "label": "Artificial Succulent Pot",
+            "price": 280,
+            "stock": 30
+          }
+        ],
+        "stock": 30,
+        "boxCompatibility": [
+          "all"
+        ],
+        "isAvailable": true,
+        "isFeatured": false,
+        "image": "/assets/photos/life-plant.jpg"
+      },
+      {
+        "id": "life-led",
+        "name": "Decorative LED Light",
+        "slug": "life-led",
+        "category": "lifestyle",
+        "subcategory": "Home Décor",
+        "description": "Soft golden glow micro-LED lighting for gift box reveals.",
+        "visualKey": "led-light",
+        "accentColor": "#F4D898",
+        "secondaryColor": "#C9A255",
+        "basePrice": 160,
+        "variants": [
+          {
+            "id": "life-led-v1",
+            "label": "Warm Fairy String (2m)",
+            "price": 160,
+            "stock": 50
+          },
+          {
+            "id": "life-led-v2",
+            "label": "Mini Glass Dome Lamp",
+            "price": 420,
+            "stock": 20
+          }
+        ],
+        "stock": 70,
+        "boxCompatibility": [
+          "all"
+        ],
+        "isAvailable": true,
+        "isFeatured": false,
+        "image": "/assets/photos/life-led.jpg"
+      },
+      {
+        "id": "life-diffuser",
+        "name": "Aroma Diffuser",
+        "slug": "life-diffuser",
+        "category": "lifestyle",
+        "subcategory": "Home Décor",
+        "description": "Long-lasting botanical reed diffuser for bedside tables.",
+        "visualKey": "perfume",
+        "accentColor": "#E6DCD2",
+        "secondaryColor": "#9C826F",
+        "basePrice": 460,
+        "variants": [
+          {
+            "id": "life-diffuser-v1",
+            "label": "Reed Diffuser (50ml)",
+            "price": 460,
+            "stock": 24
+          }
+        ],
+        "stock": 24,
+        "boxCompatibility": [
+          "all"
+        ],
+        "isAvailable": true,
+        "isFeatured": false,
+        "image": "/assets/photos/life-diffuser.jpg"
+      },
+      {
+        "id": "life-coaster",
+        "name": "Coaster Set",
+        "slug": "life-coaster",
+        "category": "lifestyle",
+        "subcategory": "Home Décor",
+        "description": "Cork-backed smooth ceramic desk drink coasters.",
+        "visualKey": "sticky-note",
+        "accentColor": "#E2D6CB",
+        "secondaryColor": "#A68A73",
+        "basePrice": 260,
+        "variants": [
+          {
+            "id": "life-coaster-v1",
+            "label": "Terrazzo Set of 2",
+            "price": 260,
+            "stock": 32
+          }
+        ],
+        "stock": 32,
+        "boxCompatibility": [
+          "all"
+        ],
+        "isAvailable": true,
+        "isFeatured": false,
+        "image": "/assets/photos/life-coaster.jpg"
+      },
+      {
+        "id": "flw-rose",
+        "name": "Artificial Rose",
+        "slug": "flw-rose",
+        "category": "flowers",
+        "subcategory": "Blooms",
+        "description": "Lifelike long-stem silk rose wrapped delicately.",
+        "visualKey": "flower-rose",
+        "accentColor": "#C95A6B",
+        "secondaryColor": "#587A5C",
+        "basePrice": 90,
+        "variants": [
+          {
+            "id": "flw-rose-v1",
+            "label": "Velvet Single Stem",
+            "price": 90,
+            "stock": 70
+          },
+          {
+            "id": "flw-rose-v2",
+            "label": "Blush Silk Single",
+            "price": 95,
+            "stock": 65
+          }
+        ],
+        "stock": 135,
+        "boxCompatibility": [
+          "all"
+        ],
+        "isAvailable": true,
+        "isFeatured": false,
+        "image": "/assets/photos/flw-rose.jpg"
+      },
+      {
+        "id": "flw-bouquet",
+        "name": "Mini Flower Bouquet",
+        "slug": "flw-bouquet",
+        "category": "flowers",
+        "subcategory": "Blooms",
+        "description": "Hand-tied mini bouquet proportioned for gift boxes.",
+        "visualKey": "bouquet",
+        "accentColor": "#DFA4AE",
+        "secondaryColor": "#6E8F72",
+        "basePrice": 260,
+        "variants": [
+          {
+            "id": "flw-bouquet-v1",
+            "label": "Petite Pastel Wrap",
+            "price": 260,
+            "stock": 35
+          },
+          {
+            "id": "flw-bouquet-v2",
+            "label": "Luxury Dried Mix",
+            "price": 340,
+            "stock": 25
+          }
+        ],
+        "stock": 60,
+        "boxCompatibility": [
+          "all"
+        ],
+        "isAvailable": true,
+        "isFeatured": true,
+        "image": "/assets/photos/flw-bouquet.jpg"
+      },
+      {
+        "id": "flw-dried",
+        "name": "Dried Flowers",
+        "slug": "flw-dried",
+        "category": "flowers",
+        "subcategory": "Blooms",
+        "description": "Naturally preserved neutral pampas & gypsophila bundle.",
+        "visualKey": "bouquet",
+        "accentColor": "#D8C2A8",
+        "secondaryColor": "#B89B7E",
+        "basePrice": 195,
+        "variants": [
+          {
+            "id": "flw-dried-v1",
+            "label": "Bunny Tail & Baby Breath",
+            "price": 195,
+            "stock": 40
+          }
+        ],
+        "stock": 40,
+        "boxCompatibility": [
+          "all"
+        ],
+        "isAvailable": true,
+        "isFeatured": false,
+        "image": "/assets/photos/flw-dried.jpg"
+      },
+      {
+        "id": "flw-crochet",
+        "name": "Crochet Flowers",
+        "slug": "flw-crochet",
+        "category": "flowers",
+        "subcategory": "Blooms",
+        "description": "Handmade soft cotton yarn eternal keepsake bloom.",
+        "visualKey": "flower-rose",
+        "accentColor": "#E08FA0",
+        "secondaryColor": "#608462",
+        "basePrice": 180,
+        "variants": [
+          {
+            "id": "flw-crochet-v1",
+            "label": "Hand-Knit Tulip",
+            "price": 180,
+            "stock": 35
+          },
+          {
+            "id": "flw-crochet-v2",
+            "label": "Hand-Knit Sunflower",
+            "price": 210,
+            "stock": 30
+          }
+        ],
+        "stock": 65,
+        "boxCompatibility": [
+          "all"
+        ],
+        "isAvailable": true,
+        "isFeatured": false,
+        "image": "/assets/photos/flw-crochet.jpg"
+      },
+      {
+        "id": "flw-mini-deco",
+        "name": "Mini Decorative Flowers",
+        "slug": "flw-mini-deco",
+        "category": "flowers",
+        "subcategory": "Blooms",
+        "description": "Dainty accent blossoms nestled inside shredded filler.",
+        "visualKey": "bouquet",
+        "accentColor": "#F2C6CE",
+        "secondaryColor": "#A3B899",
+        "basePrice": 110,
+        "variants": [
+          {
+            "id": "flw-mini-deco-v1",
+            "label": "6 Tiny Silk Heads",
+            "price": 110,
+            "stock": 55
+          }
+        ],
+        "stock": 55,
+        "boxCompatibility": [
+          "all"
+        ],
+        "isAvailable": true,
+        "isFeatured": false,
+        "image": "/assets/photos/flw-mini-deco.jpg"
+      },
+      {
+        "id": "flw-leaves",
+        "name": "Decorative Leaves",
+        "slug": "flw-leaves",
+        "category": "flowers",
+        "subcategory": "Greenery",
+        "description": "Muted sage faux eucalyptus foliage for organic polish.",
+        "visualKey": "flower-leaf",
+        "accentColor": "#5D7D61",
+        "secondaryColor": "#90AC91",
+        "basePrice": 95,
+        "variants": [
+          {
+            "id": "flw-leaves-v1",
+            "label": "Eucalyptus Sprig Duo",
+            "price": 95,
+            "stock": 55
+          }
+        ],
+        "stock": 55,
+        "boxCompatibility": [
+          "all"
+        ],
+        "isAvailable": true,
+        "isFeatured": false,
+        "image": "/assets/photos/flw-leaves.jpg"
+      },
+      {
+        "id": "flw-jar",
+        "name": "Mini Flower Jar",
+        "slug": "flw-jar",
+        "category": "flowers",
+        "subcategory": "Arrangements",
+        "description": "Pocket glass apothecary vial filled with everlasting buds.",
+        "visualKey": "vase",
+        "accentColor": "#E6B7C1",
+        "secondaryColor": "#EDE5DC",
+        "basePrice": 220,
+        "variants": [
+          {
+            "id": "flw-jar-v1",
+            "label": "Corked Dried Bloom Vial",
+            "price": 220,
+            "stock": 32
+          }
+        ],
+        "stock": 32,
+        "boxCompatibility": [
+          "all"
+        ],
+        "isAvailable": true,
+        "isFeatured": false,
+        "image": "/assets/photos/flw-jar.jpg"
+      },
+      {
+        "id": "flw-paper",
+        "name": "Paper Flowers",
+        "slug": "flw-paper",
+        "category": "flowers",
+        "subcategory": "Blooms",
+        "description": "Hand-folded matte crepe paper botanical trio.",
+        "visualKey": "flower-rose",
+        "accentColor": "#F2D6DA",
+        "secondaryColor": "#D4AE6A",
+        "basePrice": 130,
+        "variants": [
+          {
+            "id": "flw-paper-v1",
+            "label": "3 Origami Cream Roses",
+            "price": 130,
+            "stock": 45
+          }
+        ],
+        "stock": 45,
+        "boxCompatibility": [
+          "all"
+        ],
+        "isAvailable": true,
+        "isFeatured": false,
+        "image": "/assets/photos/flw-paper.jpg"
+      },
+      {
+        "id": "flw-stickers",
+        "name": "Decorative Stickers",
+        "slug": "flw-stickers",
+        "category": "flowers",
+        "subcategory": "Accents",
+        "description": "Clear acetate botanical seal and border stickers.",
+        "visualKey": "sticker-pack",
+        "accentColor": "#C98A95",
+        "secondaryColor": "#F7ECEE",
+        "basePrice": 70,
+        "variants": [
+          {
+            "id": "flw-stickers-v1",
+            "label": "Pressed Petal Sheet",
+            "price": 70,
+            "stock": 70
+          }
+        ],
+        "stock": 70,
+        "boxCompatibility": [
+          "all"
+        ],
+        "isAvailable": true,
+        "isFeatured": false,
+        "image": "/assets/photos/flw-stickers.jpg"
+      },
+      {
+        "id": "flw-props",
+        "name": "Mini Photo Props",
+        "slug": "flw-props",
+        "category": "flowers",
+        "subcategory": "Accents",
+        "description": "Aesthetic postcard-size layering prints for box styling.",
+        "visualKey": "frame",
+        "accentColor": "#D8C4B8",
+        "secondaryColor": "#FFFFFF",
+        "basePrice": 95,
+        "variants": [
+          {
+            "id": "flw-props-v1",
+            "label": "5 Vintage Kraft Cards",
+            "price": 95,
+            "stock": 50
+          }
+        ],
+        "stock": 50,
+        "boxCompatibility": [
+          "all"
+        ],
+        "isAvailable": true,
+        "isFeatured": false,
+        "image": "/assets/photos/flw-props.jpg"
+      },
+      {
+        "id": "bday-crown",
+        "name": "Birthday Crown",
+        "slug": "bday-crown",
+        "category": "birthday",
+        "subcategory": "Wearables",
+        "description": "Delicate celebratory keepsake birthday crown.",
+        "visualKey": "crown",
+        "accentColor": "#D4AE6A",
+        "secondaryColor": "#F7ECEE",
+        "basePrice": 220,
+        "variants": [
+          {
+            "id": "bday-crown-v1",
+            "label": "Pearl Mini Tiara",
+            "price": 220,
+            "stock": 30
+          },
+          {
+            "id": "bday-crown-v2",
+            "label": "Gold Glitter Crown",
+            "price": 160,
+            "stock": 35
+          }
+        ],
+        "stock": 65,
+        "boxCompatibility": [
+          "all"
+        ],
+        "isAvailable": true,
+        "isFeatured": false,
+        "image": "/assets/photos/bday-crown.jpg"
+      },
+      {
+        "id": "bday-headband",
+        "name": "Birthday Headband",
+        "slug": "bday-headband",
+        "category": "birthday",
+        "subcategory": "Wearables",
+        "description": "Lightweight metallic wire celebration headband.",
+        "visualKey": "crown",
+        "accentColor": "#E6A8B4",
+        "secondaryColor": "#D4AE6A",
+        "basePrice": 175,
+        "variants": [
+          {
+            "id": "bday-headband-v1",
+            "label": "Happy Birthday Rose Gold",
+            "price": 175,
+            "stock": 35
+          }
+        ],
+        "stock": 35,
+        "boxCompatibility": [
+          "all"
+        ],
+        "isAvailable": true,
+        "isFeatured": false,
+        "image": "/assets/photos/bday-headband.jpg"
+      },
+      {
+        "id": "bday-candles",
+        "name": "Birthday Candles",
+        "slug": "bday-candles",
+        "category": "birthday",
+        "subcategory": "Cake & Party",
+        "description": "Tall elegant smokeless tapered birthday cake candles.",
+        "visualKey": "candle",
+        "accentColor": "#E6B3BD",
+        "secondaryColor": "#D4AE6A",
+        "basePrice": 95,
+        "variants": [
+          {
+            "id": "bday-candles-v1",
+            "label": "6 Slim Spiral Gold",
+            "price": 95,
+            "stock": 65
+          },
+          {
+            "id": "bday-candles-v2",
+            "label": "12 Pearl Pastel",
+            "price": 120,
+            "stock": 55
+          }
+        ],
+        "stock": 120,
+        "boxCompatibility": [
+          "all"
+        ],
+        "isAvailable": true,
+        "isFeatured": false,
+        "image": "/assets/photos/bday-candles.jpg"
+      },
+      {
+        "id": "bday-banner",
+        "name": "Mini Birthday Banner",
+        "slug": "bday-banner",
+        "category": "birthday",
+        "subcategory": "Decorations",
+        "description": "Box-lid sized strung pennant banner for instant smiles.",
+        "visualKey": "accessory-tag",
+        "accentColor": "#F5E4D6",
+        "secondaryColor": "#231F20",
+        "basePrice": 140,
+        "variants": [
+          {
+            "id": "bday-banner-v1",
+            "label": "Kraft Mini Bunting",
+            "price": 140,
+            "stock": 45
+          }
+        ],
+        "stock": 45,
+        "boxCompatibility": [
+          "all"
+        ],
+        "isAvailable": true,
+        "isFeatured": false,
+        "image": "/assets/photos/bday-banner.jpg"
+      },
+      {
+        "id": "bday-confetti",
+        "name": "Confetti",
+        "slug": "bday-confetti",
+        "category": "birthday",
+        "subcategory": "Decorations",
+        "description": "Biodegradable shimmer foil scatter confetti pouch.",
+        "visualKey": "sticker-pack",
+        "accentColor": "#D4AE6A",
+        "secondaryColor": "#F2C6CE",
+        "basePrice": 65,
+        "variants": [
+          {
+            "id": "bday-confetti-v1",
+            "label": "Rose Gold Heart Pack",
+            "price": 65,
+            "stock": 85
+          }
+        ],
+        "stock": 85,
+        "boxCompatibility": [
+          "all"
+        ],
+        "isAvailable": true,
+        "isFeatured": false,
+        "image": "/assets/photos/bday-confetti.jpg"
+      },
+      {
+        "id": "bday-glasses",
+        "name": "Party Glasses",
+        "slug": "bday-glasses",
+        "category": "birthday",
+        "subcategory": "Wearables",
+        "description": "Playful lightweight celebration photo-booth frames.",
+        "visualKey": "sunglasses",
+        "accentColor": "#E298A6",
+        "secondaryColor": "#D4AE6A",
+        "basePrice": 190,
+        "variants": [
+          {
+            "id": "bday-glasses-v1",
+            "label": "Heart Rim Novelty",
+            "price": 190,
+            "stock": 35
+          }
+        ],
+        "stock": 35,
+        "boxCompatibility": [
+          "all"
+        ],
+        "isAvailable": true,
+        "isFeatured": false,
+        "image": "/assets/photos/bday-glasses.jpg"
+      },
+      {
+        "id": "bday-hat",
+        "name": "Mini Party Hat",
+        "slug": "bday-hat",
+        "category": "birthday",
+        "subcategory": "Wearables",
+        "description": "Petite scalloped pastel cone party hat with elastic.",
+        "visualKey": "crown",
+        "accentColor": "#E8BCC4",
+        "secondaryColor": "#F8F2E9",
+        "basePrice": 95,
+        "variants": [
+          {
+            "id": "bday-hat-v1",
+            "label": "Pom-Pom Cream Hat",
+            "price": 95,
+            "stock": 50
+          }
+        ],
+        "stock": 50,
+        "boxCompatibility": [
+          "all"
+        ],
+        "isAvailable": true,
+        "isFeatured": false,
+        "image": "/assets/photos/bday-hat.jpg"
+      },
+      {
+        "id": "bday-topper",
+        "name": "Cake Topper",
+        "slug": "bday-topper",
+        "category": "birthday",
+        "subcategory": "Cake & Party",
+        "description": "Reusable mirror-gold calligraphy Happy Birthday topper.",
+        "visualKey": "accessory-tag",
+        "accentColor": "#D4AE6A",
+        "secondaryColor": "#231F20",
+        "basePrice": 150,
+        "variants": [
+          {
+            "id": "bday-topper-v1",
+            "label": "Acrylic Gold Script",
+            "price": 150,
+            "stock": 45
+          }
+        ],
+        "stock": 45,
+        "boxCompatibility": [
+          "all"
+        ],
+        "isAvailable": true,
+        "isFeatured": false,
+        "image": "/assets/photos/bday-topper.jpg"
+      },
+      {
+        "id": "bday-badge",
+        "name": "Birthday Badge",
+        "slug": "bday-badge",
+        "category": "birthday",
+        "subcategory": "Wearables",
+        "description": "Pleated blush ribbon pin celebrating the guest of honor.",
+        "visualKey": "accessory-tag",
+        "accentColor": "#F7ECEE",
+        "secondaryColor": "#C97B86",
+        "basePrice": 110,
+        "variants": [
+          {
+            "id": "bday-badge-v1",
+            "label": "Satin Rosette Pin",
+            "price": 110,
+            "stock": 50
+          }
+        ],
+        "stock": 50,
+        "boxCompatibility": [
+          "all"
+        ],
+        "isAvailable": true,
+        "isFeatured": false,
+        "image": "/assets/photos/bday-badge.jpg"
+      },
+      {
+        "id": "bday-balloon",
+        "name": "Balloon Set",
+        "slug": "bday-balloon",
+        "category": "birthday",
+        "subcategory": "Decorations",
+        "description": "Uninflated pearl blush, cream, and gold confetti balloons.",
+        "visualKey": "bouquet",
+        "accentColor": "#E5BCC5",
+        "secondaryColor": "#D4AE6A",
+        "basePrice": 165,
+        "variants": [
+          {
+            "id": "bday-balloon-v1",
+            "label": "6 Pastel + Confetti",
+            "price": 165,
+            "stock": 45
+          }
+        ],
+        "stock": 45,
+        "boxCompatibility": [
+          "all"
+        ],
+        "isAvailable": true,
+        "isFeatured": false,
+        "image": "/assets/photos/bday-balloon.jpg"
+      },
+      {
+        "id": "bday-anniv",
+        "name": "Anniversary Decoration",
+        "slug": "bday-anniv",
+        "category": "birthday",
+        "subcategory": "Occasion Sets",
+        "description": "Silk petals, mini banner, and gold foil heart tags.",
+        "visualKey": "sticker-pack",
+        "accentColor": "#8A283A",
+        "secondaryColor": "#D4AE6A",
+        "basePrice": 220,
+        "variants": [
+          {
+            "id": "bday-anniv-v1",
+            "label": "Love Ribbon & Hearts Kit",
+            "price": 220,
+            "stock": 30
+          }
+        ],
+        "stock": 30,
+        "boxCompatibility": [
+          "all"
+        ],
+        "isAvailable": true,
+        "isFeatured": false,
+        "image": "/assets/photos/bday-anniv.jpg"
+      },
+      {
+        "id": "bday-love",
+        "name": "Love Decoration",
+        "slug": "bday-love",
+        "category": "birthday",
+        "subcategory": "Occasion Sets",
+        "description": "Soft crimson silk petals sprinkled gently inside the box.",
+        "visualKey": "flower-rose",
+        "accentColor": "#B93448",
+        "secondaryColor": "#F8DFE3",
+        "basePrice": 95,
+        "variants": [
+          {
+            "id": "bday-love-v1",
+            "label": "Silk Rose Petals (50 pcs)",
+            "price": 95,
+            "stock": 65
+          }
+        ],
+        "stock": 65,
+        "boxCompatibility": [
+          "all"
+        ],
+        "isAvailable": true,
+        "isFeatured": false,
+        "image": "/assets/photos/bday-love.jpg"
+      },
+      {
+        "id": "pkg-gift-tag",
+        "name": "Gift Tags",
+        "slug": "pkg-gift-tag",
+        "category": "packaging",
+        "subcategory": "Tags & Labels",
+        "description": "Thick textured cardstock hang tag tied with jute twine.",
+        "visualKey": "accessory-tag",
+        "accentColor": "#F4EDE7",
+        "secondaryColor": "#A6886D",
+        "basePrice": 25,
+        "variants": [
+          {
+            "id": "pkg-gift-tag-v1",
+            "label": "Kraft & Twine (Single)",
+            "price": 25,
+            "stock": 120
+          },
+          {
+            "id": "pkg-gift-tag-v2",
+            "label": "Gold Foil Set of 3",
+            "price": 65,
+            "stock": 80
+          }
+        ],
+        "stock": 200,
+        "boxCompatibility": [
+          "all"
+        ],
+        "isAvailable": true,
+        "isFeatured": false,
+        "image": "/assets/photos/pkg-gift-tag.jpg"
+      },
+      {
+        "id": "pkg-name-tag",
+        "name": "Name Tags",
+        "slug": "pkg-name-tag",
+        "category": "packaging",
+        "subcategory": "Tags & Labels",
+        "description": "Hand-lettered recipient name tag affixed to bow.",
+        "visualKey": "accessory-tag",
+        "accentColor": "#FFFFFF",
+        "secondaryColor": "#C97B86",
+        "basePrice": 45,
+        "variants": [
+          {
+            "id": "pkg-name-tag-v1",
+            "label": "Custom Calligraphy Tag",
+            "price": 45,
+            "stock": 90
+          }
+        ],
+        "stock": 90,
+        "boxCompatibility": [
+          "all"
+        ],
+        "isAvailable": true,
+        "isFeatured": false,
+        "image": "/assets/photos/pkg-name-tag.jpg"
+      },
+      {
+        "id": "pkg-ty-stickers",
+        "name": "Thank You Stickers",
+        "slug": "pkg-ty-stickers",
+        "category": "packaging",
+        "subcategory": "Seals & Stickers",
+        "description": "Matte round embossed appreciation tissue seals.",
+        "visualKey": "sticker-pack",
+        "accentColor": "#E7DDD5",
+        "secondaryColor": "#C9A255",
+        "basePrice": 35,
+        "variants": [
+          {
+            "id": "pkg-ty-stickers-v1",
+            "label": "3 Foil Seals",
+            "price": 35,
+            "stock": 120
+          }
+        ],
+        "stock": 120,
+        "boxCompatibility": [
+          "all"
+        ],
+        "isAvailable": true,
+        "isFeatured": false,
+        "image": "/assets/photos/pkg-ty-stickers.jpg"
+      },
+      {
+        "id": "pkg-brand-stickers",
+        "name": "Brand Stickers",
+        "slug": "pkg-brand-stickers",
+        "category": "packaging",
+        "subcategory": "Seals & Stickers",
+        "description": "Signature boutique closure stickers.",
+        "visualKey": "sticker-pack",
+        "accentColor": "#F7ECEE",
+        "secondaryColor": "#231F20",
+        "basePrice": 20,
+        "variants": [
+          {
+            "id": "pkg-brand-stickers-v1",
+            "label": "Giftiq Seal Pack",
+            "price": 20,
+            "stock": 150
+          }
+        ],
+        "stock": 150,
+        "boxCompatibility": [
+          "all"
+        ],
+        "isAvailable": true,
+        "isFeatured": false,
+        "image": "/assets/photos/pkg-brand-stickers.jpg"
+      },
+      {
+        "id": "pkg-wax-seal",
+        "name": "Wax Seal Stickers",
+        "slug": "pkg-wax-seal",
+        "category": "packaging",
+        "subcategory": "Seals & Stickers",
+        "description": "Self-adhesive real poured sealing wax medallion.",
+        "visualKey": "wax-seal",
+        "accentColor": "#B86B77",
+        "secondaryColor": "#D4AE6A",
+        "basePrice": 55,
+        "variants": [
+          {
+            "id": "pkg-wax-seal-v1",
+            "label": "Dusty Rose Botanical",
+            "price": 55,
+            "stock": 90
+          },
+          {
+            "id": "pkg-wax-seal-v2",
+            "label": "Antique Gold Crown",
+            "price": 60,
+            "stock": 80
+          }
+        ],
+        "stock": 170,
+        "boxCompatibility": [
+          "all"
+        ],
+        "isAvailable": true,
+        "isFeatured": false,
+        "image": "/assets/photos/pkg-wax-seal.jpg"
+      },
+      {
+        "id": "pkg-tissue",
+        "name": "Decorative Tissue Paper",
+        "slug": "pkg-tissue",
+        "category": "packaging",
+        "subcategory": "Fillers & Liners",
+        "description": "Featherlight acid-free inner wrap tissue.",
+        "visualKey": "tissue",
+        "accentColor": "#FAF5F0",
+        "secondaryColor": "#E8CCD1",
+        "basePrice": 30,
+        "variants": [
+          {
+            "id": "pkg-tissue-v1",
+            "label": "2 Ivory Sheets",
+            "price": 30,
+            "stock": 150
+          },
+          {
+            "id": "pkg-tissue-v2",
+            "label": "2 Blush Pink Sheets",
+            "price": 35,
+            "stock": 140
+          }
+        ],
+        "stock": 290,
+        "boxCompatibility": [
+          "all"
+        ],
+        "isAvailable": true,
+        "isFeatured": false,
+        "image": "/assets/photos/pkg-tissue.jpg"
+      },
+      {
+        "id": "pkg-shred",
+        "name": "Shredded Paper Filler",
+        "slug": "pkg-shred",
+        "category": "packaging",
+        "subcategory": "Fillers & Liners",
+        "description": "Cushioning fine-cut decorative nest filler.",
+        "visualKey": "shredded",
+        "accentColor": "#F4EDE7",
+        "secondaryColor": "#DFC8CD",
+        "basePrice": 40,
+        "variants": [
+          {
+            "id": "pkg-shred-v1",
+            "label": "Soft Cream (30g)",
+            "price": 40,
+            "stock": 120
+          },
+          {
+            "id": "pkg-shred-v2",
+            "label": "Blush Pink (30g)",
+            "price": 45,
+            "stock": 110
+          },
+          {
+            "id": "pkg-shred-v3",
+            "label": "Kraft Tan (30g)",
+            "price": 35,
+            "stock": 120
+          }
+        ],
+        "stock": 350,
+        "boxCompatibility": [
+          "all"
+        ],
+        "isAvailable": true,
+        "isFeatured": false,
+        "image": "/assets/photos/pkg-shred.jpg"
+      },
+      {
+        "id": "pkg-crinkle",
+        "name": "Crinkle Paper",
+        "slug": "pkg-crinkle",
+        "category": "packaging",
+        "subcategory": "Fillers & Liners",
+        "description": "Voluminous accordion-cut crinkle base cushion.",
+        "visualKey": "shredded",
+        "accentColor": "#E8D8C8",
+        "secondaryColor": "#C9A255",
+        "basePrice": 60,
+        "variants": [
+          {
+            "id": "pkg-crinkle-v1",
+            "label": "Luxury Gold Mix (35g)",
+            "price": 60,
+            "stock": 90
+          },
+          {
+            "id": "pkg-crinkle-v2",
+            "label": "Ivory Pearl (35g)",
+            "price": 50,
+            "stock": 100
+          }
+        ],
+        "stock": 190,
+        "boxCompatibility": [
+          "all"
+        ],
+        "isAvailable": true,
+        "isFeatured": false,
+        "image": "/assets/photos/pkg-crinkle.jpg"
+      },
+      {
+        "id": "pkg-mesh",
+        "name": "Decorative Mesh",
+        "slug": "pkg-mesh",
+        "category": "packaging",
+        "subcategory": "Wraps & Bags",
+        "description": "Airy shimmering woven tulle inner veil.",
+        "visualKey": "tissue",
+        "accentColor": "#F3E8EA",
+        "secondaryColor": "#C9A255",
+        "basePrice": 65,
+        "variants": [
+          {
+            "id": "pkg-mesh-v1",
+            "label": "Pearl Tulle Sheet",
+            "price": 65,
+            "stock": 80
+          }
+        ],
+        "stock": 80,
+        "boxCompatibility": [
+          "all"
+        ],
+        "isAvailable": true,
+        "isFeatured": false,
+        "image": "/assets/photos/pkg-mesh.jpg"
+      },
+      {
+        "id": "pkg-organza-bag",
+        "name": "Organza Gift Bag",
+        "slug": "pkg-organza-bag",
+        "category": "packaging",
+        "subcategory": "Wraps & Bags",
+        "description": "Sheer drawstring organza pouch for jewelry & coins.",
+        "visualKey": "purse",
+        "accentColor": "#F5E8EB",
+        "secondaryColor": "#D4AE6A",
+        "basePrice": 40,
+        "variants": [
+          {
+            "id": "pkg-organza-bag-v1",
+            "label": "Small Jewelry Pouch",
+            "price": 40,
+            "stock": 120
+          },
+          {
+            "id": "pkg-organza-bag-v2",
+            "label": "Medium Drawstring",
+            "price": 65,
+            "stock": 90
+          }
+        ],
+        "stock": 210,
+        "boxCompatibility": [
+          "all"
+        ],
+        "isAvailable": true,
+        "isFeatured": false,
+        "image": "/assets/photos/pkg-organza-bag.jpg"
+      },
+      {
+        "id": "pkg-envelope",
+        "name": "Mini Envelope",
+        "slug": "pkg-envelope",
+        "category": "packaging",
+        "subcategory": "Tags & Labels",
+        "description": "Thick textured mini pocket envelope for notes or cash.",
+        "visualKey": "envelope",
+        "accentColor": "#F2E7DF",
+        "secondaryColor": "#B86B77",
+        "basePrice": 35,
+        "variants": [
+          {
+            "id": "pkg-envelope-v1",
+            "label": "Blush Cotton V-Flap",
+            "price": 35,
+            "stock": 130
+          }
+        ],
+        "stock": 130,
+        "boxCompatibility": [
+          "all"
+        ],
+        "isAvailable": true,
+        "isFeatured": false,
+        "image": "/assets/photos/pkg-envelope.jpg"
+      },
+      {
+        "id": "pkg-cellophane",
+        "name": "Transparent Cellophane",
+        "slug": "pkg-cellophane",
+        "category": "packaging",
+        "subcategory": "Wraps & Bags",
+        "description": "Crystal-clear outer protective presentation wrap.",
+        "visualKey": "tissue",
+        "accentColor": "#EEF4F6",
+        "secondaryColor": "#D4DCE0",
+        "basePrice": 35,
+        "variants": [
+          {
+            "id": "pkg-cellophane-v1",
+            "label": "Protective Overwrap",
+            "price": 35,
+            "stock": 140
+          }
+        ],
+        "stock": 140,
+        "boxCompatibility": [
+          "all"
+        ],
+        "isAvailable": true,
+        "isFeatured": false,
+        "image": "/assets/photos/pkg-cellophane.jpg"
+      },
+      {
+        "id": "pkg-dried-accent",
+        "name": "Decorative Dried Flowers",
+        "slug": "pkg-dried-accent",
+        "category": "packaging",
+        "subcategory": "Accents",
+        "description": "Petite preserved twig tucked gracefully under the ribbon.",
+        "visualKey": "bouquet",
+        "accentColor": "#D8C2A8",
+        "secondaryColor": "#E5D3D6",
+        "basePrice": 55,
+        "variants": [
+          {
+            "id": "pkg-dried-accent-v1",
+            "label": "Mini Tuck Sprig",
+            "price": 55,
+            "stock": 85
+          }
+        ],
+        "stock": 85,
+        "boxCompatibility": [
+          "all"
+        ],
+        "isAvailable": true,
+        "isFeatured": false,
+        "image": "/assets/photos/pkg-dried-accent.jpg"
+      }
+    ],
+    "cardDesigns": [
+      {
+        "id": "card-minimal",
+        "name": "Minimal White Card",
+        "tier": "basic",
+        "price": 0,
+        "bgHex": "#FFFFFF",
+        "borderHex": "#E7DDD5",
+        "textHex": "#231F20",
+        "motif": "minimal",
+        "description": "Crisp cotton matte card with fine hairline framing.",
+        "isActive": true
+      },
+      {
+        "id": "card-floral",
+        "name": "Pink Floral Card",
+        "tier": "premium",
+        "price": 40,
+        "bgHex": "#FDF4F5",
+        "borderHex": "#E8C5CB",
+        "textHex": "#4E3136",
+        "motif": "floral",
+        "description": "Soft blush stationery framed with delicate botanical sprigs.",
+        "isActive": true
+      },
+      {
+        "id": "card-birthday",
+        "name": "Birthday Card",
+        "tier": "premium",
+        "price": 45,
+        "bgHex": "#FFF9F0",
+        "borderHex": "#E6CFA6",
+        "textHex": "#3C2D1F",
+        "motif": "birthday",
+        "description": "Warm ivory celebration card accented with fine gold confetti.",
+        "isActive": true
+      },
+      {
+        "id": "card-love",
+        "name": "Love Card",
+        "tier": "premium",
+        "price": 50,
+        "bgHex": "#FBF0F2",
+        "borderHex": "#D8A2AD",
+        "textHex": "#5B202D",
+        "motif": "love",
+        "description": "Romantic blush card crowned with a minimal crimson heart.",
+        "isActive": true
+      },
+      {
+        "id": "card-anniversary",
+        "name": "Anniversary Card",
+        "tier": "premium",
+        "price": 55,
+        "bgHex": "#2D2124",
+        "borderHex": "#C9A255",
+        "textHex": "#F9F3EE",
+        "motif": "anniversary",
+        "description": "Deep charcoal velvet card printed with champagne-gold ink.",
+        "isActive": true
+      },
+      {
+        "id": "card-thankyou",
+        "name": "Thank You Card",
+        "tier": "basic",
+        "price": 0,
+        "bgHex": "#F8F4EF",
+        "borderHex": "#DED2C5",
+        "textHex": "#38302B",
+        "motif": "thankyou",
+        "description": "Warm understated gratitude card on natural paper stock.",
+        "isActive": true
+      },
+      {
+        "id": "card-congrats",
+        "name": "Congratulations Card",
+        "tier": "premium",
+        "price": 45,
+        "bgHex": "#F3F6F4",
+        "borderHex": "#B6C7BD",
+        "textHex": "#24362C",
+        "motif": "congrats",
+        "description": "Muted sage and cream card honoring joyful milestones.",
+        "isActive": true
+      },
+      {
+        "id": "card-photo",
+        "name": "Custom Photo Card",
+        "tier": "custom",
+        "price": 95,
+        "bgHex": "#FFFFFF",
+        "borderHex": "#D7C7BA",
+        "textHex": "#231F20",
+        "motif": "photo",
+        "description": "Custom-printed polaroid-style keepsake card with your photo frame.",
+        "isActive": true
+      }
+    ],
+    "readyMadeBoxes": [
+      {
+        "id": "rm-rose-delight",
+        "name": "The Blush Hour Edit",
+        "slug": "blush-hour-edit",
+        "occasion": "Birthday",
+        "description": "A softly curated box pairing Ferrero Rocher pralines, rose lip gloss, pearl earrings, and a scented vanilla candle.",
+        "price": 1680,
+        "originalPrice": 1850,
+        "accentColor": "#C98A95",
+        "boxId": "box-8.5x5.5x3-kraft",
+        "wrappingPaperId": "wrap-pink-bow",
+        "ribbonTypeId": "rt-double-satin",
+        "ribbonColorId": "rc-champagne",
+        "bowStyleId": "bow-double",
+        "items": [
+          {
+            "productId": "fr-3pc",
+            "variantId": "fr-3pc-v1",
+            "quantity": 1
+          },
+          {
+            "productId": "bty-lip-gloss",
+            "variantId": "bty-lip-gloss-v1",
+            "quantity": 1
+          },
+          {
+            "productId": "ear-pearl",
+            "variantId": "ear-pearl-v1",
+            "quantity": 1
+          },
+          {
+            "productId": "life-candle",
+            "variantId": "life-candle-v1",
+            "quantity": 1
+          }
+        ],
+        "packagingExtras": [
+          {
+            "productId": "pkg-shred",
+            "variantId": "pkg-shred-v2",
+            "quantity": 1
+          },
+          {
+            "productId": "pkg-wax-seal",
+            "variantId": "pkg-wax-seal-v1",
+            "quantity": 1
+          }
+        ],
+        "isFeatured": true,
+        "isAvailable": true
+      },
+      {
+        "id": "rm-golden-noir",
+        "name": "Midnight Cocoa & Gold",
+        "slug": "midnight-cocoa-gold",
+        "occasion": "Anniversary",
+        "description": "Refined dark chocolate, Ferrero Rocher 8-piece, gold necklace, and a deep burgundy anniversary bow.",
+        "price": 2340,
+        "originalPrice": 2560,
+        "accentColor": "#5B2230",
+        "boxId": "box-10x8x2-kraft",
+        "wrappingPaperId": "wrap-black-gold-bow",
+        "ribbonTypeId": "rt-velvet",
+        "ribbonColorId": "rc-gold",
+        "bowStyleId": "bow-luxury",
+        "items": [
+          {
+            "productId": "fr-8pc",
+            "variantId": "fr-8pc-v1",
+            "quantity": 1
+          },
+          {
+            "productId": "lindt",
+            "variantId": "lindt-v1",
+            "quantity": 1
+          },
+          {
+            "productId": "jwl-pendant",
+            "variantId": "jwl-pendant-v1",
+            "quantity": 1
+          },
+          {
+            "productId": "flw-bouquet",
+            "variantId": "flw-bouquet-v2",
+            "quantity": 1
+          }
+        ],
+        "packagingExtras": [
+          {
+            "productId": "pkg-crinkle",
+            "variantId": "pkg-crinkle-v1",
+            "quantity": 1
+          },
+          {
+            "productId": "pkg-dried-accent",
+            "variantId": "pkg-dried-accent-v1",
+            "quantity": 1
+          }
+        ],
+        "isFeatured": true,
+        "isAvailable": true
+      },
+      {
+        "id": "rm-desk-calm",
+        "name": "Quiet Desk Morning",
+        "slug": "quiet-desk-morning",
+        "occasion": "Thank You",
+        "description": "Thoughtful everyday calm featuring a gratitude journal, ceramic mug, pastel gel pens, and mini succulent.",
+        "price": 1490,
+        "originalPrice": 1620,
+        "accentColor": "#8B7462",
+        "boxId": "box-10x8x2-kraft",
+        "wrappingPaperId": "wrap-navy-bow",
+        "ribbonTypeId": "rt-silk",
+        "ribbonColorId": "rc-cream",
+        "bowStyleId": "bow-minimal",
+        "items": [
+          {
+            "productId": "stn-journal",
+            "variantId": "stn-journal-v1",
+            "quantity": 1
+          },
+          {
+            "productId": "life-mug",
+            "variantId": "life-mug-v1",
+            "quantity": 1
+          },
+          {
+            "productId": "stn-gel-pen",
+            "variantId": "stn-gel-pen-v2",
+            "quantity": 1
+          },
+          {
+            "productId": "life-plant",
+            "variantId": "life-plant-v1",
+            "quantity": 1
+          }
+        ],
+        "packagingExtras": [
+          {
+            "productId": "pkg-shred",
+            "variantId": "pkg-shred-v3",
+            "quantity": 1
+          },
+          {
+            "productId": "pkg-gift-tag",
+            "variantId": "pkg-gift-tag-v1",
+            "quantity": 1
+          }
+        ],
+        "isFeatured": true,
+        "isAvailable": true
+      },
+      {
+        "id": "rm-sweet-celebration",
+        "name": "Sweetest Wish Box",
+        "slug": "sweetest-wish-box",
+        "occasion": "Birthday",
+        "description": "A playful sweet hamper packed with Dairy Milk Silk, Kinder Bueno, KitKat Mini Pack, and birthday crown.",
+        "price": 1290,
+        "originalPrice": 1400,
+        "accentColor": "#C97B86",
+        "boxId": "box-8.5x5.5x3-kraft",
+        "wrappingPaperId": "wrap-cream-crimson-bow",
+        "ribbonTypeId": "rt-satin",
+        "ribbonColorId": "rc-dusty-pink",
+        "bowStyleId": "bow-classic",
+        "items": [
+          {
+            "productId": "dm-silk",
+            "variantId": "dm-silk-v1",
+            "quantity": 1
+          },
+          {
+            "productId": "kinder-bueno",
+            "variantId": "kinder-bueno-v1",
+            "quantity": 1
+          },
+          {
+            "productId": "kk-mini",
+            "variantId": "kk-mini-v1",
+            "quantity": 1
+          },
+          {
+            "productId": "bday-crown",
+            "variantId": "bday-crown-v1",
+            "quantity": 1
+          },
+          {
+            "productId": "bday-candles",
+            "variantId": "bday-candles-v1",
+            "quantity": 1
+          }
+        ],
+        "packagingExtras": [
+          {
+            "productId": "pkg-tissue",
+            "variantId": "pkg-tissue-v2",
+            "quantity": 1
+          }
+        ],
+        "isFeatured": false,
+        "isAvailable": true
+      },
+      {
+        "id": "rm-selfcare-edit",
+        "name": "Evening Self-Care Suite",
+        "slug": "evening-self-care-suite",
+        "occasion": "Congratulations",
+        "description": "Unwind gracefully with a rose mini perfume, lip balm, silk scrunchie, sheet mask duo, and hand cream.",
+        "price": 1560,
+        "originalPrice": 1710,
+        "accentColor": "#9E858C",
+        "boxId": "box-8.5x5.5x3-kraft",
+        "wrappingPaperId": "wrap-lavender-bow",
+        "ribbonTypeId": "rt-organza",
+        "ribbonColorId": "rc-lavender",
+        "bowStyleId": "bow-butterfly",
+        "items": [
+          {
+            "productId": "bty-mini-perfume",
+            "variantId": "bty-mini-perfume-v1",
+            "quantity": 1
+          },
+          {
+            "productId": "bty-lip-balm",
+            "variantId": "bty-lip-balm-v1",
+            "quantity": 1
+          },
+          {
+            "productId": "bty-hand-cream",
+            "variantId": "bty-hand-cream-v1",
+            "quantity": 1
+          },
+          {
+            "productId": "bty-sheet-mask",
+            "variantId": "bty-sheet-mask-v1",
+            "quantity": 2
+          },
+          {
+            "productId": "acc-scrunchie",
+            "variantId": "acc-scrunchie-v1",
+            "quantity": 1
+          }
+        ],
+        "packagingExtras": [
+          {
+            "productId": "pkg-shred",
+            "variantId": "pkg-shred-v1",
+            "quantity": 1
+          },
+          {
+            "productId": "pkg-mesh",
+            "variantId": "pkg-mesh-v1",
+            "quantity": 1
+          }
+        ],
+        "isFeatured": false,
+        "isAvailable": true
+      },
+      {
+        "id": "rm-long-keepsake",
+        "name": "Long Box Rose & Watch",
+        "slug": "long-box-rose-watch",
+        "occasion": "Anniversary",
+        "description": "Our signature 8.5 × 2.5 × 2.5 long box styled with a rose-gold watch, silk rose, and Toblerone.",
+        "price": 1590,
+        "originalPrice": 1720,
+        "accentColor": "#B57B84",
+        "boxId": "box-combo-stack-premium",
+        "wrappingPaperId": "wrap-cream-crimson-bow",
+        "ribbonTypeId": "rt-double-satin",
+        "ribbonColorId": "rc-baby-pink",
+        "bowStyleId": "bow-classic",
+        "items": [
+          {
+            "productId": "acc-watch",
+            "variantId": "acc-watch-v1",
+            "quantity": 1
+          },
+          {
+            "productId": "flw-rose",
+            "variantId": "flw-rose-v2",
+            "quantity": 1
+          },
+          {
+            "productId": "toblerone",
+            "variantId": "toblerone-v1",
+            "quantity": 1
+          }
+        ],
+        "packagingExtras": [
+          {
+            "productId": "pkg-tissue",
+            "variantId": "pkg-tissue-v1",
+            "quantity": 1
+          }
+        ],
+        "isFeatured": false,
+        "isAvailable": true
+      }
+    ],
+    "coupons": [
+      {
+        "id": "cpn-1",
+        "code": "GIFTIQ10",
+        "type": "percent",
+        "value": 10,
+        "minSubtotal": 1000,
+        "isActive": true,
+        "description": "10% off gift boxes above ৳ 1,000",
+        "usageCount": 14
+      },
+      {
+        "id": "cpn-2",
+        "code": "FIRST100",
+        "type": "fixed",
+        "value": 100,
+        "minSubtotal": 600,
+        "isActive": true,
+        "description": "৳ 100 off your first custom box",
+        "usageCount": 28
+      },
+      {
+        "id": "cpn-3",
+        "code": "LOVE150",
+        "type": "fixed",
+        "value": 150,
+        "minSubtotal": 1500,
+        "isActive": true,
+        "description": "৳ 150 off anniversary & romantic boxes",
+        "usageCount": 9
+      }
+    ],
+    "delivery": {
+      "insideDhakaCharge": 70,
+      "outsideDhakaCharge": 130,
+      "freeDeliveryThreshold": 3500,
+      "estimatedInsideDhaka": "1–2 business days",
+      "estimatedOutsideDhaka": "3–5 business days"
+    },
+    "settings": {
+      "storeName": "Giftiq",
+      "tagline": "Every Gift, Your Way.",
+      "contactPhone": "+880 1711-000842",
+      "contactEmail": "care@giftiq.com",
+      "address": "House 18, Road 11, Banani, Dhaka 1213, Bangladesh",
+      "announcementBar": "Complimentary delivery across Dhaka on custom gift boxes above ৳ 3,500",
+      "showAnnouncement": true,
+      "bkashNumber": "01711-000842",
+      "nagadNumber": "01711-000842",
+      "basicCardPrice": 0,
+      "premiumCardPrice": 45,
+      "customCardPrice": 95
+    }
+  },
+  "orders": [
+    {
+      "id": "ord-1001",
+      "orderNumber": "KB-2026-1001",
+      "userId": "usr-demo-1",
+      "items": [
+        {
+          "id": "item-1",
+          "type": "ready-made",
+          "title": "The Blush Hour Edit",
+          "quantity": 1,
+          "unitPrice": 1680,
+          "readyMadeId": "rm-rose-delight"
+        }
+      ],
+      "delivery": {
+        "senderName": "Nusrat Jahan",
+        "senderPhone": "01712-345678",
+        "recipientName": "Farhana Rahman",
+        "recipientPhone": "01819-223344",
+        "recipientAddress": "House 42, Road 7, Dhanmondi",
+        "division": "Dhaka",
+        "district": "Dhaka City",
+        "area": "Dhanmondi",
+        "postalCode": "1209",
+        "deliveryDate": "2026-12-21",
+        "instructions": "Please call 15 minutes before arriving.",
+        "zone": "inside-dhaka"
+      },
+      "paymentMethod": "bkash",
+      "paymentReference": "BKS928172A",
+      "subtotal": 1680,
+      "deliveryCharge": 70,
+      "discount": 0,
+      "couponCode": null,
+      "grandTotal": 1750,
+      "status": "Preparing Gift",
+      "createdAt": "2026-12-18T10:25:24.196Z",
+      "updatedAt": "2026-12-19T10:25:24.196Z"
+    },
+    {
+      "id": "ord-1002",
+      "orderNumber": "KB-2026-1002",
+      "userId": null,
+      "items": [
+        {
+          "id": "item-2",
+          "type": "custom-box",
+          "title": "Custom Gift Box (10 × 8 × 2)",
+          "quantity": 1,
+          "unitPrice": 1940,
+          "giftConfig": {
+            "id": "box-sample-1",
+            "boxId": "box-10x8x2-kraft",
+            "wrappingPaperId": "wrap-black-gold-bow",
+            "ribbonTypeId": "rt-velvet",
+            "ribbonColorId": "rc-burgundy",
+            "bowStyleId": "bow-luxury",
+            "selectedProducts": [
+              {
+                "productId": "fr-8pc",
+                "variantId": "fr-8pc-v1",
+                "quantity": 1
+              },
+              {
+                "productId": "bty-mini-perfume",
+                "variantId": "bty-mini-perfume-v1",
+                "quantity": 1
+              },
+              {
+                "productId": "life-candle",
+                "variantId": "life-candle-v2",
+                "quantity": 1
+              }
+            ],
+            "packagingExtras": [
+              {
+                "productId": "pkg-wax-seal",
+                "variantId": "pkg-wax-seal-v2",
+                "quantity": 1
+              }
+            ],
+            "messageCard": {
+              "designId": "card-anniversary",
+              "message": "Every year with you feels quieter, warmer, and brighter. Happy Anniversary.",
+              "toName": "Ayesha",
+              "fromName": "Tanvir",
+              "fontFamily": "serif",
+              "fontSize": "md",
+              "fontColor": "#F9F3EE",
+              "alignment": "center"
+            }
+          }
+        }
+      ],
+      "delivery": {
+        "senderName": "Tanvir Ahmed",
+        "senderPhone": "01755-667788",
+        "recipientName": "Ayesha Siddika",
+        "recipientPhone": "01755-112233",
+        "recipientAddress": "Flat 4B, Road 19, Gulshan 2",
+        "division": "Dhaka",
+        "district": "Dhaka City",
+        "area": "Gulshan",
+        "postalCode": "1212",
+        "deliveryDate": "2026-12-17",
+        "instructions": "Leave at reception if unavailable.",
+        "zone": "inside-dhaka"
+      },
+      "paymentMethod": "cod",
+      "subtotal": 1940,
+      "deliveryCharge": 70,
+      "discount": 150,
+      "couponCode": "LOVE150",
+      "grandTotal": 1860,
+      "status": "Delivered",
+      "createdAt": "2026-12-15T10:25:24.196Z",
+      "updatedAt": "2026-12-17T10:25:24.196Z"
+    }
+  ],
+  "users": [
+    {
+      "id": "usr-admin",
+      "name": "Boutique Manager",
+      "email": "admin@giftiq.com",
+      "phone": "+880 1711-000842",
+      "role": "admin",
+      "savedBoxes": [],
+      "createdAt": "2026-09-20T10:25:24.196Z",
+      "passwordHash": "bb8054b248fa77cdc8c9bd8c4468f22fbfe1774498dda50588dc7000620592ebf9bb0313a684e673c935ccfc6f0682ef8162104966cf2c167be9f8cc85cd84c9",
+      "passwordSalt": "8b71086c73c75d91eaaa5dc560412119"
+    },
+    {
+      "id": "usr-demo-1",
+      "name": "Nusrat Jahan",
+      "email": "nusrat@example.com",
+      "phone": "01712-345678",
+      "role": "customer",
+      "savedBoxes": [],
+      "createdAt": "2026-12-01T10:25:24.196Z",
+      "passwordHash": "1df0d60c6d7dff32ce2869d66926a61179c7087af98c0a332f05d76d09735eff6292d71d06e846eac13e0a0311f5b77fd4f7273829eb6170fa80506221dfbd76",
+      "passwordSalt": "8d716362522b7dfedfcdff5ff4c9b98f"
+    }
+  ],
+  "sessions": [],
+  "messages": []
+}

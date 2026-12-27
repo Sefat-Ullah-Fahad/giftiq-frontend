@@ -1,0 +1,1040 @@
+'use client';
+
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import dynamic from 'next/dynamic';
+import { useSearchParams } from 'next/navigation';
+import {
+  Camera,
+  Check,
+  ChevronDown,
+  ChevronUp,
+  LayoutDashboard,
+  Link2,
+  Lock,
+  LogOut,
+  Mail,
+  MapPin,
+  Package,
+  Pencil,
+  Phone,
+  ShieldAlert,
+  Trash2,
+  Upload,
+  User as UserIcon,
+  X,
+} from 'lucide-react';
+import { useStore } from '@/context/StoreContext';
+import { useLanguage } from '@/context/LanguageContext';
+import { api } from '@/lib/api';
+import { compressAvatarFile, getDisplayEmail, isValidAvatarUrl } from '@/lib/avatar';
+import { formatFullDeliveryAddress } from '@/lib/bdLocations';
+import { calculateGiftBoxPrice, formatDate } from '@/lib/format';
+import { AuthPanel } from '@/components/auth/AuthPanel';
+import { OrderDetailCard } from '@/components/orders/OrderDetailCard';
+import { UserAvatar } from '@/components/UserAvatar';
+import type { DeliveryInfo, Order, SavedAddress } from '@/types';
+import { Button, IconButton, Input, PriceText } from '@/components/ui';
+
+const LazyLocationSelector = dynamic(
+  () =>
+    import('@/components/checkout/BangladeshLocationSelector').then(
+      (mod) => mod.BangladeshLocationSelector
+    ),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="p-3 rounded-xl bg-[#FAF6F2] border border-[#E7DDD5] text-xs text-[#6F6561]">
+        Loading location picker…
+      </div>
+    ),
+  }
+);
+
+type AccountTab = 'profile' | 'orders' | 'wishlist' | 'saved';
+
+function addressToDeliveryDraft(addr: SavedAddress | null | undefined, name: string, phone: string): DeliveryInfo {
+  return {
+    senderName: name,
+    senderPhone: phone,
+    recipientName: name,
+    recipientPhone: phone,
+    recipientAddress: addr?.recipientAddress || '',
+    division: addr?.division || '',
+    district: addr?.district || '',
+    areaType: addr?.areaType,
+    cityCorporation: addr?.cityCorporation || '',
+    thana: addr?.thana || '',
+    union: addr?.union || '',
+    ward: addr?.ward || '',
+    area: addr?.area || '',
+    postalCode: addr?.postalCode || '',
+    deliveryDate: '',
+    instructions: '',
+    zone: addr?.zone || 'inside-dhaka',
+  };
+}
+
+function deliveryDraftToAddress(draft: DeliveryInfo): SavedAddress {
+  return {
+    division: draft.division.trim(),
+    district: draft.district.trim(),
+    areaType: draft.areaType,
+    cityCorporation: draft.cityCorporation?.trim() || '',
+    thana: draft.thana?.trim() || '',
+    union: draft.union?.trim() || '',
+    ward: draft.ward?.trim() || '',
+    area: draft.area.trim(),
+    postalCode: draft.postalCode.trim(),
+    recipientAddress: draft.recipientAddress.trim(),
+    zone: draft.zone,
+  };
+}
+
+export function AccountView() {
+  const {
+    user,
+    catalog,
+    logout,
+    updateProfile,
+    updateSavedBoxes,
+    navigate,
+    loadConfigIntoBuilder,
+    notify,
+    wishlistIds,
+    toggleWishlist,
+    addProductToCart,
+  } = useStore();
+  const { tr, num, statusLabel } = useLanguage();
+  const searchParams = useSearchParams();
+  const initialMode = searchParams.get('mode') === 'register' ? 'register' : 'login';
+
+  const [activeTab, setActiveTab] = useState<AccountTab>('profile');
+  const [orders, setOrders] = useState<Order[]>([]);
+  const [expandedOrderId, setExpandedOrderId] = useState<string | null>(null);
+
+  // Inline editors
+  const [editingPhoto, setEditingPhoto] = useState(false);
+  const [photoUrlDraft, setPhotoUrlDraft] = useState('');
+  const [savingPhoto, setSavingPhoto] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const [editingProfile, setEditingProfile] = useState(false);
+  const [savingProfile, setSavingProfile] = useState(false);
+  const [profileErr, setProfileErr] = useState<string | null>(null);
+  const [profileDraft, setProfileDraft] = useState({ name: '', email: '', phone: '' });
+
+  const [editingLocation, setEditingLocation] = useState(false);
+  const [savingLocation, setSavingLocation] = useState(false);
+  const [locationDraft, setLocationDraft] = useState<DeliveryInfo>(() =>
+    addressToDeliveryDraft(null, '', '')
+  );
+
+  useEffect(() => {
+    if (user) {
+      api
+        .myOrders()
+        .then((list) => {
+          setOrders(list);
+          setExpandedOrderId((prev) =>
+            prev && list.some((o) => o.id === prev) ? prev : list[0]?.id || null
+          );
+        })
+        .catch(() => setOrders([]));
+    } else {
+      setOrders([]);
+      setExpandedOrderId(null);
+    }
+  }, [user]);
+
+  const [cancellingOrderId, setCancellingOrderId] = useState<string | null>(null);
+
+  const handleCancelOrder = async (ord: Order) => {
+    const ok = window.confirm(
+      tr(
+        `Cancel order ${ord.orderNumber}? This cannot be undone.`,
+        `${ord.orderNumber} অর্ডারটি বাতিল করবেন? এটি আর ফেরানো যাবে না।`
+      )
+    );
+    if (!ok) return;
+    setCancellingOrderId(ord.id);
+    try {
+      const updated = await api.cancelOrder(ord.id, 'Cancelled by customer');
+      setOrders((prev) => prev.map((o) => (o.id === updated.id ? { ...o, ...updated } : o)));
+      notify(tr('Your order was cancelled.', 'আপনার অর্ডার বাতিল হয়েছে।'), 'success');
+    } catch (err) {
+      notify(
+        err instanceof Error ? err.message : tr('Could not cancel the order.', 'অর্ডার বাতিল করা যায়নি।'),
+        'error'
+      );
+    } finally {
+      setCancellingOrderId(null);
+    }
+  };
+
+  const wishlistProducts = useMemo(
+    () =>
+      wishlistIds
+        .map((id) => catalog?.products.find((p) => p.id === id))
+        .filter((p): p is NonNullable<typeof p> => Boolean(p)),
+    [wishlistIds, catalog]
+  );
+
+  const displayEmail = useMemo(() => getDisplayEmail(user?.email), [user?.email]);
+  const emailLocked = Boolean(displayEmail);
+  const phoneLocked = Boolean(user?.phone && user.phone.trim());
+
+  const formattedSavedAddress = useMemo(() => {
+    if (!user?.defaultAddress) return '';
+    return formatFullDeliveryAddress(
+      addressToDeliveryDraft(user.defaultAddress, user.name, user.phone)
+    );
+  }, [user?.defaultAddress, user?.name, user?.phone]);
+
+  const openPhotoEditor = () => {
+    if (!user) return;
+    setPhotoUrlDraft(user.avatarUrl && !user.avatarUrl.startsWith('data:') ? user.avatarUrl : '');
+    setEditingPhoto((prev) => !prev);
+  };
+
+  const handleUploadAvatarFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    setSavingPhoto(true);
+    try {
+      const compressed = await compressAvatarFile(file, 256);
+      await updateProfile({ avatarUrl: compressed });
+      setEditingPhoto(false);
+      notify(tr('Profile photo updated.', 'প্রোফাইল ছবি আপডেট হয়েছে।'), 'success');
+    } catch (err) {
+      notify(
+        err instanceof Error ? err.message : tr('Could not upload photo.', 'ছবি আপলোড করা যায়নি।'),
+        'error'
+      );
+    } finally {
+      setSavingPhoto(false);
+    }
+  };
+
+  const handleSavePhotoUrl = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const clean = photoUrlDraft.trim();
+    if (!clean || !isValidAvatarUrl(clean)) {
+      notify(
+        tr('Please enter a valid image URL (https:// or /).', 'সঠিক ইমেজ লিংক দিন (https:// বা /)।'),
+        'error'
+      );
+      return;
+    }
+    setSavingPhoto(true);
+    try {
+      await updateProfile({ avatarUrl: clean });
+      setEditingPhoto(false);
+      notify(tr('Profile photo updated.', 'প্রোফাইল ছবি আপডেট হয়েছে।'), 'success');
+    } catch (err) {
+      notify(
+        err instanceof Error ? err.message : tr('Could not save photo.', 'ছবি সেভ করা যায়নি।'),
+        'error'
+      );
+    } finally {
+      setSavingPhoto(false);
+    }
+  };
+
+  const handleRemovePhoto = async () => {
+    setSavingPhoto(true);
+    try {
+      await updateProfile({ avatarUrl: null });
+      setPhotoUrlDraft('');
+      setEditingPhoto(false);
+      notify(tr('Switched back to default avatar.', 'ডিফল্ট অ্যাভাটার চালু হয়েছে।'), 'success');
+    } catch (err) {
+      notify(err instanceof Error ? err.message : 'Error removing photo.', 'error');
+    } finally {
+      setSavingPhoto(false);
+    }
+  };
+
+  const startEditProfile = () => {
+    if (!user) return;
+    setProfileErr(null);
+    setProfileDraft({
+      name: user.name || '',
+      email: displayEmail,
+      phone: user.phone || '',
+    });
+    setEditingProfile(true);
+  };
+
+  const handleSaveProfile = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!user) return;
+    setProfileErr(null);
+    setSavingProfile(true);
+    try {
+      const payload: { name?: string; email?: string; phone?: string } = {
+        name: profileDraft.name.trim(),
+      };
+      if (!phoneLocked && profileDraft.phone.trim()) {
+        payload.phone = profileDraft.phone.trim();
+      }
+      if (!emailLocked && profileDraft.email.trim()) {
+        payload.email = profileDraft.email.trim();
+      }
+      await updateProfile(payload);
+      setEditingProfile(false);
+      notify(tr('Profile details saved.', 'প্রোফাইল তথ্য সেভ হয়েছে।'), 'success');
+    } catch (err) {
+      setProfileErr(err instanceof Error ? err.message : 'Could not update profile.');
+    } finally {
+      setSavingProfile(false);
+    }
+  };
+
+  const startEditLocation = () => {
+    if (!user) return;
+    setLocationDraft(addressToDeliveryDraft(user.defaultAddress, user.name, user.phone));
+    setEditingLocation(true);
+  };
+
+  const handleSaveLocation = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const addr = deliveryDraftToAddress(locationDraft);
+    if (!addr.division || !addr.district || !addr.recipientAddress) {
+      notify(
+        tr(
+          'Please select division, district, and exact address.',
+          'বিভাগ, জেলা এবং সঠিক ঠিকানা লিখুন।'
+        ),
+        'error'
+      );
+      return;
+    }
+    setSavingLocation(true);
+    try {
+      await updateProfile({ defaultAddress: addr });
+      setEditingLocation(false);
+      notify(tr('Delivery location saved.', 'ডেলিভারি লোকেশন সেভ হয়েছে।'), 'success');
+    } catch (err) {
+      notify(err instanceof Error ? err.message : 'Could not save location.', 'error');
+    } finally {
+      setSavingLocation(false);
+    }
+  };
+
+  const handleClearLocation = async () => {
+    setSavingLocation(true);
+    try {
+      await updateProfile({ defaultAddress: null });
+      setEditingLocation(false);
+      notify(tr('Saved location removed.', 'সেভ করা লোকেশন সরানো হয়েছে।'));
+    } catch (err) {
+      notify(err instanceof Error ? err.message : 'Could not remove location.', 'error');
+    } finally {
+      setSavingLocation(false);
+    }
+  };
+
+  const handleDeleteSaved = async (boxId: string) => {
+    if (!user) return;
+    const next = (user.savedBoxes || []).filter((b) => b.id !== boxId);
+    await updateSavedBoxes(next);
+    notify(tr('Saved box removed.', 'সেভ করা বক্স সরানো হয়েছে।'));
+  };
+
+  if (!user) {
+    return (
+      <div className="max-w-md mx-auto px-3 sm:px-4 py-5 sm:py-10">
+        <AuthPanel
+          initialMode={initialMode}
+          onSuccess={(logged) => {
+            if (logged.role === 'admin') navigate('admin');
+          }}
+        />
+      </div>
+    );
+  }
+
+  const providerLabel =
+    user.authProvider === 'google'
+      ? tr('Google Account', 'গুগল অ্যাকাউন্ট')
+      : user.authProvider === 'phone'
+      ? tr('Phone Login', 'ফোন লগইন')
+      : tr('Email Login', 'ইমেইল লগইন');
+
+  const savedBoxes = user.savedBoxes || [];
+
+  return (
+    <div className="max-w-5xl mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-8 space-y-3.5 sm:space-y-5">
+      {/* Compact Profile Hero Card */}
+      <section className="bg-white border border-[#E7DDD5] rounded-2xl p-3.5 sm:p-5 space-y-3.5">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex items-center gap-3 sm:gap-4 min-w-0">
+            <div className="relative shrink-0">
+              <UserAvatar
+                name={user.name}
+                avatarUrl={user.avatarUrl}
+                size="lg"
+                className="sm:w-20 sm:h-20 sm:text-2xl ring-2 ring-[#F4EDE7]"
+              />
+              <button
+                type="button"
+                onClick={openPhotoEditor}
+                aria-label={tr('Change profile picture', 'প্রোফাইল ছবি পরিবর্তন করুন')}
+                className="absolute -bottom-0.5 -right-0.5 w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-[#231F20] hover:bg-[#B86B77] text-white ring-2 ring-white flex items-center justify-center transition-colors cursor-pointer"
+              >
+                <Camera className="w-3.5 h-3.5" />
+              </button>
+            </div>
+
+            <div className="min-w-0 space-y-0.5">
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                <h1 className="font-display text-xl sm:text-2xl font-semibold text-[#231F20] truncate">
+                  {user.name}
+                </h1>
+                <span className="text-[11px] font-medium text-[#8A756E]">{providerLabel}</span>
+              </div>
+
+              {displayEmail && (
+                <p className="flex items-center gap-1.5 text-xs sm:text-sm text-[#5A514D] truncate">
+                  <Mail className="w-3.5 h-3.5 text-[#B86B77] shrink-0" />
+                  <span className="truncate">{displayEmail}</span>
+                </p>
+              )}
+
+              {user.phone && (
+                <p className="flex items-center gap-1.5 text-xs sm:text-sm text-[#5A514D] tabular-nums">
+                  <Phone className="w-3.5 h-3.5 text-[#B86B77] shrink-0" />
+                  <span>{user.phone}</span>
+                </p>
+              )}
+
+              {formattedSavedAddress && (
+                <p className="flex items-center gap-1.5 text-xs text-[#6F6561] line-clamp-1">
+                  <MapPin className="w-3.5 h-3.5 text-[#B86B77] shrink-0" />
+                  <span className="truncate">{formattedSavedAddress}</span>
+                </p>
+              )}
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={openPhotoEditor}
+              leftIcon={<Camera className="w-3.5 h-3.5" />}
+            >
+              {tr('Photo', 'ছবি')}
+            </Button>
+            {user.role === 'admin' && (
+              <Button
+                variant="primary"
+                size="sm"
+                onClick={() => navigate('admin')}
+                leftIcon={<LayoutDashboard className="w-3.5 h-3.5" />}
+              >
+                {tr('Dashboard', 'ড্যাশবোর্ড')}
+              </Button>
+            )}
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={async () => {
+                await logout();
+                navigate('home');
+              }}
+              leftIcon={<LogOut className="w-3.5 h-3.5" />}
+              className="text-[#9E3D47] border-[#EBC7CC] hover:bg-[#FDF2F3] hover:border-[#9E3D47]"
+            >
+              {tr('Logout', 'লগআউট')}
+            </Button>
+          </div>
+        </div>
+
+        {/* Inline Profile Photo Changer */}
+        {editingPhoto && (
+          <div className="pt-3 border-t border-[#F0E8E1] space-y-2.5">
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-xs font-semibold text-[#231F20]">
+                {tr('Change Profile Picture', 'প্রোফাইল ছবি পরিবর্তন করুন')}
+              </p>
+              <button
+                type="button"
+                onClick={() => setEditingPhoto(false)}
+                className="p-1 text-[#6F6561] hover:text-[#231F20] cursor-pointer"
+                aria-label={tr('Close photo editor', 'বন্ধ করুন')}
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="flex flex-col sm:flex-row gap-2">
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept="image/jpeg,image/png,image/webp,image/gif"
+                onChange={handleUploadAvatarFile}
+                className="hidden"
+              />
+              <Button
+                type="button"
+                variant="dark"
+                size="sm"
+                disabled={savingPhoto}
+                onClick={() => fileInputRef.current?.click()}
+                leftIcon={<Upload className="w-3.5 h-3.5" />}
+              >
+                {savingPhoto
+                  ? tr('Updating…', 'আপডেট হচ্ছে…')
+                  : tr('Upload from Device', 'ফোন/কম্পিউটার থেকে আপলোড')}
+              </Button>
+
+              {user.avatarUrl && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  disabled={savingPhoto}
+                  onClick={handleRemovePhoto}
+                  leftIcon={<Trash2 className="w-3.5 h-3.5" />}
+                  className="text-[#9E3D47] border-[#EBC7CC] hover:bg-[#FDF2F3]"
+                >
+                  {tr('Use Default Avatar', 'ডিফল্ট অ্যাভাটার')}
+                </Button>
+              )}
+            </div>
+
+            <form onSubmit={handleSavePhotoUrl} className="flex flex-col sm:flex-row gap-2">
+              <div className="relative flex-1 min-w-0">
+                <Link2 className="w-3.5 h-3.5 text-[#8A756E] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <Input
+                  type="url"
+                  value={photoUrlDraft}
+                  onChange={(e) => setPhotoUrlDraft(e.target.value)}
+                  placeholder={tr('Or paste image link (https://...)', 'অথবা ছবির লিংক বসান (https://...)')}
+                  className="pl-8 py-2 text-xs sm:text-sm"
+                />
+              </div>
+              <Button type="submit" variant="primary" size="sm" disabled={savingPhoto || !photoUrlDraft.trim()}>
+                {tr('Save Link', 'লিংক সেভ')}
+              </Button>
+            </form>
+          </div>
+        )}
+      </section>
+
+      {/* Compact Section Tabs */}
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-1 p-1 rounded-xl bg-[#F4EDE7] border border-[#E7DDD5]">
+        {(
+          [
+            { key: 'profile', label: tr('Profile', 'প্রোফাইল') },
+            { key: 'orders', label: tr(`Orders (${orders.length})`, `অর্ডার (${num(orders.length)})`) },
+            {
+              key: 'wishlist',
+              label: tr(`Wishlist (${wishlistProducts.length})`, `উইশলিস্ট (${num(wishlistProducts.length)})`),
+            },
+            { key: 'saved', label: tr(`Saved (${savedBoxes.length})`, `সেভ (${num(savedBoxes.length)})`) },
+          ] as Array<{ key: AccountTab; label: string }>
+        ).map((item) => (
+          <button
+            key={item.key}
+            type="button"
+            onClick={() => setActiveTab(item.key)}
+            className={`py-2 px-2 rounded-lg text-xs sm:text-sm font-semibold transition-colors cursor-pointer truncate ${
+              activeTab === item.key
+                ? 'bg-white text-[#231F20] shadow-xs'
+                : 'text-[#6F6561] hover:text-[#231F20]'
+            }`}
+          >
+            {item.label}
+          </button>
+        ))}
+      </div>
+
+      {/* PROFILE & LOCATION TAB */}
+      {activeTab === 'profile' && (
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-3.5 sm:gap-5 items-start">
+          {/* Personal Information Card */}
+          <section className="lg:col-span-5 bg-white border border-[#E7DDD5] rounded-2xl p-3.5 sm:p-5 space-y-3">
+            <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-[#F0E8E1]">
+              <h2 className="font-display text-base sm:text-lg font-semibold text-[#231F20] flex items-center gap-2">
+                <UserIcon className="w-4 h-4 text-[#B86B77]" />
+                <span>{tr('Personal Details', 'ব্যক্তিগত তথ্য')}</span>
+              </h2>
+              {!editingProfile && (
+                <button
+                  type="button"
+                  onClick={startEditProfile}
+                  className="inline-flex items-center gap-1 text-xs font-semibold text-[#B86B77] hover:text-[#231F20] cursor-pointer"
+                >
+                  <Pencil className="w-3.5 h-3.5" />
+                  <span>{tr('Edit', 'এডিট')}</span>
+                </button>
+              )}
+            </div>
+
+            {editingProfile ? (
+              <form onSubmit={handleSaveProfile} className="space-y-2.5">
+                {profileErr && (
+                  <p className="p-2.5 rounded-lg bg-[#FDF2F3] border border-[#EBC7CC] text-xs text-[#9E3D47]">
+                    {profileErr}
+                  </p>
+                )}
+                <div>
+                  <label className="block text-xs font-medium text-[#5A514D] mb-1">
+                    {tr('Full Name *', 'পুরো নাম *')}
+                  </label>
+                  <Input
+                    required
+                    value={profileDraft.name}
+                    onChange={(e) => setProfileDraft({ ...profileDraft, name: e.target.value })}
+                    className="py-2"
+                  />
+                </div>
+                <div>
+                  <label className="flex items-center justify-between gap-2 text-xs font-medium text-[#5A514D] mb-1">
+                    <span>{tr('Email Address', 'ইমেইল ঠিকানা')}</span>
+                    {emailLocked && (
+                      <span className="inline-flex items-center gap-1 text-[11px] font-normal text-[#8A756E]">
+                        <Lock className="w-3 h-3" />
+                        <span>{tr('Cannot be changed', 'পরিবর্তন করা যাবে না')}</span>
+                      </span>
+                    )}
+                  </label>
+                  <Input
+                    type="email"
+                    disabled={emailLocked}
+                    readOnly={emailLocked}
+                    value={emailLocked ? displayEmail : profileDraft.email}
+                    onChange={(e) => {
+                      if (!emailLocked) {
+                        setProfileDraft({ ...profileDraft, email: e.target.value });
+                      }
+                    }}
+                    placeholder="you@gmail.com"
+                    className={`py-2 ${emailLocked ? 'bg-[#F4EDE7] text-[#6F6561] cursor-not-allowed' : ''}`}
+                  />
+                </div>
+                <div>
+                  <label className="flex items-center justify-between gap-2 text-xs font-medium text-[#5A514D] mb-1">
+                    <span>{tr('Phone Number', 'ফোন নম্বর')}</span>
+                    {phoneLocked && (
+                      <span className="inline-flex items-center gap-1 text-[11px] font-normal text-[#8A756E]">
+                        <Lock className="w-3 h-3" />
+                        <span>{tr('Cannot be changed', 'পরিবর্তন করা যাবে না')}</span>
+                      </span>
+                    )}
+                  </label>
+                  <Input
+                    type="tel"
+                    inputMode="tel"
+                    disabled={phoneLocked}
+                    readOnly={phoneLocked}
+                    value={phoneLocked ? user.phone : profileDraft.phone}
+                    onChange={(e) => {
+                      if (!phoneLocked) {
+                        setProfileDraft({ ...profileDraft, phone: e.target.value });
+                      }
+                    }}
+                    placeholder="01XXXXXXXXX"
+                    className={`py-2 ${phoneLocked ? 'bg-[#F4EDE7] text-[#6F6561] cursor-not-allowed' : ''}`}
+                  />
+                </div>
+                <div className="flex items-center gap-2 pt-1">
+                  <Button
+                    type="submit"
+                    variant="dark"
+                    size="sm"
+                    disabled={savingProfile}
+                    leftIcon={<Check className="w-3.5 h-3.5" />}
+                  >
+                    {savingProfile ? tr('Saving…', 'সেভ হচ্ছে…') : tr('Save', 'সেভ')}
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => {
+                      setEditingProfile(false);
+                      setProfileErr(null);
+                    }}
+                  >
+                    {tr('Cancel', 'বাতিল')}
+                  </Button>
+                </div>
+              </form>
+            ) : (
+              <dl className="divide-y divide-[#F4EDE7] text-sm">
+                <div className="py-2 flex items-center justify-between gap-3">
+                  <dt className="text-xs text-[#6F6561]">{tr('Name', 'নাম')}</dt>
+                  <dd className="font-medium text-[#231F20] text-right truncate">{user.name}</dd>
+                </div>
+                <div className="py-2 flex items-center justify-between gap-3">
+                  <dt className="text-xs text-[#6F6561]">{tr('Email', 'ইমেইল')}</dt>
+                  <dd className="font-medium text-[#231F20] text-right truncate">
+                    {displayEmail || tr('Not added', 'যোগ করা হয়নি')}
+                  </dd>
+                </div>
+                <div className="py-2 flex items-center justify-between gap-3">
+                  <dt className="text-xs text-[#6F6561]">{tr('Phone', 'ফোন')}</dt>
+                  <dd className="font-medium text-[#231F20] text-right tabular-nums">
+                    {user.phone || tr('Not added', 'যোগ করা হয়নি')}
+                  </dd>
+                </div>
+                <div className="py-2 flex items-center justify-between gap-3">
+                  <dt className="text-xs text-[#6F6561]">{tr('Sign-in Method', 'লগইন পদ্ধতি')}</dt>
+                  <dd className="font-medium text-[#231F20] text-right">{providerLabel}</dd>
+                </div>
+                <div className="py-2 flex items-center justify-between gap-3">
+                  <dt className="text-xs text-[#6F6561]">{tr('Member Since', 'যোগদান')}</dt>
+                  <dd className="text-xs text-[#5A514D] text-right tabular-nums">
+                    {formatDate(user.createdAt)}
+                  </dd>
+                </div>
+              </dl>
+            )}
+          </section>
+
+          {/* Saved Delivery Location Card */}
+          <section className="lg:col-span-7 bg-white border border-[#E7DDD5] rounded-2xl p-3.5 sm:p-5 space-y-3">
+            <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-[#F0E8E1]">
+              <h2 className="font-display text-base sm:text-lg font-semibold text-[#231F20] flex items-center gap-2">
+                <MapPin className="w-4 h-4 text-[#B86B77]" />
+                <span>{tr('Saved Location', 'সেভ করা লোকেশন')}</span>
+              </h2>
+              {!editingLocation && (
+                <button
+                  type="button"
+                  onClick={startEditLocation}
+                  className="inline-flex items-center gap-1 text-xs font-semibold text-[#B86B77] hover:text-[#231F20] cursor-pointer"
+                >
+                  <Pencil className="w-3.5 h-3.5" />
+                  <span>
+                    {user.defaultAddress
+                      ? tr('Edit', 'এডিট')
+                      : tr('Add Location', 'লোকেশন যোগ করুন')}
+                  </span>
+                </button>
+              )}
+            </div>
+
+            {editingLocation ? (
+              <form onSubmit={handleSaveLocation} className="space-y-3">
+                <LazyLocationSelector
+                  delivery={locationDraft}
+                  onChange={(patch) => setLocationDraft((prev) => ({ ...prev, ...patch }))}
+                />
+                <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                  <div className="flex items-center gap-2">
+                    <Button
+                      type="submit"
+                      variant="dark"
+                      size="sm"
+                      disabled={savingLocation}
+                      leftIcon={<Check className="w-3.5 h-3.5" />}
+                    >
+                      {savingLocation ? tr('Saving…', 'সেভ হচ্ছে…') : tr('Save Location', 'লোকেশন সেভ')}
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => setEditingLocation(false)}
+                    >
+                      {tr('Cancel', 'বাতিল')}
+                    </Button>
+                  </div>
+                  {user.defaultAddress && (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      disabled={savingLocation}
+                      onClick={handleClearLocation}
+                      leftIcon={<Trash2 className="w-3.5 h-3.5" />}
+                      className="text-[#9E3D47] border-[#EBC7CC] hover:bg-[#FDF2F3]"
+                    >
+                      {tr('Remove', 'মুছুন')}
+                    </Button>
+                  )}
+                </div>
+              </form>
+            ) : user.defaultAddress && formattedSavedAddress ? (
+              <div className="space-y-2.5 text-sm">
+                <div className="p-3 rounded-xl bg-[#FAF6F2] border border-[#E7DDD5] space-y-1">
+                  <p className="font-medium text-[#231F20] leading-relaxed break-words">
+                    {formattedSavedAddress}
+                  </p>
+                  <p className="text-xs text-[#6F6561]">
+                    {user.defaultAddress.zone === 'inside-dhaka'
+                      ? tr('Inside Dhaka Delivery', 'ঢাকার ভেতরে ডেলিভারি')
+                      : tr('Outside Dhaka Delivery', 'ঢাকার বাইরে ডেলিভারি')}
+                    {user.defaultAddress.postalCode
+                      ? ` · ${tr('Postal', 'পোস্ট কোড')}: ${user.defaultAddress.postalCode}`
+                      : ''}
+                  </p>
+                </div>
+                <p className="text-xs text-[#6F6561]">
+                  {tr(
+                    'This location fills in automatically during checkout. You can edit or remove it anytime.',
+                    'চেকআউটের সময় এই ঠিকানা স্বয়ংক্রিয়ভাবে বসে যাবে। আপনি যেকোনো সময় এটি পরিবর্তন বা মুছতে পারবেন।'
+                  )}
+                </p>
+              </div>
+            ) : (
+              <div className="p-3.5 rounded-xl bg-[#FAF6F2] border border-dashed border-[#DFD3C8] flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                <p className="text-xs sm:text-sm text-[#6F6561]">
+                  {tr(
+                    'No delivery location saved yet. Add yours for faster checkout.',
+                    'এখনো কোনো লোকেশন সেভ করা হয়নি। দ্রুত অর্ডারের জন্য আপনার ঠিকানা যোগ করুন।'
+                  )}
+                </p>
+                <Button
+                  type="button"
+                  variant="dark"
+                  size="sm"
+                  onClick={startEditLocation}
+                  leftIcon={<MapPin className="w-3.5 h-3.5" />}
+                  className="shrink-0"
+                >
+                  {tr('Set Location', 'লোকেশন সেট')}
+                </Button>
+              </div>
+            )}
+          </section>
+        </div>
+      )}
+
+      {/* ORDERS TAB */}
+      {activeTab === 'orders' && (
+        <section className="space-y-2.5">
+          <div className="flex items-start gap-1.5 px-1 text-[11px] sm:text-xs text-[#6F6561]">
+            <ShieldAlert className="w-3.5 h-3.5 text-[#B86B77] shrink-0 mt-0.5" />
+            <span>
+              {tr(
+                'Orders are confirmed within 2–4 hours. Confirmed orders cannot be cancelled.',
+                '২–৪ ঘণ্টার মধ্যে অর্ডার কনফার্ম হয়। কনফার্ম হওয়ার পর অর্ডার বাতিল করা যাবে না।'
+              )}
+            </span>
+          </div>
+
+          {orders.length === 0 ? (
+            <div className="rounded-2xl bg-white border border-[#E7DDD5] p-6 text-sm text-[#6F6561]">
+              {tr(
+                'No orders placed under this account yet.',
+                'এই অ্যাকাউন্ট থেকে এখনো কোনো অর্ডার করা হয়নি।'
+              )}
+            </div>
+          ) : (
+            <div className="space-y-3">
+              {orders.map((ord) => {
+                const isOpen = expandedOrderId === ord.id;
+                const itemCount = ord.items.reduce((s, it) => s + it.quantity, 0);
+                return (
+                  <div
+                    key={ord.id}
+                    className="bg-white border border-[#E7DDD5] rounded-2xl overflow-hidden transition-colors"
+                  >
+                    <button
+                      type="button"
+                      onClick={() => setExpandedOrderId(isOpen ? null : ord.id)}
+                      aria-expanded={isOpen}
+                      className="w-full p-3.5 sm:p-4 text-left hover:bg-[#FCF9F6] transition-colors flex items-center justify-between gap-3 cursor-pointer"
+                    >
+                      <div className="flex items-start gap-2.5 min-w-0">
+                        <span className="w-9 h-9 rounded-xl bg-[#FBF4F5] border border-[#EBC7CC]/70 flex items-center justify-center shrink-0 mt-0.5">
+                          <Package className="w-4 h-4 text-[#B86B77]" />
+                        </span>
+                        <div className="min-w-0 space-y-0.5">
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <p className="font-mono text-xs sm:text-sm font-semibold text-[#231F20]">
+                              {ord.orderNumber}
+                            </p>
+                            <span
+                              className={`text-[11px] font-semibold px-2 py-0.5 rounded-md ${
+                                ord.status === 'Pending'
+                                  ? 'bg-[#FFF4E5] text-[#9A5B13]'
+                                  : ord.status === 'Cancelled'
+                                  ? 'bg-[#FDF2F3] text-[#9E3D47]'
+                                  : ord.status === 'Delivered'
+                                  ? 'bg-[#ECFDF5] text-[#065F46]'
+                                  : 'bg-[#EEF5F0] text-[#2B5B3B]'
+                              }`}
+                            >
+                              {statusLabel(ord.status)}
+                            </span>
+                          </div>
+                          <p className="text-xs text-[#6F6561] truncate">
+                            {formatDate(ord.createdAt)} ·{' '}
+                            {tr(`${itemCount} item(s)`, `${num(itemCount)}টি আইটেম`)} ·{' '}
+                            {tr('To:', 'প্রাপক:')} {ord.delivery.recipientName}
+                          </p>
+                        </div>
+                      </div>
+
+                      <div className="flex items-center gap-2 shrink-0">
+                        <PriceText amount={ord.grandTotal} size="sm" />
+                        {isOpen ? (
+                          <ChevronUp className="w-4 h-4 text-[#6F6561]" />
+                        ) : (
+                          <ChevronDown className="w-4 h-4 text-[#6F6561]" />
+                        )}
+                      </div>
+                    </button>
+
+                    {isOpen && catalog && (
+                      <div className="px-3.5 sm:px-5 pb-4 pt-3 border-t border-[#F0E8E1] bg-white">
+                        <OrderDetailCard order={ord} catalog={catalog} variant="storefront" />
+                        {ord.status === 'Pending' && api.isRemoteMode() && (
+                          <div className="mt-3 pt-3 border-t border-[#F0E8E1] flex justify-end">
+                            <Button
+                              variant="danger"
+                              size="sm"
+                              loading={cancellingOrderId === ord.id}
+                              onClick={() => handleCancelOrder(ord)}
+                            >
+                              {tr('Cancel Order', 'অর্ডার বাতিল করুন')}
+                            </Button>
+                          </div>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </section>
+      )}
+
+      {/* WISHLIST TAB */}
+      {activeTab === 'wishlist' && (
+        <section>
+          {wishlistProducts.length === 0 ? (
+            <div className="rounded-2xl bg-white border border-[#E7DDD5] p-6 text-sm text-[#6F6561]">
+              {tr(
+                'Your wishlist is empty. Tap the heart on any product to save it here.',
+                'আপনার উইশলিস্ট খালি। যেকোনো প্রোডাক্টের হার্ট আইকনে ট্যাপ করে এখানে সেভ করুন।'
+              )}
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
+              {wishlistProducts.map((p) => {
+                const variant = p.variants[0];
+                const outOfStock = !p.isAvailable || !variant || variant.stock <= 0;
+                return (
+                  <div
+                    key={p.id}
+                    className="min-w-0 bg-white border border-[#E7DDD5] rounded-xl p-3.5 sm:p-4 flex flex-col justify-between gap-3"
+                  >
+                    <button
+                      type="button"
+                      onClick={() => navigate('product', { productSlug: p.slug })}
+                      className="text-left cursor-pointer"
+                    >
+                      <p className="text-xs text-[#6F6561]">{p.subcategory || p.brand || p.category}</p>
+                      <h3 className="font-display text-base font-semibold text-[#231F20] mt-0.5 break-words hover:text-[#B86B77]">
+                        {p.name}
+                      </h3>
+                      <div className="mt-1.5">
+                        <PriceText amount={variant?.price ?? p.basePrice} size="md" />
+                      </div>
+                      {outOfStock && (
+                        <p className="text-xs font-medium text-[#9E3D47] mt-1">{tr('Out of stock', 'স্টক শেষ')}</p>
+                      )}
+                    </button>
+                    <div className="flex items-center gap-2">
+                      <Button
+                        variant="dark"
+                        size="sm"
+                        fullWidth
+                        disabled={outOfStock}
+                        onClick={() => variant && addProductToCart(p, variant.id, 1)}
+                      >
+                        {tr('Add to Cart', 'কার্টে যোগ করুন')}
+                      </Button>
+                      <IconButton
+                        label={tr('Remove from wishlist', 'উইশলিস্ট থেকে সরান')}
+                        tone="outline"
+                        size="sm"
+                        onClick={() => toggleWishlist(p.id)}
+                        className="text-[#9E3D47]"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </IconButton>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </section>
+      )}
+
+      {/* SAVED BOXES TAB */}
+      {activeTab === 'saved' && (
+        <section>
+          {savedBoxes.length === 0 ? (
+            <div className="rounded-2xl bg-white border border-[#E7DDD5] p-6 text-sm text-[#6F6561]">
+              {tr(
+                "You haven't saved any custom gift boxes yet. Build one and click \"Save Box\" in the summary panel.",
+                'আপনি এখনো কোনো কাস্টম গিফট বক্স সেভ করেননি। একটি বক্স তৈরি করে সামারি প্যানেলে "বক্স সেভ করুন" বাটনে ক্লিক করুন।'
+              )}
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
+              {savedBoxes.map((cfg) => {
+                const box = catalog?.boxes.find((b) => b.id === cfg.boxId);
+                const total = catalog ? calculateGiftBoxPrice(cfg, catalog).subtotal : 0;
+                return (
+                  <div
+                    key={cfg.id}
+                    className="min-w-0 bg-white border border-[#E7DDD5] rounded-xl p-3.5 sm:p-4 flex flex-col justify-between gap-3"
+                  >
+                    <div>
+                      <p className="text-xs text-[#6F6561]">
+                        {box?.dimensions || tr('Custom Box', 'কাস্টম বক্স')}
+                      </p>
+                      <h3 className="font-display text-base font-semibold text-[#231F20] mt-0.5 break-words">
+                        {box?.colorName || tr('Saved Gift Box', 'সেভ করা গিফট বক্স')}
+                      </h3>
+                      <p className="text-xs text-[#6F6561] mt-0.5">
+                        {tr(
+                          `${cfg.selectedProducts.length} gifts inside`,
+                          `ভেতরে ${num(cfg.selectedProducts.length)}টি উপহার`
+                        )}
+                      </p>
+                      <div className="mt-1.5">
+                        <PriceText amount={total} size="md" />
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <Button
+                        variant="dark"
+                        size="sm"
+                        fullWidth
+                        onClick={() => loadConfigIntoBuilder(cfg, 1)}
+                      >
+                        {tr('Open in Builder', 'বিল্ডারে খুলুন')}
+                      </Button>
+                      <IconButton
+                        label={tr('Delete saved box', 'সেভ করা বক্স মুছুন')}
+                        tone="outline"
+                        size="sm"
+                        onClick={() => handleDeleteSaved(cfg.id)}
+                        className="text-[#9E3D47]"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </IconButton>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </section>
+      )}
+    </div>
+  );
+}

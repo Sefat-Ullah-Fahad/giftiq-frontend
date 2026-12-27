@@ -1,0 +1,2901 @@
+'use client';
+
+import React, { useEffect, useRef, useState } from 'react';
+import {
+  ArrowRight,
+  Check,
+  ChevronDown,
+  ChevronUp,
+  ImageOff,
+  Loader2,
+  Pencil,
+  Plus,
+  Search,
+  Star,
+  Trash2,
+  Upload,
+  X,
+} from 'lucide-react';
+import { api, type UploadFolder } from '@/lib/api';
+import { formatBDT, slugify } from '@/lib/format';
+import { isValidImageUrl } from '@/lib/localDb';
+import type {
+  BowStyle,
+  BoxColorKey,
+  CardDesign,
+  CatalogSnapshot,
+  Coupon,
+  DimensionsCm,
+  GiftBoxItem,
+  Product,
+  ProductCategory,
+  ProductVariant,
+  ReadyMadeBox,
+  RibbonColor,
+  RibbonType,
+  WrappingPaper,
+} from '@/types';
+
+interface PanelProps {
+  catalog: CatalogSnapshot;
+  refreshCatalog: () => Promise<void>;
+  onDataChanged?: () => Promise<void>;
+  notify: (msg: string, tone?: 'default' | 'success' | 'error') => void;
+  tr: (en: string, bn: string) => string;
+}
+
+const INPUT_CLS =
+  'w-full px-3 py-2 text-sm bg-white text-[#0F172A] border border-[#CBD5E1] rounded-lg focus:outline-none focus:border-[#0F172A]';
+const LABEL_CLS = 'block text-xs font-medium text-[#475569] mb-1';
+const BTN_PRIMARY =
+  'inline-flex items-center justify-center gap-1.5 px-4 py-2 text-sm font-medium text-white bg-[#0F172A] hover:bg-[#1E293B] rounded-lg transition-colors cursor-pointer whitespace-nowrap';
+const BTN_GHOST =
+  'inline-flex items-center justify-center gap-1.5 px-3 py-2 text-sm font-medium text-[#475569] bg-white border border-[#CBD5E1] hover:bg-[#F8FAFC] rounded-lg transition-colors cursor-pointer whitespace-nowrap';
+
+function validateRequiredImage(
+  raw: string,
+  tr: (en: string, bn: string) => string,
+  notify: (msg: string, tone?: 'default' | 'success' | 'error') => void
+): string | null {
+  const trimmed = raw.trim();
+  if (!trimmed) {
+    notify(tr('Image URL is required.', 'ছবির লিংক দেওয়া বাধ্যতামূলক।'), 'error');
+    return null;
+  }
+  if (!isValidImageUrl(trimmed)) {
+    notify(
+      tr(
+        'Enter a valid image link starting with https://, http://, or /',
+        'সঠিক ছবির লিংক দিন (https://, http://, অথবা / দিয়ে শুরু হতে হবে)।'
+      ),
+      'error'
+    );
+    return null;
+  }
+  return trimmed;
+}
+
+function ImageThumb({
+  src,
+  alt,
+  fallbackColor,
+  sizeClass = 'w-10 h-10',
+}: {
+  src?: string;
+  alt: string;
+  fallbackColor?: string;
+  sizeClass?: string;
+}) {
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    setFailed(false);
+  }, [src]);
+
+  const valid = Boolean(src && isValidImageUrl(src) && !failed);
+
+  return (
+    <div
+      className={`${sizeClass} rounded-lg border border-[#E2E8F0] overflow-hidden shrink-0 flex items-center justify-center bg-[#F8FAFC]`}
+      style={!valid && fallbackColor ? { backgroundColor: fallbackColor } : undefined}
+    >
+      {valid ? (
+        <img
+          src={src}
+          alt={alt}
+          loading="lazy"
+          referrerPolicy="no-referrer"
+          onError={() => setFailed(true)}
+          className="w-full h-full object-cover"
+        />
+      ) : (
+        <ImageOff
+          className="w-4 h-4 text-[#94A3B8]"
+          aria-label={alt}
+        />
+      )}
+    </div>
+  );
+}
+
+function ImageUploadButton({
+  folder,
+  onUploaded,
+  tr,
+  compact = false,
+}: {
+  folder: UploadFolder;
+  onUploaded: (url: string) => void;
+  tr: (en: string, bn: string) => string;
+  compact?: boolean;
+}) {
+  const inputRef = useRef<HTMLInputElement>(null);
+  const [uploading, setUploading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const enabled = api.canUploadImages();
+
+  const handleFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    setError(null);
+    setUploading(true);
+    try {
+      const uploaded = await api.uploadImage(file, folder);
+      onUploaded(uploaded.url);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : tr('Upload failed.', 'আপলোড ব্যর্থ হয়েছে।'));
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  return (
+    <div className="shrink-0">
+      <input
+        ref={inputRef}
+        type="file"
+        accept="image/jpeg,image/png,image/webp"
+        className="hidden"
+        onChange={handleFile}
+      />
+      <button
+        type="button"
+        disabled={!enabled || uploading}
+        onClick={() => inputRef.current?.click()}
+        title={
+          enabled
+            ? tr('Upload JPG, PNG or WebP (max 5 MB)', 'JPG, PNG বা WebP আপলোড করুন (সর্বোচ্চ ৫ MB)')
+            : tr(
+                'Connect the backend and Firebase to upload images',
+                'ছবি আপলোড করতে backend ও Firebase কনফিগার করুন'
+              )
+        }
+        className={`${BTN_GHOST} ${compact ? 'px-2 py-1.5 text-xs' : ''} disabled:opacity-50 disabled:cursor-not-allowed`}
+      >
+        {uploading ? (
+          <Loader2 className="w-3.5 h-3.5 animate-spin" />
+        ) : (
+          <Upload className="w-3.5 h-3.5" />
+        )}
+        {!compact && (uploading ? tr('Uploading…', 'আপলোড হচ্ছে…') : tr('Upload', 'আপলোড'))}
+      </button>
+      {error && <p className="mt-1 text-xs text-[#DC2626] max-w-[220px]">{error}</p>}
+    </div>
+  );
+}
+
+function ImageUrlField({
+  label,
+  value,
+  onChange,
+  tr,
+  folder,
+  required = true,
+  className = '',
+  placeholder = 'https://... or /assets/...',
+}: {
+  label?: string;
+  value: string;
+  onChange: (next: string) => void;
+  tr: (en: string, bn: string) => string;
+  folder: UploadFolder;
+  required?: boolean;
+  className?: string;
+  placeholder?: string;
+}) {
+  const trimmed = value.trim();
+  const hasValue = trimmed.length > 0;
+  const invalidFormat = hasValue && !isValidImageUrl(trimmed);
+
+  return (
+    <div className={className}>
+      <label className={LABEL_CLS}>
+        {label || tr('Image URL *', 'ছবির লিংক *')}
+      </label>
+      <div className="flex items-start gap-2">
+        <ImageThumb src={trimmed} alt={tr('Preview', 'প্রিভিউ')} sizeClass="w-[38px] h-[38px]" />
+        <input
+          type="text"
+          required={required}
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+          placeholder={placeholder}
+          aria-invalid={invalidFormat}
+          className={`${INPUT_CLS} ${invalidFormat ? 'border-[#DC2626] focus:border-[#DC2626]' : ''}`}
+        />
+        <ImageUploadButton folder={folder} onUploaded={onChange} tr={tr} />
+      </div>
+      {invalidFormat && (
+        <p className="mt-1 text-xs text-[#DC2626]">
+          {tr(
+            'Use a valid URL starting with https://, http://, or /',
+            'https://, http://, অথবা / দিয়ে শুরু হওয়া সঠিক লিংক দিন।'
+          )}
+        </p>
+      )}
+    </div>
+  );
+}
+
+interface VariantDraft {
+  id: string;
+  label: string;
+  price: string;
+  stock: string;
+  sku: string;
+  weightGrams: string;
+}
+
+interface ProductFormDraft {
+  name: string;
+  weight: string;
+  company: string;
+  subcategory: string;
+  sku: string;
+  price: string;
+  stockQty: string;
+  inStock: boolean;
+  isFeatured: boolean;
+  description: string;
+  category: string;
+  image: string;
+  dimensionsText: string;
+  lengthCm: string;
+  widthCm: string;
+  heightCm: string;
+  weightGrams: string;
+  packingUnits: string;
+  rotationAllowed: boolean;
+  isInternalPackaging: boolean;
+  allBoxesCompatible: boolean;
+  compatibleBoxIds: string[];
+  accentColor: string;
+  secondaryColor: string;
+}
+
+function createEmptyProductForm(defaultCategory: string): ProductFormDraft {
+  return {
+    name: '',
+    weight: '',
+    company: '',
+    subcategory: '',
+    sku: '',
+    price: '',
+    stockQty: '25',
+    inStock: true,
+    isFeatured: false,
+    description: '',
+    category: defaultCategory,
+    image: '',
+    dimensionsText: '',
+    lengthCm: '',
+    widthCm: '',
+    heightCm: '',
+    weightGrams: '',
+    packingUnits: '',
+    rotationAllowed: true,
+    isInternalPackaging: false,
+    allBoxesCompatible: true,
+    compatibleBoxIds: [],
+    accentColor: '#B86B77',
+    secondaryColor: '#F4EDE7',
+  };
+}
+
+function parsePositiveNumber(raw: string): number | undefined {
+  const trimmed = raw.trim();
+  if (!trimmed) return undefined;
+  const num = Number(trimmed);
+  if (!Number.isFinite(num) || num < 0) return undefined;
+  return num;
+}
+
+export function ProductsPanel({
+  catalog,
+  refreshCatalog,
+  notify,
+  tr,
+  selectedCategorySlug = null,
+  onManageCategories,
+}: PanelProps & {
+  selectedCategorySlug?: string | null;
+  onManageCategories?: () => void;
+}) {
+  const fallbackCategory = selectedCategorySlug || catalog.categories[0]?.slug || 'chocolates';
+  const [search, setSearch] = useState('');
+  const [catFilter, setCatFilter] = useState(selectedCategorySlug || 'all');
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [showAdvanced, setShowAdvanced] = useState(false);
+  const [form, setForm] = useState<ProductFormDraft>(() =>
+    createEmptyProductForm(fallbackCategory)
+  );
+  const [variantDrafts, setVariantDrafts] = useState<VariantDraft[]>([]);
+
+  const lockedCategory = selectedCategorySlug
+    ? catalog.categories.find((c) => c.slug === selectedCategorySlug) || null
+    : null;
+
+  const hasCategories = catalog.categories.length > 0;
+  const firstCategorySlug = catalog.categories[0]?.slug || 'chocolates';
+
+  useEffect(() => {
+    setEditingId(null);
+    setVariantDrafts([]);
+    setShowAdvanced(false);
+    setSearch('');
+    const nextCat = selectedCategorySlug || firstCategorySlug;
+    setCatFilter(selectedCategorySlug || 'all');
+    setForm(createEmptyProductForm(nextCat));
+  }, [selectedCategorySlug, hasCategories, firstCategorySlug]);
+
+  const resetForm = () => {
+    setEditingId(null);
+    setVariantDrafts([]);
+    setForm(createEmptyProductForm(selectedCategorySlug || catalog.categories[0]?.slug || 'chocolates'));
+  };
+
+  const startEdit = (p: Product) => {
+    const compat = p.compatibleBoxIds || p.boxCompatibility || ['all'];
+    const isAllBoxes = compat.length === 0 || compat.includes('all');
+    const existingVariants = Array.isArray(p.variants) ? p.variants : [];
+    const hasExtraDetails = Boolean(
+      existingVariants.length > 1 ||
+        p.dimensionsCm ||
+        p.packingUnits !== undefined ||
+        p.isInternalPackaging ||
+        !isAllBoxes ||
+        p.dimensions ||
+        existingVariants[0]?.sku
+    );
+
+    setEditingId(p.id);
+    setShowAdvanced(hasExtraDetails);
+    setForm({
+      name: p.name,
+      weight: p.weight || existingVariants[0]?.label || '',
+      company: p.company || p.brand || '',
+      subcategory: p.subcategory || '',
+      sku: existingVariants[0]?.sku || '',
+      price: String(p.basePrice ?? existingVariants[0]?.price ?? 0),
+      stockQty: String(p.stock ?? 0),
+      inStock: p.inStock ?? p.isAvailable ?? p.stock > 0,
+      isFeatured: Boolean(p.isFeatured),
+      description: p.description || '',
+      category: p.category,
+      image: p.image || '',
+      dimensionsText: p.dimensions || '',
+      lengthCm: p.dimensionsCm?.length ? String(p.dimensionsCm.length) : '',
+      widthCm: p.dimensionsCm?.width ? String(p.dimensionsCm.width) : '',
+      heightCm: p.dimensionsCm?.height ? String(p.dimensionsCm.height) : '',
+      weightGrams: p.weightGrams !== undefined ? String(p.weightGrams) : '',
+      packingUnits: p.packingUnits !== undefined ? String(p.packingUnits) : '',
+      rotationAllowed: p.rotationAllowed ?? true,
+      isInternalPackaging: Boolean(p.isInternalPackaging),
+      allBoxesCompatible: isAllBoxes,
+      compatibleBoxIds: isAllBoxes ? [] : compat.filter((id) => id !== 'all'),
+      accentColor: p.accentColor || '#B86B77',
+      secondaryColor: p.secondaryColor || '#F4EDE7',
+    });
+    setVariantDrafts(
+      existingVariants.length > 1
+        ? existingVariants.map((v) => ({
+            id: v.id,
+            label: v.label,
+            price: String(v.price),
+            stock: String(v.stock),
+            sku: v.sku || '',
+            weightGrams: v.weightGrams !== undefined ? String(v.weightGrams) : '',
+          }))
+        : []
+    );
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const toggleBoxCompatibility = (boxId: string) => {
+    setForm((prev) => {
+      const exists = prev.compatibleBoxIds.includes(boxId);
+      const next = exists
+        ? prev.compatibleBoxIds.filter((id) => id !== boxId)
+        : [...prev.compatibleBoxIds, boxId];
+      return {
+        ...prev,
+        allBoxesCompatible: false,
+        compatibleBoxIds: next,
+      };
+    });
+  };
+
+  const addVariantRow = () => {
+    setVariantDrafts((prev) => {
+      if (prev.length === 0) {
+        return [
+          {
+            id: `v-${Date.now()}-1`,
+            label: form.weight.trim() || 'Standard',
+            price: form.price || '0',
+            stock: form.inStock ? form.stockQty || '10' : '0',
+            sku: form.sku.trim(),
+            weightGrams: form.weightGrams.trim(),
+          },
+          {
+            id: `v-${Date.now()}-2`,
+            label: '',
+            price: form.price || '0',
+            stock: form.inStock ? '10' : '0',
+            sku: '',
+            weightGrams: '',
+          },
+        ];
+      }
+      return [
+        ...prev,
+        {
+          id: `v-${Date.now()}`,
+          label: '',
+          price: form.price || '0',
+          stock: form.inStock ? '10' : '0',
+          sku: '',
+          weightGrams: '',
+        },
+      ];
+    });
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const validImage = validateRequiredImage(form.image, tr, notify);
+    if (!validImage) return;
+
+    const lengthVal = parsePositiveNumber(form.lengthCm);
+    const widthVal = parsePositiveNumber(form.widthCm);
+    const heightVal = parsePositiveNumber(form.heightCm);
+    const dimensionsCm: DimensionsCm | undefined =
+      lengthVal && widthVal && heightVal
+        ? { length: lengthVal, width: widthVal, height: heightVal }
+        : undefined;
+
+    const weightGrams = parsePositiveNumber(form.weightGrams);
+    const packingUnits = parsePositiveNumber(form.packingUnits);
+    const compatIds =
+      form.allBoxesCompatible || form.compatibleBoxIds.length === 0
+        ? ['all']
+        : form.compatibleBoxIds;
+
+    const numericPrice = Math.max(0, Number(form.price) || 0);
+    const numericStock = form.inStock ? Math.max(0, Number(form.stockQty) || 0) : 0;
+
+    let finalVariants: ProductVariant[];
+    if (variantDrafts.length > 0) {
+      const cleaned = variantDrafts.filter((v) => v.label.trim().length > 0);
+      if (cleaned.length === 0) {
+        notify(
+          tr('Add a label for at least one variant.', 'কমপক্ষে একটি ভ্যারিয়েন্টের নাম দিন।'),
+          'error'
+        );
+        return;
+      }
+      finalVariants = cleaned.map((v, idx) => ({
+        id: v.id || `v-${Date.now()}-${idx}`,
+        label: v.label.trim(),
+        price: Math.max(0, Number(v.price) || 0),
+        stock: form.inStock ? Math.max(0, Number(v.stock) || 0) : 0,
+        sku: v.sku.trim() || undefined,
+        weightGrams: parsePositiveNumber(v.weightGrams) ?? weightGrams,
+        dimensionsCm,
+        packingUnits,
+        compatibleBoxIds: compatIds,
+        rotationAllowed: form.rotationAllowed,
+      }));
+    } else {
+      finalVariants = [
+        {
+          id: editingId
+            ? catalog.products.find((x) => x.id === editingId)?.variants[0]?.id || `v-${Date.now()}`
+            : `v-${Date.now()}`,
+          label: form.weight.trim() || 'Standard',
+          price: numericPrice,
+          stock: numericStock,
+          sku: form.sku.trim() || undefined,
+          weightGrams,
+          dimensionsCm,
+          packingUnits,
+          compatibleBoxIds: compatIds,
+          rotationAllowed: form.rotationAllowed,
+        },
+      ];
+    }
+
+    const totalStock = form.inStock
+      ? finalVariants.reduce((sum, v) => sum + v.stock, 0)
+      : 0;
+    const basePrice = finalVariants[0]?.price ?? numericPrice;
+
+    const payload: Partial<Product> = {
+      name: form.name.trim(),
+      weight: form.weight.trim() || finalVariants[0]?.label || undefined,
+      company: form.company.trim() || undefined,
+      brand: form.company.trim() || undefined,
+      subcategory: form.subcategory.trim() || form.company.trim() || '',
+      category: form.category,
+      description: form.description.trim(),
+      image: validImage,
+      basePrice,
+      stock: totalStock,
+      inStock: form.inStock,
+      isAvailable: form.inStock,
+      isFeatured: form.isFeatured,
+      dimensions: form.dimensionsText.trim() || undefined,
+      dimensionsCm,
+      weightGrams,
+      packingUnits,
+      rotationAllowed: form.rotationAllowed,
+      isInternalPackaging: form.isInternalPackaging,
+      boxCompatibility: compatIds,
+      compatibleBoxIds: compatIds,
+      accentColor: form.accentColor || '#B86B77',
+      secondaryColor: form.secondaryColor || '#F4EDE7',
+      variants: finalVariants,
+    };
+
+    try {
+      if (editingId) {
+        await api.adminUpdateProduct(editingId, payload);
+        notify(tr('Product updated.', 'পণ্য আপডেট হয়েছে।'), 'success');
+      } else {
+        await api.adminCreateProduct({
+          ...payload,
+          slug: slugify(form.name),
+          visualKey: 'chocolate-bar',
+        });
+        notify(
+          lockedCategory
+            ? tr(`Product added to ${lockedCategory.name}.`, `${lockedCategory.name}-এ নতুন পণ্য যোগ হয়েছে।`)
+            : tr('Product added.', 'নতুন পণ্য যোগ হয়েছে।'),
+          'success'
+        );
+      }
+      await refreshCatalog();
+      resetForm();
+    } catch (err) {
+      notify(err instanceof Error ? err.message : 'Error saving product.', 'error');
+    }
+  };
+
+  const activeCategoryFilter = lockedCategory ? lockedCategory.slug : catFilter;
+
+  const filtered = catalog.products.filter((p) => {
+    const matchesCat = activeCategoryFilter === 'all' || p.category === activeCategoryFilter;
+    const q = search.trim().toLowerCase();
+    const matchesQuery =
+      !q ||
+      p.name.toLowerCase().includes(q) ||
+      (p.company || p.brand || '').toLowerCase().includes(q) ||
+      (p.subcategory || '').toLowerCase().includes(q) ||
+      (p.weight || '').toLowerCase().includes(q) ||
+      p.variants.some((v) => (v.sku || '').toLowerCase().includes(q));
+    return matchesCat && matchesQuery;
+  });
+
+  const formatPriceRange = (p: Product) => {
+    if (!p.variants || p.variants.length <= 1) return formatBDT(p.basePrice);
+    const prices = p.variants.map((v) => v.price);
+    const min = Math.min(...prices);
+    const max = Math.max(...prices);
+    return min === max ? formatBDT(min) : `${formatBDT(min)} – ${formatBDT(max)}`;
+  };
+
+  return (
+    <div className="space-y-6">
+      {lockedCategory && (
+        <div className="bg-white border border-[#E2E8F0] rounded-xl p-4 sm:p-5 flex flex-wrap items-center justify-between gap-4">
+          <div className="flex items-center gap-3.5 min-w-0">
+            <ImageThumb
+              src={lockedCategory.image}
+              alt={lockedCategory.name}
+              sizeClass="w-12 h-12"
+            />
+            <div className="min-w-0">
+              <div className="flex items-center gap-2 flex-wrap">
+                <h2 className="text-base sm:text-lg font-semibold text-[#0F172A] truncate">
+                  {lockedCategory.name}
+                </h2>
+                <span className="text-xs font-medium text-[#475569] bg-[#F1F5F9] px-2 py-0.5 rounded-md tabular-nums">
+                  {filtered.length} {tr('products', 'টি পণ্য')}
+                </span>
+              </div>
+              <p className="text-xs text-[#64748B] mt-0.5 line-clamp-1">
+                {lockedCategory.description ||
+                  tr(
+                    `Manage and add products inside ${lockedCategory.name}.`,
+                    `${lockedCategory.name} ক্যাটাগরিতে পণ্য যোগ ও পরিচালনা করুন।`
+                  )}
+              </p>
+            </div>
+          </div>
+          {onManageCategories && (
+            <button type="button" onClick={onManageCategories} className={BTN_GHOST}>
+              <span>{tr('Manage Categories', 'ক্যাটাগরি পরিচালনা')}</span>
+            </button>
+          )}
+        </div>
+      )}
+
+      <form
+        onSubmit={handleSubmit}
+        className="bg-white border border-[#E2E8F0] rounded-xl p-5 space-y-5"
+      >
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 className="text-base font-semibold text-[#0F172A]">
+              {editingId
+                ? tr('Edit Product', 'পণ্য সম্পাদনা করুন')
+                : lockedCategory
+                ? tr(`Add Product to ${lockedCategory.name}`, `${lockedCategory.name}-এ নতুন পণ্য যোগ করুন`)
+                : tr('Add New Product', 'নতুন পণ্য যোগ করুন')}
+            </h2>
+            <p className="text-xs text-[#64748B] mt-0.5">
+              {tr(
+                'Fill in complete product details, image link, pricing, and optional box-packing specs.',
+                'পণ্যের নাম, ছবির লিংক, দাম, স্টক ও প্রয়োজনীয় সব তথ্য সঠিকভাবে দিন।'
+              )}
+            </p>
+          </div>
+          <div className="flex items-center gap-2">
+            {editingId && (
+              <button type="button" onClick={resetForm} className={BTN_GHOST}>
+                <X className="w-4 h-4" />
+                <span>{tr('Cancel', 'বাতিল')}</span>
+              </button>
+            )}
+          </div>
+        </div>
+
+        {/* Core Fields */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+          <div>
+            <label className={LABEL_CLS}>{tr('Product Name *', 'পণ্যের নাম *')}</label>
+            <input
+              required
+              value={form.name}
+              onChange={(e) => setForm({ ...form, name: e.target.value })}
+              placeholder={tr('e.g. Lindt Dark Truffles', 'যেমন: ডার্ক চকলেট')}
+              className={INPUT_CLS}
+            />
+          </div>
+          <div>
+            <label className={LABEL_CLS}>{tr('Company / Brand', 'কোম্পানি / ব্র্যান্ড')}</label>
+            <input
+              value={form.company}
+              onChange={(e) => setForm({ ...form, company: e.target.value })}
+              placeholder={tr('e.g. Ferrero, Lindt', 'যেমন: ফেরেরো, লিন্ট')}
+              className={INPUT_CLS}
+            />
+          </div>
+          <div>
+            <label className={LABEL_CLS}>{tr('Subcategory / Type', 'সাব-ক্যাটাগরি / ধরন')}</label>
+            <input
+              value={form.subcategory}
+              onChange={(e) => setForm({ ...form, subcategory: e.target.value })}
+              placeholder={tr('e.g. Truffles, Leather Wallet', 'যেমন: ট্রাফেল, লেদার ওয়ালেট')}
+              className={INPUT_CLS}
+            />
+          </div>
+          <div>
+            <label className={LABEL_CLS}>{tr('Category *', 'ক্যাটাগরি *')}</label>
+            <select
+              required
+              value={form.category}
+              onChange={(e) => setForm({ ...form, category: e.target.value })}
+              className={INPUT_CLS}
+            >
+              {catalog.categories.map((c) => (
+                <option key={c.id} value={c.slug}>
+                  {c.name}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div>
+            <label className={LABEL_CLS}>{tr('Price (৳ BDT) *', 'দাম (৳ টাকা) *')}</label>
+            <input
+              required={variantDrafts.length === 0}
+              type="number"
+              min={0}
+              value={form.price}
+              onChange={(e) => setForm({ ...form, price: e.target.value })}
+              placeholder="0"
+              className={`${INPUT_CLS} tabular-nums`}
+            />
+          </div>
+          <div>
+            <label className={LABEL_CLS}>{tr('Weight / Size Label', 'ওজন / সাইজ')}</label>
+            <input
+              value={form.weight}
+              onChange={(e) => setForm({ ...form, weight: e.target.value })}
+              placeholder={tr('e.g. 200g, 100ml, 1 pc', 'যেমন: ২০০ গ্রাম, ১০০ মি.লি.')}
+              className={INPUT_CLS}
+            />
+          </div>
+          <div>
+            <label className={LABEL_CLS}>{tr('Stock Quantity', 'স্টক পরিমাণ')}</label>
+            <input
+              type="number"
+              min={0}
+              disabled={!form.inStock || variantDrafts.length > 0}
+              value={form.inStock ? form.stockQty : '0'}
+              onChange={(e) => setForm({ ...form, stockQty: e.target.value })}
+              className={`${INPUT_CLS} tabular-nums disabled:bg-[#F1F5F9] disabled:text-[#94A3B8]`}
+            />
+          </div>
+          <div>
+            <label className={LABEL_CLS}>{tr('Stock Status', 'স্টকের অবস্থা')}</label>
+            <div className="flex items-center gap-2 h-[38px]">
+              <button
+                type="button"
+                onClick={() => setForm({ ...form, inStock: true })}
+                className={`flex-1 h-full rounded-lg border text-xs font-medium transition-colors cursor-pointer ${
+                  form.inStock
+                    ? 'bg-[#DCFCE7] border-[#86EFAC] text-[#166534]'
+                    : 'bg-white border-[#CBD5E1] text-[#64748B]'
+                }`}
+              >
+                {tr('In Stock', 'স্টকে আছে')}
+              </button>
+              <button
+                type="button"
+                onClick={() => setForm({ ...form, inStock: false })}
+                className={`flex-1 h-full rounded-lg border text-xs font-medium transition-colors cursor-pointer ${
+                  !form.inStock
+                    ? 'bg-[#FEE2E2] border-[#FCA5A5] text-[#991B1B]'
+                    : 'bg-white border-[#CBD5E1] text-[#64748B]'
+                }`}
+              >
+                {tr('Out of Stock', 'স্টক শেষ')}
+              </button>
+            </div>
+          </div>
+
+          <ImageUrlField
+            value={form.image}
+            onChange={(image) => setForm({ ...form, image })}
+            tr={tr}
+            folder="products"
+            className="sm:col-span-2"
+          />
+          <div className="sm:col-span-2">
+            <label className={LABEL_CLS}>
+              {tr('Short Description (optional)', 'সংক্ষিপ্ত বিবরণ (ঐচ্ছিক)')}
+            </label>
+            <input
+              value={form.description}
+              onChange={(e) => setForm({ ...form, description: e.target.value })}
+              placeholder={tr('Key highlights, materials, ingredients, or gift note…', 'পণ্য সম্পর্কে সংক্ষিপ্ত বিবরণ বা বৈশিষ্ট্য…')}
+              className={INPUT_CLS}
+            />
+          </div>
+        </div>
+
+        {/* Toggle bar for featured + advanced specs */}
+        <div className="flex flex-wrap items-center justify-between gap-3 pt-1 border-t border-[#F1F5F9]">
+          <div className="flex flex-wrap items-center gap-4">
+            <label className="inline-flex items-center gap-2 text-xs font-medium text-[#334155] cursor-pointer select-none">
+              <input
+                type="checkbox"
+                checked={form.isFeatured}
+                onChange={(e) => setForm({ ...form, isFeatured: e.target.checked })}
+                className="rounded border-[#CBD5E1] text-[#0F172A] focus:ring-[#0F172A]"
+              />
+              <span>{tr('Mark as Featured Product', 'ফিচার্ড পণ্য হিসেবে দেখান')}</span>
+            </label>
+            <button
+              type="button"
+              onClick={() => setShowAdvanced((v) => !v)}
+              className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#0F172A] hover:text-[#334155] cursor-pointer"
+            >
+              {showAdvanced ? (
+                <ChevronUp className="w-3.5 h-3.5" />
+              ) : (
+                <ChevronDown className="w-3.5 h-3.5" />
+              )}
+              <span>
+                {tr(
+                  'Variants, Dimensions & Box-Packing Details',
+                  'ভ্যারিয়েন্ট, সাইজ ও বক্স-প্যাকিং তথ্য'
+                )}
+              </span>
+            </button>
+          </div>
+
+          <button type="submit" className={`${BTN_PRIMARY} h-[38px]`}>
+            {editingId ? <Check className="w-4 h-4" /> : <Plus className="w-4 h-4" />}
+            <span>
+              {editingId
+                ? tr('Save Changes', 'আপডেট করুন')
+                : lockedCategory
+                ? tr('Add Product', 'পণ্য যোগ করুন')
+                : tr('Add Product', 'পণ্য যোগ করুন')}
+            </span>
+          </button>
+        </div>
+
+        {/* Expandable Complete Specs */}
+        {showAdvanced && (
+          <div className="pt-4 border-t border-[#E2E8F0] space-y-5">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3">
+              <div>
+                <label className={LABEL_CLS}>{tr('SKU Code', 'SKU কোড')}</label>
+                <input
+                  value={form.sku}
+                  onChange={(e) => setForm({ ...form, sku: e.target.value })}
+                  placeholder="SKU-001"
+                  className={INPUT_CLS}
+                />
+              </div>
+              <div>
+                <label className={LABEL_CLS}>{tr('Length (cm)', 'দৈর্ঘ্য (সেমি)')}</label>
+                <input
+                  type="number"
+                  step="0.1"
+                  min={0}
+                  value={form.lengthCm}
+                  onChange={(e) => setForm({ ...form, lengthCm: e.target.value })}
+                  placeholder="0"
+                  className={`${INPUT_CLS} tabular-nums`}
+                />
+              </div>
+              <div>
+                <label className={LABEL_CLS}>{tr('Width (cm)', 'প্রস্থ (সেমি)')}</label>
+                <input
+                  type="number"
+                  step="0.1"
+                  min={0}
+                  value={form.widthCm}
+                  onChange={(e) => setForm({ ...form, widthCm: e.target.value })}
+                  placeholder="0"
+                  className={`${INPUT_CLS} tabular-nums`}
+                />
+              </div>
+              <div>
+                <label className={LABEL_CLS}>{tr('Height (cm)', 'উচ্চতা (সেমি)')}</label>
+                <input
+                  type="number"
+                  step="0.1"
+                  min={0}
+                  value={form.heightCm}
+                  onChange={(e) => setForm({ ...form, heightCm: e.target.value })}
+                  placeholder="0"
+                  className={`${INPUT_CLS} tabular-nums`}
+                />
+              </div>
+              <div>
+                <label className={LABEL_CLS}>{tr('Weight (grams)', 'ওজন (গ্রাম)')}</label>
+                <input
+                  type="number"
+                  min={0}
+                  value={form.weightGrams}
+                  onChange={(e) => setForm({ ...form, weightGrams: e.target.value })}
+                  placeholder="200"
+                  className={`${INPUT_CLS} tabular-nums`}
+                />
+              </div>
+              <div>
+                <label className={LABEL_CLS}>{tr('Packing Units', 'প্যাকিং ইউনিট')}</label>
+                <input
+                  type="number"
+                  step="0.5"
+                  min={0}
+                  value={form.packingUnits}
+                  onChange={(e) => setForm({ ...form, packingUnits: e.target.value })}
+                  placeholder="1"
+                  className={`${INPUT_CLS} tabular-nums`}
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 items-end">
+              <div className="sm:col-span-2">
+                <label className={LABEL_CLS}>
+                  {tr('Display Dimensions Text (optional)', 'সাইজের লেখা (ঐচ্ছিক)')}
+                </label>
+                <input
+                  value={form.dimensionsText}
+                  onChange={(e) => setForm({ ...form, dimensionsText: e.target.value })}
+                  placeholder="e.g. 11 × 9 × 2 cm"
+                  className={INPUT_CLS}
+                />
+              </div>
+              <div>
+                <label className={LABEL_CLS}>{tr('Accent Color', 'অ্যাকসেন্ট রং')}</label>
+                <input
+                  type="color"
+                  value={form.accentColor}
+                  onChange={(e) => setForm({ ...form, accentColor: e.target.value })}
+                  className="w-full h-[38px] rounded-lg border border-[#CBD5E1] cursor-pointer"
+                />
+              </div>
+              <div>
+                <label className={LABEL_CLS}>{tr('Secondary Color', 'দ্বিতীয় রং')}</label>
+                <input
+                  type="color"
+                  value={form.secondaryColor}
+                  onChange={(e) => setForm({ ...form, secondaryColor: e.target.value })}
+                  className="w-full h-[38px] rounded-lg border border-[#CBD5E1] cursor-pointer"
+                />
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-5">
+              <label className="inline-flex items-center gap-2 text-xs font-medium text-[#334155] cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={form.rotationAllowed}
+                  onChange={(e) => setForm({ ...form, rotationAllowed: e.target.checked })}
+                  className="rounded border-[#CBD5E1]"
+                />
+                <span>{tr('Allow rotation inside gift box', 'বক্সের ভেতরে ঘোরানো যাবে')}</span>
+              </label>
+              <label className="inline-flex items-center gap-2 text-xs font-medium text-[#334155] cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={form.isInternalPackaging}
+                  onChange={(e) => setForm({ ...form, isInternalPackaging: e.target.checked })}
+                  className="rounded border-[#CBD5E1]"
+                />
+                <span>{tr('Internal packaging / filler item', 'ভেতরের প্যাকিং / ফিলার আইটেম')}</span>
+              </label>
+            </div>
+
+            {/* Box Compatibility */}
+            <div className="space-y-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <label className="text-xs font-semibold text-[#334155]">
+                  {tr('Compatible Gift Boxes', 'কোন গিফট বক্সে ফিট হবে')}
+                </label>
+                <label className="inline-flex items-center gap-2 text-xs font-medium text-[#334155] cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={form.allBoxesCompatible}
+                    onChange={(e) =>
+                      setForm({
+                        ...form,
+                        allBoxesCompatible: e.target.checked,
+                        compatibleBoxIds: e.target.checked ? [] : form.compatibleBoxIds,
+                      })
+                    }
+                    className="rounded border-[#CBD5E1]"
+                  />
+                  <span>{tr('Fits All Boxes', 'সব বক্সে ফিট হবে')}</span>
+                </label>
+              </div>
+              {!form.allBoxesCompatible && (
+                <div className="flex flex-wrap gap-2">
+                  {catalog.boxes.map((box) => {
+                    const checked = form.compatibleBoxIds.includes(box.id);
+                    return (
+                      <button
+                        key={box.id}
+                        type="button"
+                        onClick={() => toggleBoxCompatibility(box.id)}
+                        className={`px-2.5 py-1.5 rounded-lg border text-xs font-medium transition-colors cursor-pointer ${
+                          checked
+                            ? 'bg-[#0F172A] border-[#0F172A] text-white'
+                            : 'bg-white border-[#CBD5E1] text-[#475569] hover:border-[#0F172A]'
+                        }`}
+                      >
+                        {box.name} ({box.shortDimensions})
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+
+            {/* Multi-variant Editor */}
+            <div className="space-y-2.5 pt-2 border-t border-[#F1F5F9]">
+              <div className="flex items-center justify-between gap-2">
+                <div>
+                  <p className="text-xs font-semibold text-[#334155]">
+                    {tr('Size / Pack Variants (optional)', 'সাইজ / প্যাক ভ্যারিয়েন্ট (ঐচ্ছিক)')}
+                  </p>
+                  <p className="text-[11px] text-[#64748B]">
+                    {tr(
+                      'Add multiple options (e.g. Small / Medium / Large or different colors & prices).',
+                      'একাধিক সাইজ বা প্যাক যোগ করুন (যেমন: ছোট / মাঝারি / বড় ও আলাদা দাম)।'
+                    )}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={addVariantRow}
+                  className={BTN_GHOST}
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                  <span>{tr('Add Variant', 'ভ্যারিয়েন্ট যোগ')}</span>
+                </button>
+              </div>
+              {variantDrafts.length > 0 && (
+                <div className="space-y-2">
+                  {variantDrafts.map((v, idx) => (
+                    <div
+                      key={v.id}
+                      className="grid grid-cols-1 sm:grid-cols-12 gap-2 p-2.5 rounded-lg bg-[#F8FAFC] border border-[#E2E8F0] items-center"
+                    >
+                      <input
+                        value={v.label}
+                        onChange={(e) => {
+                          const next = [...variantDrafts];
+                          next[idx] = { ...v, label: e.target.value };
+                          setVariantDrafts(next);
+                        }}
+                        placeholder={tr('Label (e.g. 200g)', 'লেবেল (যেমন: ২০০ গ্রাম)')}
+                        className={`${INPUT_CLS} sm:col-span-4`}
+                      />
+                      <input
+                        type="number"
+                        min={0}
+                        value={v.price}
+                        onChange={(e) => {
+                          const next = [...variantDrafts];
+                          next[idx] = { ...v, price: e.target.value };
+                          setVariantDrafts(next);
+                        }}
+                        placeholder={tr('Price ৳', 'দাম ৳')}
+                        className={`${INPUT_CLS} tabular-nums sm:col-span-2`}
+                      />
+                      <input
+                        type="number"
+                        min={0}
+                        value={v.stock}
+                        onChange={(e) => {
+                          const next = [...variantDrafts];
+                          next[idx] = { ...v, stock: e.target.value };
+                          setVariantDrafts(next);
+                        }}
+                        placeholder={tr('Stock', 'স্টক')}
+                        className={`${INPUT_CLS} tabular-nums sm:col-span-2`}
+                      />
+                      <input
+                        value={v.sku}
+                        onChange={(e) => {
+                          const next = [...variantDrafts];
+                          next[idx] = { ...v, sku: e.target.value };
+                          setVariantDrafts(next);
+                        }}
+                        placeholder="SKU"
+                        className={`${INPUT_CLS} sm:col-span-2`}
+                      />
+                      <input
+                        type="number"
+                        min={0}
+                        value={v.weightGrams}
+                        onChange={(e) => {
+                          const next = [...variantDrafts];
+                          next[idx] = { ...v, weightGrams: e.target.value };
+                          setVariantDrafts(next);
+                        }}
+                        placeholder={tr('g', 'গ্রাম')}
+                        className={`${INPUT_CLS} tabular-nums sm:col-span-1`}
+                      />
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setVariantDrafts(variantDrafts.filter((_, i) => i !== idx))
+                        }
+                        className="p-2 text-[#991B1B] hover:bg-[#FEE2E2] rounded-lg cursor-pointer justify-self-end sm:col-span-1"
+                        aria-label={tr('Remove variant', 'ভ্যারিয়েন্ট সরান')}
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+      </form>
+
+      <div className="bg-white border border-[#E2E8F0] rounded-xl overflow-hidden">
+        <div className="p-4 border-b border-[#E2E8F0] flex flex-col sm:flex-row gap-3 sm:items-center justify-between">
+          <div className="relative flex-1 max-w-sm">
+            <Search className="w-4 h-4 text-[#94A3B8] absolute left-3 top-1/2 -translate-y-1/2" />
+            <input
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder={tr('Search name, company, or SKU…', 'নাম, কোম্পানি বা SKU খুঁজুন…')}
+              className="w-full pl-9 pr-3 py-2 text-sm border border-[#CBD5E1] rounded-lg focus:outline-none focus:border-[#0F172A]"
+            />
+          </div>
+          <div className="flex items-center gap-2">
+            {!lockedCategory && (
+              <select
+                value={catFilter}
+                onChange={(e) => setCatFilter(e.target.value)}
+                className="px-3 py-2 text-sm border border-[#CBD5E1] rounded-lg bg-white"
+              >
+                <option value="all">{tr('All Categories', 'সব ক্যাটাগরি')}</option>
+                {catalog.categories.map((c) => (
+                  <option key={c.id} value={c.slug}>
+                    {c.name}
+                  </option>
+                ))}
+              </select>
+            )}
+            <span className="text-xs text-[#64748B] tabular-nums whitespace-nowrap">
+              {filtered.length} {tr('items', 'টি')}
+            </span>
+          </div>
+        </div>
+
+        <div className="overflow-x-auto max-h-[540px] overflow-y-auto">
+          <table className="w-full text-sm text-left">
+            <thead className="text-xs font-medium text-[#64748B] bg-[#F8FAFC] border-b border-[#E2E8F0] sticky top-0 z-10">
+              <tr>
+                <th className="py-2.5 px-4">{tr('Product', 'পণ্য')}</th>
+                <th className="py-2.5 px-3">{tr('Company / Type', 'কোম্পানি / ধরন')}</th>
+                <th className="py-2.5 px-3">{tr('Weight & Size', 'ওজন ও সাইজ')}</th>
+                {!lockedCategory && <th className="py-2.5 px-3">{tr('Category', 'ক্যাটাগরি')}</th>}
+                <th className="py-2.5 px-3 text-right">{tr('Price', 'দাম')}</th>
+                <th className="py-2.5 px-3">{tr('Stock', 'স্টক')}</th>
+                <th className="py-2.5 px-4 text-right">{tr('Actions', 'অ্যাকশন')}</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-[#F1F5F9]">
+              {filtered.length === 0 ? (
+                <tr>
+                  <td
+                    colSpan={lockedCategory ? 6 : 7}
+                    className="py-10 text-center text-sm text-[#64748B]"
+                  >
+                    {lockedCategory
+                      ? tr(
+                          `No products in ${lockedCategory.name} yet. Add your first product above.`,
+                          `${lockedCategory.name} ক্যাটাগরিতে এখনো কোনো পণ্য নেই। উপরে থেকে নতুন পণ্য যোগ করুন।`
+                        )
+                      : tr('No products match your search.', 'কোনো পণ্য পাওয়া যায়নি।')}
+                  </td>
+                </tr>
+              ) : (
+                filtered.map((p) => {
+                  const inStock = p.inStock ?? (p.isAvailable && p.stock > 0);
+                  const dims = p.dimensionsCm
+                    ? `${p.dimensionsCm.length}×${p.dimensionsCm.width}×${p.dimensionsCm.height} cm`
+                    : p.dimensions;
+                  return (
+                    <tr key={p.id} className="hover:bg-[#F8FAFC]">
+                      <td className="py-2.5 px-4">
+                        <div className="flex items-center gap-3">
+                          <ImageThumb src={p.image} alt={p.name} fallbackColor={p.secondaryColor} />
+                          <div className="min-w-0">
+                            <div className="flex items-center gap-1.5 flex-wrap">
+                              <p className="font-medium text-[#0F172A]">{p.name}</p>
+                              {p.isFeatured && (
+                                <Star
+                                  className="w-3.5 h-3.5 text-[#D97706] fill-[#F59E0B]"
+                                  aria-label="Featured"
+                                />
+                              )}
+                              {p.variants.length > 1 && (
+                                <span className="text-[11px] text-[#475569] bg-[#F1F5F9] px-1.5 py-0.5 rounded tabular-nums">
+                                  {p.variants.length} {tr('opts', 'ধরন')}
+                                </span>
+                              )}
+                            </div>
+                            {p.description && (
+                              <p className="text-xs text-[#64748B] line-clamp-1 max-w-xs">
+                                {p.description}
+                              </p>
+                            )}
+                          </div>
+                        </div>
+                      </td>
+                      <td className="py-2.5 px-3 text-xs text-[#475569]">
+                        <p>{p.company || p.brand || '—'}</p>
+                        {p.subcategory && p.subcategory !== (p.company || p.brand) && (
+                          <p className="text-[11px] text-[#94A3B8]">{p.subcategory}</p>
+                        )}
+                      </td>
+                      <td className="py-2.5 px-3 text-xs text-[#475569]">
+                        <p>{p.weight || p.variants[0]?.label || '—'}</p>
+                        {dims && <p className="text-[11px] text-[#94A3B8] tabular-nums">{dims}</p>}
+                      </td>
+                      {!lockedCategory && (
+                        <td className="py-2.5 px-3 text-xs text-[#475569]">{p.category}</td>
+                      )}
+                      <td className="py-2.5 px-3 text-right text-xs font-medium text-[#0F172A] tabular-nums whitespace-nowrap">
+                        {formatPriceRange(p)}
+                      </td>
+                      <td className="py-2.5 px-3">
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            await api.adminUpdateProduct(p.id, { inStock: !inStock });
+                            await refreshCatalog();
+                          }}
+                          className={`text-xs font-medium cursor-pointer hover:underline whitespace-nowrap ${
+                            inStock ? 'text-[#166534]' : 'text-[#991B1B]'
+                          }`}
+                        >
+                          {inStock
+                            ? `${tr('In stock', 'আছে')} (${p.stock})`
+                            : tr('Out of stock', 'শেষ')}
+                        </button>
+                      </td>
+                      <td className="py-2.5 px-4">
+                        <div className="flex items-center justify-end gap-2">
+                          <button
+                            type="button"
+                            onClick={() => startEdit(p)}
+                            className="p-1.5 text-[#475569] hover:text-[#0F172A] rounded-md hover:bg-[#E2E8F0] cursor-pointer"
+                            aria-label={`Edit ${p.name}`}
+                          >
+                            <Pencil className="w-3.5 h-3.5" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              await api.adminDeleteProduct(p.id);
+                              await refreshCatalog();
+                              notify(tr(`Deleted ${p.name}.`, `${p.name} মুছে ফেলা হয়েছে।`));
+                            }}
+                            className="p-1.5 text-[#991B1B] hover:bg-[#FEE2E2] rounded-md cursor-pointer"
+                            aria-label={`Delete ${p.name}`}
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })
+              )}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export function ReadyMadePanel({ catalog, refreshCatalog, notify, tr }: PanelProps) {
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [form, setForm] = useState({
+    name: '',
+    occasion: '',
+    price: '',
+    originalPrice: '',
+    description: '',
+    image: '',
+    boxId: catalog.boxes[0]?.id || '',
+    wrappingPaperId: catalog.wrappingPapers[0]?.id || '',
+  });
+
+  const resetForm = () => {
+    setEditingId(null);
+    setForm({
+      name: '',
+      occasion: '',
+      price: '',
+      originalPrice: '',
+      description: '',
+      image: '',
+      boxId: catalog.boxes[0]?.id || '',
+      wrappingPaperId: catalog.wrappingPapers[0]?.id || '',
+    });
+  };
+
+  const startEdit = (rm: ReadyMadeBox) => {
+    setEditingId(rm.id);
+    setForm({
+      name: rm.name,
+      occasion: rm.occasion || '',
+      price: String(rm.price),
+      originalPrice: rm.originalPrice ? String(rm.originalPrice) : '',
+      description: rm.description || '',
+      image: rm.image || '',
+      boxId: rm.boxId || catalog.boxes[0]?.id || '',
+      wrappingPaperId: rm.wrappingPaperId || catalog.wrappingPapers[0]?.id || '',
+    });
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  return (
+    <div className="space-y-6">
+      <form
+        onSubmit={async (e) => {
+          e.preventDefault();
+          const validImage = validateRequiredImage(form.image, tr, notify);
+          if (!validImage) return;
+
+          const payload: Partial<ReadyMadeBox> = {
+            name: form.name.trim(),
+            occasion: form.occasion.trim() || 'Gift Set',
+            price: Number(form.price) || 0,
+            originalPrice: form.originalPrice ? Number(form.originalPrice) : undefined,
+            description: form.description.trim(),
+            image: validImage,
+            boxId: form.boxId,
+            wrappingPaperId: form.wrappingPaperId,
+          };
+
+          try {
+            if (editingId) {
+              await api.adminUpdateReadyMade(editingId, payload);
+              notify(tr('Ready-made box updated.', 'রেডি-মেড বক্স আপডেট হয়েছে।'), 'success');
+            } else {
+              await api.adminCreateReadyMade({
+                ...payload,
+                isFeatured: true,
+                isAvailable: true,
+              });
+              notify(tr('Ready-made box added.', 'রেডি-মেড বক্স যোগ হয়েছে।'), 'success');
+            }
+            await refreshCatalog();
+            resetForm();
+          } catch (err) {
+            notify(err instanceof Error ? err.message : 'Error saving ready-made box.', 'error');
+          }
+        }}
+        className="bg-white border border-[#E2E8F0] rounded-xl p-5 space-y-4"
+      >
+        <div className="flex items-center justify-between gap-2">
+          <h2 className="text-base font-semibold text-[#0F172A]">
+            {editingId
+              ? tr('Edit Ready-Made Gift Box', 'রেডি-মেড গিফট বক্স সম্পাদনা করুন')
+              : tr('Add Ready-Made Gift Box', 'রেডি-মেড গিফট বক্স যোগ করুন')}
+          </h2>
+          {editingId && (
+            <button type="button" onClick={resetForm} className={BTN_GHOST}>
+              <X className="w-4 h-4" />
+              <span>{tr('Cancel', 'বাতিল')}</span>
+            </button>
+          )}
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+          <div>
+            <label className={LABEL_CLS}>{tr('Box Title *', 'বক্সের নাম *')}</label>
+            <input
+              required
+              value={form.name}
+              onChange={(e) => setForm({ ...form, name: e.target.value })}
+              className={INPUT_CLS}
+            />
+          </div>
+          <div>
+            <label className={LABEL_CLS}>{tr('Occasion', 'উপলক্ষ')}</label>
+            <input
+              value={form.occasion}
+              onChange={(e) => setForm({ ...form, occasion: e.target.value })}
+              placeholder="Birthday / Anniversary"
+              className={INPUT_CLS}
+            />
+          </div>
+          <div>
+            <label className={LABEL_CLS}>{tr('Price (৳) *', 'দাম (৳) *')}</label>
+            <input
+              required
+              type="number"
+              min={0}
+              value={form.price}
+              onChange={(e) => setForm({ ...form, price: e.target.value })}
+              className={`${INPUT_CLS} tabular-nums`}
+            />
+          </div>
+          <div>
+            <label className={LABEL_CLS}>{tr('Original Price (optional)', 'পূর্বের দাম (ঐচ্ছিক)')}</label>
+            <input
+              type="number"
+              min={0}
+              value={form.originalPrice}
+              onChange={(e) => setForm({ ...form, originalPrice: e.target.value })}
+              className={`${INPUT_CLS} tabular-nums`}
+            />
+          </div>
+          <div>
+            <label className={LABEL_CLS}>{tr('Base Box', 'বেস বক্স')}</label>
+            <select
+              value={form.boxId}
+              onChange={(e) => setForm({ ...form, boxId: e.target.value })}
+              className={INPUT_CLS}
+            >
+              {catalog.boxes.map((b) => (
+                <option key={b.id} value={b.id}>
+                  {b.name}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div>
+            <label className={LABEL_CLS}>{tr('Wrap Paper', 'র‍্যাপিং পেপার')}</label>
+            <select
+              value={form.wrappingPaperId}
+              onChange={(e) => setForm({ ...form, wrappingPaperId: e.target.value })}
+              className={INPUT_CLS}
+            >
+              {catalog.wrappingPapers.map((w) => (
+                <option key={w.id} value={w.id}>
+                  {w.name}
+                </option>
+              ))}
+            </select>
+          </div>
+          <ImageUrlField
+            value={form.image}
+            onChange={(image) => setForm({ ...form, image })}
+            tr={tr}
+            folder="ready-made"
+            className="sm:col-span-2"
+          />
+          <div className="sm:col-span-2 lg:col-span-4 flex flex-col sm:flex-row gap-3 items-stretch sm:items-end">
+            <div className="flex-1">
+              <label className={LABEL_CLS}>{tr('Description (optional)', 'বিবরণ (ঐচ্ছিক)')}</label>
+              <input
+                value={form.description}
+                onChange={(e) => setForm({ ...form, description: e.target.value })}
+                className={INPUT_CLS}
+              />
+            </div>
+            <button type="submit" className={`${BTN_PRIMARY} h-[38px]`}>
+              {editingId ? <Check className="w-4 h-4" /> : <Plus className="w-4 h-4" />}
+              <span>{editingId ? tr('Save Changes', 'আপডেট করুন') : tr('Add Set', 'যোগ করুন')}</span>
+            </button>
+          </div>
+        </div>
+      </form>
+
+      <div className="bg-white border border-[#E2E8F0] rounded-xl overflow-x-auto">
+        <table className="w-full text-sm text-left">
+          <thead className="text-xs font-medium text-[#64748B] bg-[#F8FAFC] border-b border-[#E2E8F0]">
+            <tr>
+              <th className="py-2.5 px-4">{tr('Name', 'নাম')}</th>
+              <th className="py-2.5 px-3">{tr('Occasion', 'উপলক্ষ')}</th>
+              <th className="py-2.5 px-3 text-right">{tr('Price', 'দাম')}</th>
+              <th className="py-2.5 px-3">{tr('Status', 'অবস্থা')}</th>
+              <th className="py-2.5 px-4 text-right">{tr('Actions', 'অ্যাকশন')}</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-[#F1F5F9]">
+            {catalog.readyMadeBoxes.map((rm: ReadyMadeBox) => (
+              <tr key={rm.id} className="hover:bg-[#F8FAFC]">
+                <td className="py-2.5 px-4">
+                  <div className="flex items-center gap-3">
+                    <ImageThumb src={rm.image} alt={rm.name} fallbackColor={rm.accentColor} />
+                    <span className="font-medium text-[#0F172A]">{rm.name}</span>
+                  </div>
+                </td>
+                <td className="py-2.5 px-3 text-xs text-[#475569]">{rm.occasion}</td>
+                <td className="py-2.5 px-3 text-right text-xs font-medium tabular-nums">
+                  {formatBDT(rm.price)}
+                </td>
+                <td className="py-2.5 px-3">
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      await api.adminUpdateReadyMade(rm.id, { isAvailable: !rm.isAvailable });
+                      await refreshCatalog();
+                    }}
+                    className={`text-xs font-medium cursor-pointer hover:underline ${
+                      rm.isAvailable ? 'text-[#166534]' : 'text-[#991B1B]'
+                    }`}
+                  >
+                    {rm.isAvailable ? tr('Available', 'চালু') : tr('Hidden', 'লুকানো')}
+                  </button>
+                </td>
+                <td className="py-2.5 px-4">
+                  <div className="flex items-center justify-end gap-2">
+                    <button
+                      type="button"
+                      onClick={() => startEdit(rm)}
+                      className="p-1.5 text-[#475569] hover:text-[#0F172A] rounded-md hover:bg-[#E2E8F0] cursor-pointer"
+                      aria-label={`Edit ${rm.name}`}
+                    >
+                      <Pencil className="w-3.5 h-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        await api.adminDeleteReadyMade(rm.id);
+                        await refreshCatalog();
+                      }}
+                      className="p-1.5 text-[#991B1B] hover:bg-[#FEE2E2] rounded-md cursor-pointer"
+                      aria-label={`Delete ${rm.name}`}
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}
+
+export function BoxesPanel({ catalog, refreshCatalog, notify, tr }: PanelProps) {
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [form, setForm] = useState({
+    name: '',
+    dimensions: '',
+    shortDimensions: '',
+    colorKey: 'pink' as BoxColorKey,
+    basePrice: 150,
+    stock: 30,
+    capacityLabel: 'Fits 4–6 small gifts',
+    image: '',
+  });
+
+  const resetForm = () => {
+    setEditingId(null);
+    setForm({
+      name: '',
+      dimensions: '',
+      shortDimensions: '',
+      colorKey: 'pink',
+      basePrice: 150,
+      stock: 30,
+      capacityLabel: 'Fits 4–6 small gifts',
+      image: '',
+    });
+  };
+
+  const startEdit = (box: GiftBoxItem) => {
+    setEditingId(box.id);
+    setForm({
+      name: box.name,
+      dimensions: box.dimensions,
+      shortDimensions: box.shortDimensions,
+      colorKey: box.colorKey,
+      basePrice: box.basePrice,
+      stock: box.stock,
+      capacityLabel: box.capacityLabel,
+      image: box.image || '',
+    });
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  return (
+    <div className="space-y-6">
+      <form
+        onSubmit={async (e) => {
+          e.preventDefault();
+          const validImage = validateRequiredImage(form.image, tr, notify);
+          if (!validImage) return;
+
+          try {
+            if (editingId) {
+              await api.adminUpdateBox(editingId, {
+                name: form.name.trim(),
+                dimensions: form.dimensions.trim(),
+                shortDimensions: form.shortDimensions.trim(),
+                colorKey: form.colorKey,
+                basePrice: Number(form.basePrice) || 0,
+                stock: Number(form.stock) || 0,
+                capacityLabel: form.capacityLabel.trim(),
+                image: validImage,
+              });
+              notify(tr('Box updated.', 'বক্স আপডেট হয়েছে।'), 'success');
+            } else {
+              await api.adminCreateBox({
+                ...form,
+                name: form.name.trim(),
+                dimensions: form.dimensions.trim(),
+                shortDimensions: form.shortDimensions.trim(),
+                image: validImage,
+                slug: slugify(`${form.name}-${form.shortDimensions}`),
+                colorName: form.name.trim(),
+                description: `${form.name.trim()}. Dimensions: ${form.dimensions.trim()}.`,
+                maxItems: 8,
+                isAvailable: true,
+              });
+              notify(tr('Box added.', 'নতুন বক্স যোগ হয়েছে।'), 'success');
+            }
+            await refreshCatalog();
+            resetForm();
+          } catch (err) {
+            notify(err instanceof Error ? err.message : 'Error saving box.', 'error');
+          }
+        }}
+        className="bg-white border border-[#E2E8F0] rounded-xl p-5 space-y-4"
+      >
+        <div className="flex items-center justify-between gap-2">
+          <h2 className="text-base font-semibold text-[#0F172A]">
+            {editingId
+              ? tr('Edit Gift Box', 'গিফট বক্স সম্পাদনা করুন')
+              : tr('Add Gift Box', 'নতুন গিফট বক্স যোগ করুন')}
+          </h2>
+          {editingId && (
+            <button type="button" onClick={resetForm} className={BTN_GHOST}>
+              <X className="w-4 h-4" />
+              <span>{tr('Cancel', 'বাতিল')}</span>
+            </button>
+          )}
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3 items-end">
+          <div className="lg:col-span-2">
+            <label className={LABEL_CLS}>{tr('Box Name *', 'বক্সের নাম *')}</label>
+            <input
+              required
+              value={form.name}
+              onChange={(e) => setForm({ ...form, name: e.target.value })}
+              placeholder="Blush Velvet Box"
+              className={INPUT_CLS}
+            />
+          </div>
+          <div>
+            <label className={LABEL_CLS}>{tr('Dimensions *', 'সাইজ *')}</label>
+            <input
+              required
+              value={form.dimensions}
+              onChange={(e) => setForm({ ...form, dimensions: e.target.value })}
+              placeholder="9 × 6 × 3 in"
+              className={INPUT_CLS}
+            />
+          </div>
+          <div>
+            <label className={LABEL_CLS}>{tr('Short Label *', 'শর্ট লেবেল *')}</label>
+            <input
+              required
+              value={form.shortDimensions}
+              onChange={(e) => setForm({ ...form, shortDimensions: e.target.value })}
+              placeholder="9/6/3"
+              className={INPUT_CLS}
+            />
+          </div>
+          <div>
+            <label className={LABEL_CLS}>{tr('Price (৳)', 'দাম (৳)')}</label>
+            <input
+              required
+              type="number"
+              min={0}
+              value={form.basePrice}
+              onChange={(e) => setForm({ ...form, basePrice: Number(e.target.value) })}
+              className={`${INPUT_CLS} tabular-nums`}
+            />
+          </div>
+          <div>
+            <label className={LABEL_CLS}>{tr('Stock', 'স্টক')}</label>
+            <input
+              required
+              type="number"
+              min={0}
+              value={form.stock}
+              onChange={(e) => setForm({ ...form, stock: Number(e.target.value) })}
+              className={`${INPUT_CLS} tabular-nums`}
+            />
+          </div>
+          <ImageUrlField
+            value={form.image}
+            onChange={(image) => setForm({ ...form, image })}
+            tr={tr}
+            folder="boxes"
+            className="sm:col-span-2 lg:col-span-5"
+          />
+          <button type="submit" className={`${BTN_PRIMARY} h-[38px]`}>
+            {editingId ? <Check className="w-4 h-4" /> : <Plus className="w-4 h-4" />}
+            <span>{editingId ? tr('Save', 'সেভ') : tr('Add Box', 'যোগ করুন')}</span>
+          </button>
+        </div>
+      </form>
+
+      <div className="bg-white border border-[#E2E8F0] rounded-xl overflow-x-auto">
+        <table className="w-full text-sm text-left">
+          <thead className="text-xs font-medium text-[#64748B] bg-[#F8FAFC] border-b border-[#E2E8F0]">
+            <tr>
+              <th className="py-2.5 px-4">{tr('Box', 'বক্স')}</th>
+              <th className="py-2.5 px-3">{tr('Dimensions', 'সাইজ')}</th>
+              <th className="py-2.5 px-3">{tr('Price (৳)', 'দাম (৳)')}</th>
+              <th className="py-2.5 px-3">{tr('Stock', 'স্টক')}</th>
+              <th className="py-2.5 px-4 text-right">{tr('Actions', 'অ্যাকশন')}</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-[#F1F5F9]">
+            {catalog.boxes.map((box: GiftBoxItem) => (
+              <tr key={box.id} className="hover:bg-[#F8FAFC]">
+                <td className="py-2.5 px-4">
+                  <div className="flex items-center gap-3">
+                    <ImageThumb src={box.image} alt={box.name} />
+                    <span className="font-medium text-[#0F172A]">{box.name}</span>
+                  </div>
+                </td>
+                <td className="py-2.5 px-3 text-xs text-[#64748B]">{box.dimensions}</td>
+                <td className="py-2.5 px-3">
+                  <input
+                    type="number"
+                    defaultValue={box.basePrice}
+                    onBlur={async (e) => {
+                      const val = Number(e.target.value);
+                      if (val !== box.basePrice) {
+                        await api.adminUpdateBox(box.id, { basePrice: val });
+                        await refreshCatalog();
+                        notify(tr('Box price updated.', 'দাম আপডেট হয়েছে।'), 'success');
+                      }
+                    }}
+                    className="w-24 px-2 py-1 text-xs tabular-nums border border-[#CBD5E1] rounded-md"
+                  />
+                </td>
+                <td className="py-2.5 px-3 text-xs tabular-nums">
+                  <input
+                    type="number"
+                    defaultValue={box.stock}
+                    onBlur={async (e) => {
+                      const val = Number(e.target.value);
+                      if (val !== box.stock) {
+                        await api.adminUpdateBox(box.id, { stock: val });
+                        await refreshCatalog();
+                      }
+                    }}
+                    className="w-20 px-2 py-1 text-xs tabular-nums border border-[#CBD5E1] rounded-md"
+                  />
+                </td>
+                <td className="py-2.5 px-4">
+                  <div className="flex items-center justify-end gap-2">
+                    <button
+                      type="button"
+                      onClick={() => startEdit(box)}
+                      className="p-1.5 text-[#475569] hover:text-[#0F172A] rounded-md hover:bg-[#E2E8F0] cursor-pointer"
+                      aria-label={`Edit ${box.name}`}
+                    >
+                      <Pencil className="w-3.5 h-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        await api.adminDeleteBox(box.id);
+                        await refreshCatalog();
+                      }}
+                      className="p-1.5 text-[#991B1B] hover:bg-[#FEE2E2] rounded-md cursor-pointer"
+                      aria-label={`Delete ${box.name}`}
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}
+
+export function PapersPanel({ catalog, refreshCatalog, notify, tr }: PanelProps) {
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [form, setForm] = useState({
+    name: '',
+    color: '',
+    price: 60,
+    stock: 50,
+    swatchPrimary: '#F2C6CE',
+    swatchSecondary: '#DF9EA9',
+    image: '',
+  });
+
+  const resetForm = () => {
+    setEditingId(null);
+    setForm({
+      name: '',
+      color: '',
+      price: 60,
+      stock: 50,
+      swatchPrimary: '#F2C6CE',
+      swatchSecondary: '#DF9EA9',
+      image: '',
+    });
+  };
+
+  const startEdit = (wp: WrappingPaper) => {
+    setEditingId(wp.id);
+    setForm({
+      name: wp.name,
+      color: wp.color,
+      price: wp.price,
+      stock: wp.stock,
+      swatchPrimary: wp.swatchPrimary,
+      swatchSecondary: wp.swatchSecondary,
+      image: wp.image || '',
+    });
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  return (
+    <div className="space-y-6">
+      <form
+        onSubmit={async (e) => {
+          e.preventDefault();
+          const validImage = validateRequiredImage(form.image, tr, notify);
+          if (!validImage) return;
+
+          try {
+            if (editingId) {
+              await api.adminUpdatePaper(editingId, {
+                name: form.name.trim(),
+                color: form.color.trim(),
+                price: Number(form.price) || 0,
+                stock: Number(form.stock) || 0,
+                swatchPrimary: form.swatchPrimary,
+                swatchSecondary: form.swatchSecondary,
+                image: validImage,
+              });
+              notify(tr('Wrapping paper updated.', 'র‍্যাপিং পেপার আপডেট হয়েছে।'), 'success');
+            } else {
+              await api.adminCreatePaper({
+                ...form,
+                name: form.name.trim(),
+                color: form.color.trim(),
+                image: validImage,
+                slug: slugify(form.name),
+                patternType: 'polka-dot',
+                description: `${form.color.trim()} wrapping design.`,
+                isActive: true,
+              });
+              notify(tr('Wrapping paper added.', 'র‍্যাপিং পেপার যোগ হয়েছে।'), 'success');
+            }
+            await refreshCatalog();
+            resetForm();
+          } catch (err) {
+            notify(err instanceof Error ? err.message : 'Error saving wrapping paper.', 'error');
+          }
+        }}
+        className="bg-white border border-[#E2E8F0] rounded-xl p-5 space-y-4"
+      >
+        <div className="flex items-center justify-between gap-2">
+          <h2 className="text-base font-semibold text-[#0F172A]">
+            {editingId
+              ? tr('Edit Wrapping Paper', 'র‍্যাপিং পেপার সম্পাদনা করুন')
+              : tr('Add Wrapping Paper', 'নতুন র‍্যাপিং পেপার যোগ করুন')}
+          </h2>
+          {editingId && (
+            <button type="button" onClick={resetForm} className={BTN_GHOST}>
+              <X className="w-4 h-4" />
+              <span>{tr('Cancel', 'বাতিল')}</span>
+            </button>
+          )}
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3 items-end">
+          <div className="lg:col-span-2">
+            <label className={LABEL_CLS}>{tr('Design Name *', 'ডিজাইনের নাম *')}</label>
+            <input
+              required
+              value={form.name}
+              onChange={(e) => setForm({ ...form, name: e.target.value })}
+              placeholder="Sage Botanical"
+              className={INPUT_CLS}
+            />
+          </div>
+          <div>
+            <label className={LABEL_CLS}>{tr('Color *', 'রং *')}</label>
+            <input
+              required
+              value={form.color}
+              onChange={(e) => setForm({ ...form, color: e.target.value })}
+              placeholder="Sage"
+              className={INPUT_CLS}
+            />
+          </div>
+          <div>
+            <label className={LABEL_CLS}>{tr('Price (0 = Free)', 'দাম (0 = ফ্রি)')}</label>
+            <input
+              required
+              type="number"
+              min={0}
+              value={form.price}
+              onChange={(e) => setForm({ ...form, price: Number(e.target.value) })}
+              className={`${INPUT_CLS} tabular-nums`}
+            />
+          </div>
+          <div>
+            <label className={LABEL_CLS}>{tr('Stock', 'স্টক')}</label>
+            <input
+              required
+              type="number"
+              min={0}
+              value={form.stock}
+              onChange={(e) => setForm({ ...form, stock: Number(e.target.value) })}
+              className={`${INPUT_CLS} tabular-nums`}
+            />
+          </div>
+          <div>
+            <label className={LABEL_CLS}>{tr('Swatch', 'সোয়াচ')}</label>
+            <input
+              type="color"
+              value={form.swatchPrimary}
+              onChange={(e) => setForm({ ...form, swatchPrimary: e.target.value })}
+              className="w-full h-[38px] rounded-lg border border-[#CBD5E1] cursor-pointer"
+            />
+          </div>
+          <ImageUrlField
+            value={form.image}
+            onChange={(image) => setForm({ ...form, image })}
+            tr={tr}
+            folder="papers"
+            className="sm:col-span-2 lg:col-span-5"
+          />
+          <button type="submit" className={`${BTN_PRIMARY} h-[38px]`}>
+            {editingId ? <Check className="w-4 h-4" /> : <Plus className="w-4 h-4" />}
+            <span>{editingId ? tr('Save', 'সেভ') : tr('Add Wrap', 'যোগ করুন')}</span>
+          </button>
+        </div>
+      </form>
+
+      <div className="bg-white border border-[#E2E8F0] rounded-xl overflow-x-auto">
+        <table className="w-full text-sm text-left">
+          <thead className="text-xs font-medium text-[#64748B] bg-[#F8FAFC] border-b border-[#E2E8F0]">
+            <tr>
+              <th className="py-2.5 px-4">{tr('Design', 'ডিজাইন')}</th>
+              <th className="py-2.5 px-3">{tr('Price (৳)', 'দাম (৳)')}</th>
+              <th className="py-2.5 px-3">{tr('Stock', 'স্টক')}</th>
+              <th className="py-2.5 px-3">{tr('Status', 'অবস্থা')}</th>
+              <th className="py-2.5 px-4 text-right">{tr('Actions', 'অ্যাকশন')}</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-[#F1F5F9]">
+            {catalog.wrappingPapers.map((wp: WrappingPaper) => (
+              <tr key={wp.id} className="hover:bg-[#F8FAFC]">
+                <td className="py-2.5 px-4">
+                  <div className="flex items-center gap-3">
+                    <ImageThumb src={wp.image} alt={wp.name} fallbackColor={wp.swatchPrimary} />
+                    <span className="font-medium text-[#0F172A]">{wp.name}</span>
+                  </div>
+                </td>
+                <td className="py-2.5 px-3">
+                  <input
+                    type="number"
+                    defaultValue={wp.price}
+                    onBlur={async (e) => {
+                      await api.adminUpdatePaper(wp.id, { price: Number(e.target.value) });
+                      await refreshCatalog();
+                      notify(tr('Price updated.', 'দাম আপডেট হয়েছে।'), 'success');
+                    }}
+                    className="w-20 px-2 py-1 text-xs tabular-nums border border-[#CBD5E1] rounded-md"
+                  />
+                </td>
+                <td className="py-2.5 px-3 text-xs tabular-nums">{wp.stock}</td>
+                <td className="py-2.5 px-3">
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      await api.adminUpdatePaper(wp.id, { isActive: !wp.isActive });
+                      await refreshCatalog();
+                    }}
+                    className={`text-xs font-medium cursor-pointer hover:underline ${
+                      wp.isActive ? 'text-[#166534]' : 'text-[#64748B]'
+                    }`}
+                  >
+                    {wp.isActive ? tr('Active', 'চালু') : tr('Hidden', 'লুকানো')}
+                  </button>
+                </td>
+                <td className="py-2.5 px-4">
+                  <div className="flex items-center justify-end gap-2">
+                    <button
+                      type="button"
+                      onClick={() => startEdit(wp)}
+                      className="p-1.5 text-[#475569] hover:text-[#0F172A] rounded-md hover:bg-[#E2E8F0] cursor-pointer"
+                      aria-label={`Edit ${wp.name}`}
+                    >
+                      <Pencil className="w-3.5 h-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        await api.adminDeletePaper(wp.id);
+                        await refreshCatalog();
+                      }}
+                      className="p-1.5 text-[#991B1B] hover:bg-[#FEE2E2] rounded-md cursor-pointer"
+                      aria-label={`Delete ${wp.name}`}
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}
+
+export function RibbonsPanel({ catalog, refreshCatalog, notify, tr }: PanelProps) {
+  const [ribbonTypes, setRibbonTypes] = useState<RibbonType[]>(catalog.ribbonTypes);
+  const [ribbonColors, setRibbonColors] = useState<RibbonColor[]>(catalog.ribbonColors);
+  const [bowStyles, setBowStyles] = useState<BowStyle[]>(catalog.bowStyles);
+  const [newRibbon, setNewRibbon] = useState({ name: '', price: 30, image: '' });
+  const [newColor, setNewColor] = useState({ name: '', hex: '#B86B77' });
+  const [newBow, setNewBow] = useState({ name: '', price: 40, image: '' });
+
+  const saveAll = async (
+    nextTypes = ribbonTypes,
+    nextColors = ribbonColors,
+    nextBows = bowStyles
+  ) => {
+    try {
+      await api.adminUpdateRibbons({
+        ribbonTypes: nextTypes,
+        ribbonColors: nextColors,
+        bowStyles: nextBows,
+      });
+      await refreshCatalog();
+      notify(tr('Ribbons & bows saved.', 'রিবন ও বো সেভ হয়েছে।'), 'success');
+    } catch (err) {
+      notify(err instanceof Error ? err.message : 'Error saving ribbons & bows.', 'error');
+    }
+  };
+
+  return (
+    <div className="space-y-6">
+      <div className="flex items-center justify-between gap-2 flex-wrap">
+        <h2 className="text-base font-semibold text-[#0F172A]">
+          {tr('Ribbon Materials, Colors & Bow Styles', 'রিবন, রং ও বো স্টাইল')}
+        </h2>
+        <button type="button" onClick={() => saveAll()} className={BTN_PRIMARY}>
+          <Check className="w-4 h-4" />
+          <span>{tr('Save All Changes', 'সব সেভ করুন')}</span>
+        </button>
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
+        {/* Ribbon Types */}
+        <div className="bg-white border border-[#E2E8F0] rounded-xl p-4 space-y-3">
+          <p className="text-sm font-semibold text-[#0F172A]">{tr('Ribbon Types', 'রিবনের ধরন')}</p>
+          <div className="space-y-2">
+            <div className="flex gap-2">
+              <input
+                value={newRibbon.name}
+                onChange={(e) => setNewRibbon({ ...newRibbon, name: e.target.value })}
+                placeholder={tr('Name *', 'নাম *')}
+                className={INPUT_CLS}
+              />
+              <input
+                type="number"
+                min={0}
+                value={newRibbon.price}
+                onChange={(e) => setNewRibbon({ ...newRibbon, price: Number(e.target.value) })}
+                className="w-20 px-2 py-2 text-sm border border-[#CBD5E1] rounded-lg tabular-nums"
+              />
+            </div>
+            <div className="flex gap-2 items-end">
+              <ImageUrlField
+                label={tr('Image URL *', 'ছবির লিংক *')}
+                value={newRibbon.image}
+                onChange={(image) => setNewRibbon({ ...newRibbon, image })}
+                tr={tr}
+                folder="ribbons"
+                className="flex-1"
+              />
+              <button
+                type="button"
+                onClick={async () => {
+                  if (!newRibbon.name.trim()) {
+                    notify(tr('Ribbon name is required.', 'রিবনের নাম দিন।'), 'error');
+                    return;
+                  }
+                  const validImage = validateRequiredImage(newRibbon.image, tr, notify);
+                  if (!validImage) return;
+                  const next: RibbonType[] = [
+                    ...ribbonTypes,
+                    {
+                      id: `rt-${Date.now()}`,
+                      name: newRibbon.name.trim(),
+                      price: newRibbon.price,
+                      textureStyle: 'satin',
+                      description: '',
+                      isAvailable: true,
+                      image: validImage,
+                    },
+                  ];
+                  setRibbonTypes(next);
+                  setNewRibbon({ name: '', price: 30, image: '' });
+                  await saveAll(next, ribbonColors, bowStyles);
+                }}
+                className={`${BTN_PRIMARY} h-[38px] px-3`}
+                aria-label={tr('Add ribbon type', 'রিবন যোগ করুন')}
+              >
+                <Plus className="w-4 h-4" />
+              </button>
+            </div>
+          </div>
+          <div className="divide-y divide-[#F1F5F9]">
+            {ribbonTypes.map((rt, idx) => (
+              <div key={rt.id} className="py-2.5 space-y-1.5">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <ImageThumb src={rt.image} alt={rt.name} sizeClass="w-8 h-8" />
+                    <span className="text-xs font-medium text-[#0F172A] truncate">{rt.name}</span>
+                  </div>
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    <input
+                      type="number"
+                      min={0}
+                      value={rt.price}
+                      onChange={(e) => {
+                        const next = [...ribbonTypes];
+                        next[idx] = { ...rt, price: Number(e.target.value) };
+                        setRibbonTypes(next);
+                      }}
+                      className="w-16 px-2 py-1 text-xs tabular-nums border border-[#CBD5E1] rounded"
+                    />
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        const next = ribbonTypes.filter((x) => x.id !== rt.id);
+                        setRibbonTypes(next);
+                        await saveAll(next, ribbonColors, bowStyles);
+                      }}
+                      className="p-1 text-[#991B1B] cursor-pointer"
+                      aria-label={`Delete ${rt.name}`}
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                </div>
+                <div className="flex items-start gap-2">
+                  <input
+                    type="text"
+                    value={rt.image || ''}
+                    onChange={(e) => {
+                      const next = [...ribbonTypes];
+                      next[idx] = { ...rt, image: e.target.value };
+                      setRibbonTypes(next);
+                    }}
+                    placeholder={tr('Image URL (https://... or /assets/...)', 'ছবির লিংক দিন')}
+                    className="w-full px-2 py-1 text-xs border border-[#E2E8F0] rounded text-[#475569] focus:outline-none focus:border-[#0F172A]"
+                  />
+                  <ImageUploadButton
+                    folder="ribbons"
+                    compact
+                    tr={tr}
+                    onUploaded={(url) =>
+                      setRibbonTypes((prev) => prev.map((r) => (r.id === rt.id ? { ...r, image: url } : r)))
+                    }
+                  />
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* Ribbon Colors */}
+        <div className="bg-white border border-[#E2E8F0] rounded-xl p-4 space-y-3">
+          <p className="text-sm font-semibold text-[#0F172A]">{tr('Ribbon Colors', 'রিবনের রং')}</p>
+          <div className="flex gap-2">
+            <input
+              value={newColor.name}
+              onChange={(e) => setNewColor({ ...newColor, name: e.target.value })}
+              placeholder={tr('Color name', 'রঙের নাম')}
+              className={INPUT_CLS}
+            />
+            <input
+              type="color"
+              value={newColor.hex}
+              onChange={(e) => setNewColor({ ...newColor, hex: e.target.value })}
+              className="w-10 h-[38px] rounded border border-[#CBD5E1] cursor-pointer shrink-0"
+            />
+            <button
+              type="button"
+              onClick={async () => {
+                if (!newColor.name.trim()) return;
+                const next: RibbonColor[] = [
+                  ...ribbonColors,
+                  {
+                    id: `rc-${Date.now()}`,
+                    name: newColor.name.trim(),
+                    hex: newColor.hex,
+                    sheenHex: newColor.hex,
+                    isAvailable: true,
+                  },
+                ];
+                setRibbonColors(next);
+                setNewColor({ name: '', hex: '#B86B77' });
+                await saveAll(ribbonTypes, next, bowStyles);
+              }}
+              className={`${BTN_PRIMARY} px-3`}
+              aria-label={tr('Add ribbon color', 'রং যোগ করুন')}
+            >
+              <Plus className="w-4 h-4" />
+            </button>
+          </div>
+          <div className="divide-y divide-[#F1F5F9]">
+            {ribbonColors.map((rc) => (
+              <div key={rc.id} className="py-2 flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2 min-w-0">
+                  <span
+                    className="w-4 h-4 rounded-full border border-black/10 shrink-0"
+                    style={{ backgroundColor: rc.hex }}
+                  />
+                  <span className="text-xs font-medium text-[#0F172A] truncate">{rc.name}</span>
+                </div>
+                <button
+                  type="button"
+                  onClick={async () => {
+                    const next = ribbonColors.filter((x) => x.id !== rc.id);
+                    setRibbonColors(next);
+                    await saveAll(ribbonTypes, next, bowStyles);
+                  }}
+                  className="p-1 text-[#991B1B] cursor-pointer"
+                  aria-label={`Delete ${rc.name}`}
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* Bow Styles */}
+        <div className="bg-white border border-[#E2E8F0] rounded-xl p-4 space-y-3">
+          <p className="text-sm font-semibold text-[#0F172A]">{tr('Bow Styles', 'বো স্টাইল')}</p>
+          <div className="space-y-2">
+            <div className="flex gap-2">
+              <input
+                value={newBow.name}
+                onChange={(e) => setNewBow({ ...newBow, name: e.target.value })}
+                placeholder={tr('Name *', 'নাম *')}
+                className={INPUT_CLS}
+              />
+              <input
+                type="number"
+                min={0}
+                value={newBow.price}
+                onChange={(e) => setNewBow({ ...newBow, price: Number(e.target.value) })}
+                className="w-20 px-2 py-2 text-sm border border-[#CBD5E1] rounded-lg tabular-nums"
+              />
+            </div>
+            <div className="flex gap-2 items-end">
+              <ImageUrlField
+                label={tr('Image URL *', 'ছবির লিংক *')}
+                value={newBow.image}
+                onChange={(image) => setNewBow({ ...newBow, image })}
+                tr={tr}
+                folder="bows"
+                className="flex-1"
+              />
+              <button
+                type="button"
+                onClick={async () => {
+                  if (!newBow.name.trim()) {
+                    notify(tr('Bow name is required.', 'বো-এর নাম দিন।'), 'error');
+                    return;
+                  }
+                  const validImage = validateRequiredImage(newBow.image, tr, notify);
+                  if (!validImage) return;
+                  const next: BowStyle[] = [
+                    ...bowStyles,
+                    {
+                      id: `bow-${Date.now()}`,
+                      name: newBow.name.trim(),
+                      price: newBow.price,
+                      description: '',
+                      isAvailable: true,
+                      styleKey: 'classic',
+                      image: validImage,
+                    },
+                  ];
+                  setBowStyles(next);
+                  setNewBow({ name: '', price: 40, image: '' });
+                  await saveAll(ribbonTypes, ribbonColors, next);
+                }}
+                className={`${BTN_PRIMARY} h-[38px] px-3`}
+                aria-label={tr('Add bow style', 'বো যোগ করুন')}
+              >
+                <Plus className="w-4 h-4" />
+              </button>
+            </div>
+          </div>
+          <div className="divide-y divide-[#F1F5F9]">
+            {bowStyles.map((bow, idx) => (
+              <div key={bow.id} className="py-2.5 space-y-1.5">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <ImageThumb src={bow.image} alt={bow.name} sizeClass="w-8 h-8" />
+                    <span className="text-xs font-medium text-[#0F172A] truncate">{bow.name}</span>
+                  </div>
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    <input
+                      type="number"
+                      min={0}
+                      value={bow.price}
+                      onChange={(e) => {
+                        const next = [...bowStyles];
+                        next[idx] = { ...bow, price: Number(e.target.value) };
+                        setBowStyles(next);
+                      }}
+                      className="w-16 px-2 py-1 text-xs tabular-nums border border-[#CBD5E1] rounded"
+                    />
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        const next = bowStyles.filter((x) => x.id !== bow.id);
+                        setBowStyles(next);
+                        await saveAll(ribbonTypes, ribbonColors, next);
+                      }}
+                      className="p-1 text-[#991B1B] cursor-pointer"
+                      aria-label={`Delete ${bow.name}`}
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                </div>
+                <div className="flex items-start gap-2">
+                  <input
+                    type="text"
+                    value={bow.image || ''}
+                    onChange={(e) => {
+                      const next = [...bowStyles];
+                      next[idx] = { ...bow, image: e.target.value };
+                      setBowStyles(next);
+                    }}
+                    placeholder={tr('Image URL (https://... or /assets/...)', 'ছবির লিংক দিন')}
+                    className="w-full px-2 py-1 text-xs border border-[#E2E8F0] rounded text-[#475569] focus:outline-none focus:border-[#0F172A]"
+                  />
+                  <ImageUploadButton
+                    folder="bows"
+                    compact
+                    tr={tr}
+                    onUploaded={(url) =>
+                      setBowStyles((prev) => prev.map((b) => (b.id === bow.id ? { ...b, image: url } : b)))
+                    }
+                  />
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export function CardDesignsPanel({ catalog, refreshCatalog, notify, tr }: PanelProps) {
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [form, setForm] = useState({
+    name: '',
+    tier: 'basic' as 'basic' | 'premium' | 'custom',
+    price: 0,
+    bgHex: '#FAF6F2',
+    description: '',
+    image: '',
+  });
+
+  const resetForm = () => {
+    setEditingId(null);
+    setForm({
+      name: '',
+      tier: 'basic',
+      price: 0,
+      bgHex: '#FAF6F2',
+      description: '',
+      image: '',
+    });
+  };
+
+  const startEdit = (card: CardDesign) => {
+    setEditingId(card.id);
+    setForm({
+      name: card.name,
+      tier: card.tier,
+      price: card.price,
+      bgHex: card.bgHex,
+      description: card.description || '',
+      image: card.image || '',
+    });
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  return (
+    <div className="space-y-6">
+      <form
+        onSubmit={async (e) => {
+          e.preventDefault();
+          const validImage = validateRequiredImage(form.image, tr, notify);
+          if (!validImage) return;
+
+          try {
+            if (editingId) {
+              await api.adminUpdateCardDesign(editingId, {
+                name: form.name.trim(),
+                tier: form.tier,
+                price: Number(form.price) || 0,
+                bgHex: form.bgHex,
+                description: form.description.trim(),
+                image: validImage,
+              });
+              notify(tr('Card design updated.', 'কার্ড ডিজাইন আপডেট হয়েছে।'), 'success');
+            } else {
+              await api.adminCreateCardDesign({
+                ...form,
+                name: form.name.trim(),
+                image: validImage,
+                borderHex: '#E2E8F0',
+                textHex: '#231F20',
+                motif: 'minimal',
+                isActive: true,
+              });
+              notify(tr('Card design added.', 'কার্ড ডিজাইন যোগ হয়েছে।'), 'success');
+            }
+            await refreshCatalog();
+            resetForm();
+          } catch (err) {
+            notify(err instanceof Error ? err.message : 'Error saving card design.', 'error');
+          }
+        }}
+        className="bg-white border border-[#E2E8F0] rounded-xl p-5 space-y-4"
+      >
+        <div className="flex items-center justify-between gap-2">
+          <h2 className="text-base font-semibold text-[#0F172A]">
+            {editingId
+              ? tr('Edit Card Design', 'কার্ড ডিজাইন সম্পাদনা করুন')
+              : tr('Add Card Design', 'নতুন কার্ড ডিজাইন যোগ করুন')}
+          </h2>
+          {editingId && (
+            <button type="button" onClick={resetForm} className={BTN_GHOST}>
+              <X className="w-4 h-4" />
+              <span>{tr('Cancel', 'বাতিল')}</span>
+            </button>
+          )}
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 items-end">
+          <div>
+            <label className={LABEL_CLS}>{tr('Card Name *', 'কার্ডের নাম *')}</label>
+            <input
+              required
+              value={form.name}
+              onChange={(e) => setForm({ ...form, name: e.target.value })}
+              className={INPUT_CLS}
+            />
+          </div>
+          <div>
+            <label className={LABEL_CLS}>{tr('Tier', 'ধরন')}</label>
+            <select
+              value={form.tier}
+              onChange={(e) =>
+                setForm({ ...form, tier: e.target.value as 'basic' | 'premium' | 'custom' })
+              }
+              className={INPUT_CLS}
+            >
+              <option value="basic">Basic</option>
+              <option value="premium">Premium</option>
+              <option value="custom">Custom</option>
+            </select>
+          </div>
+          <div>
+            <label className={LABEL_CLS}>{tr('Price (৳)', 'দাম (৳)')}</label>
+            <input
+              type="number"
+              min={0}
+              value={form.price}
+              onChange={(e) => setForm({ ...form, price: Number(e.target.value) })}
+              className={`${INPUT_CLS} tabular-nums`}
+            />
+          </div>
+          <div>
+            <label className={LABEL_CLS}>{tr('Background', 'রং')}</label>
+            <input
+              type="color"
+              value={form.bgHex}
+              onChange={(e) => setForm({ ...form, bgHex: e.target.value })}
+              className="w-full h-[38px] rounded-lg border border-[#CBD5E1] cursor-pointer"
+            />
+          </div>
+          <ImageUrlField
+            value={form.image}
+            onChange={(image) => setForm({ ...form, image })}
+            tr={tr}
+            folder="cards"
+            className="sm:col-span-2 lg:col-span-4"
+          />
+          <button type="submit" className={`${BTN_PRIMARY} h-[38px]`}>
+            {editingId ? <Check className="w-4 h-4" /> : <Plus className="w-4 h-4" />}
+            <span>{editingId ? tr('Save', 'সেভ') : tr('Add Card', 'যোগ করুন')}</span>
+          </button>
+        </div>
+      </form>
+
+      <div className="bg-white border border-[#E2E8F0] rounded-xl overflow-x-auto">
+        <table className="w-full text-sm text-left">
+          <thead className="text-xs font-medium text-[#64748B] bg-[#F8FAFC] border-b border-[#E2E8F0]">
+            <tr>
+              <th className="py-2.5 px-4">{tr('Design', 'ডিজাইন')}</th>
+              <th className="py-2.5 px-3">{tr('Tier', 'ধরন')}</th>
+              <th className="py-2.5 px-3">{tr('Price (৳)', 'দাম (৳)')}</th>
+              <th className="py-2.5 px-4 text-right">{tr('Actions', 'অ্যাকশন')}</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-[#F1F5F9]">
+            {catalog.cardDesigns.map((card: CardDesign) => (
+              <tr key={card.id} className="hover:bg-[#F8FAFC]">
+                <td className="py-2.5 px-4">
+                  <div className="flex items-center gap-3">
+                    <ImageThumb src={card.image} alt={card.name} fallbackColor={card.bgHex} />
+                    <span className="font-medium text-[#0F172A]">{card.name}</span>
+                  </div>
+                </td>
+                <td className="py-2.5 px-3 text-xs capitalize text-[#475569]">{card.tier}</td>
+                <td className="py-2.5 px-3">
+                  <input
+                    type="number"
+                    defaultValue={card.price}
+                    onBlur={async (e) => {
+                      await api.adminUpdateCardDesign(card.id, { price: Number(e.target.value) });
+                      await refreshCatalog();
+                    }}
+                    className="w-20 px-2 py-1 text-xs tabular-nums border border-[#CBD5E1] rounded-md"
+                  />
+                </td>
+                <td className="py-2.5 px-4">
+                  <div className="flex items-center justify-end gap-2">
+                    <button
+                      type="button"
+                      onClick={() => startEdit(card)}
+                      className="p-1.5 text-[#475569] hover:text-[#0F172A] rounded-md hover:bg-[#E2E8F0] cursor-pointer"
+                      aria-label={`Edit ${card.name}`}
+                    >
+                      <Pencil className="w-3.5 h-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        await api.adminDeleteCardDesign(card.id);
+                        await refreshCatalog();
+                      }}
+                      className="p-1.5 text-[#991B1B] hover:bg-[#FEE2E2] rounded-md cursor-pointer"
+                      aria-label={`Delete ${card.name}`}
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}
+
+export function CategoriesPanel({
+  catalog,
+  refreshCatalog,
+  notify,
+  tr,
+  productCounts,
+  onManageProducts,
+}: PanelProps & {
+  productCounts?: Map<string, number>;
+  onManageProducts?: (slug: string) => void;
+}) {
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [form, setForm] = useState({ name: '', shortName: '', description: '', image: '' });
+
+  const resetForm = () => {
+    setEditingId(null);
+    setForm({ name: '', shortName: '', description: '', image: '' });
+  };
+
+  const startEdit = (cat: ProductCategory) => {
+    setEditingId(cat.id);
+    setForm({
+      name: cat.name,
+      shortName: cat.shortName,
+      description: cat.description || '',
+      image: cat.image || '',
+    });
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const sortedCategories = [...catalog.categories].sort(
+    (a, b) => (a.displayOrder ?? 0) - (b.displayOrder ?? 0)
+  );
+
+  return (
+    <div className="space-y-6">
+      <form
+        onSubmit={async (e) => {
+          e.preventDefault();
+          const validImage = validateRequiredImage(form.image, tr, notify);
+          if (!validImage) return;
+
+          try {
+            if (editingId) {
+              await api.adminUpdateCategory(editingId, {
+                name: form.name.trim(),
+                shortName: form.shortName.trim(),
+                description: form.description.trim(),
+                image: validImage,
+              });
+              notify(tr('Category updated.', 'ক্যাটাগরি আপডেট হয়েছে।'), 'success');
+            } else {
+              await api.adminCreateCategory({
+                ...form,
+                name: form.name.trim(),
+                shortName: form.shortName.trim(),
+                image: validImage,
+                slug: slugify(form.name),
+                displayOrder: catalog.categories.length + 1,
+                isActive: true,
+              });
+              notify(
+                tr(
+                  'Category added and synced to the sidebar.',
+                  'ক্যাটাগরি যোগ হয়েছে এবং সাইডবারে যুক্ত হয়েছে।'
+                ),
+                'success'
+              );
+            }
+            await refreshCatalog();
+            resetForm();
+          } catch (err) {
+            notify(err instanceof Error ? err.message : 'Error saving category.', 'error');
+          }
+        }}
+        className="bg-white border border-[#E2E8F0] rounded-xl p-5 space-y-4"
+      >
+        <div className="flex items-center justify-between gap-2">
+          <div>
+            <h2 className="text-base font-semibold text-[#0F172A]">
+              {editingId
+                ? tr('Edit Category', 'ক্যাটাগরি সম্পাদনা করুন')
+                : tr('Add Category', 'নতুন ক্যাটাগরি যোগ করুন')}
+            </h2>
+            <p className="text-xs text-[#64748B] mt-0.5">
+              {tr(
+                'Every category automatically appears in the sidebar so you can add and manage its products directly.',
+                'প্রতিটি ক্যাটাগরি স্বয়ংক্রিয়ভাবে সাইডবারে দেখাবে, যেখান থেকে সরাসরি পণ্য যোগ ও পরিচালনা করতে পারবেন।'
+              )}
+            </p>
+          </div>
+          {editingId && (
+            <button type="button" onClick={resetForm} className={BTN_GHOST}>
+              <X className="w-4 h-4" />
+              <span>{tr('Cancel', 'বাতিল')}</span>
+            </button>
+          )}
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 items-end">
+          <div>
+            <label className={LABEL_CLS}>{tr('Category Name *', 'ক্যাটাগরির নাম *')}</label>
+            <input
+              required
+              value={form.name}
+              onChange={(e) => setForm({ ...form, name: e.target.value })}
+              className={INPUT_CLS}
+            />
+          </div>
+          <div>
+            <label className={LABEL_CLS}>{tr('Short Name *', 'সংক্ষিপ্ত নাম *')}</label>
+            <input
+              required
+              value={form.shortName}
+              onChange={(e) => setForm({ ...form, shortName: e.target.value })}
+              className={INPUT_CLS}
+            />
+          </div>
+          <div className="sm:col-span-2">
+            <label className={LABEL_CLS}>{tr('Description (optional)', 'বিবরণ (ঐচ্ছিক)')}</label>
+            <input
+              value={form.description}
+              onChange={(e) => setForm({ ...form, description: e.target.value })}
+              className={INPUT_CLS}
+            />
+          </div>
+          <ImageUrlField
+            value={form.image}
+            onChange={(image) => setForm({ ...form, image })}
+            tr={tr}
+            folder="categories"
+            className="sm:col-span-2 lg:col-span-3"
+          />
+          <button type="submit" className={`${BTN_PRIMARY} h-[38px]`}>
+            {editingId ? <Check className="w-4 h-4" /> : <Plus className="w-4 h-4" />}
+            <span>{editingId ? tr('Save Changes', 'আপডেট করুন') : tr('Add Category', 'যোগ করুন')}</span>
+          </button>
+        </div>
+      </form>
+
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        {sortedCategories.map((cat: ProductCategory) => {
+          const count =
+            productCounts?.get(cat.slug) ??
+            catalog.products.filter((p) => p.category === cat.slug).length;
+
+          return (
+            <div
+              key={cat.id}
+              className="bg-white border border-[#E2E8F0] rounded-xl p-4 flex flex-col justify-between gap-3"
+            >
+              <div className="flex items-start justify-between gap-3">
+                <div className="flex items-start gap-3 min-w-0">
+                  <ImageThumb src={cat.image} alt={cat.name} sizeClass="w-12 h-12" />
+                  <div className="min-w-0">
+                    <p className="font-semibold text-sm text-[#0F172A] truncate">{cat.name}</p>
+                    <p className="text-xs text-[#64748B] mt-0.5 truncate">{cat.slug}</p>
+                    {cat.description && (
+                      <p className="text-xs text-[#475569] mt-1.5 line-clamp-2">{cat.description}</p>
+                    )}
+                  </div>
+                </div>
+                <div className="flex items-center gap-1 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => startEdit(cat)}
+                    className="p-1.5 text-[#475569] hover:text-[#0F172A] rounded-md hover:bg-[#E2E8F0] cursor-pointer"
+                    aria-label={`Edit ${cat.name}`}
+                  >
+                    <Pencil className="w-3.5 h-3.5" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      await api.adminDeleteCategory(cat.id);
+                      await refreshCatalog();
+                      notify(
+                        tr(
+                          `Category "${cat.name}" removed from sidebar.`,
+                          `"${cat.name}" ক্যাটাগরি সাইডবার থেকে সরানো হয়েছে।`
+                        ),
+                        'success'
+                      );
+                    }}
+                    className="p-1.5 text-[#991B1B] hover:bg-[#FEE2E2] rounded-md cursor-pointer"
+                    aria-label={`Delete ${cat.name}`}
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              </div>
+
+              <div className="pt-3 border-t border-[#F1F5F9] flex items-center justify-between gap-2">
+                <span className="text-xs font-medium text-[#64748B] tabular-nums">
+                  {count} {tr(count === 1 ? 'product' : 'products', 'টি পণ্য')}
+                </span>
+                {onManageProducts && (
+                  <button
+                    type="button"
+                    onClick={() => onManageProducts(cat.slug)}
+                    className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold text-[#0F172A] bg-[#F8FAFC] hover:bg-[#E2E8F0] border border-[#CBD5E1] rounded-lg transition-colors cursor-pointer"
+                  >
+                    <span>
+                      {count === 0
+                        ? tr('Add Products', 'পণ্য যোগ করুন')
+                        : tr('Manage Products', 'পণ্য দেখুন')}
+                    </span>
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </button>
+                )}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+export function CouponsPanel({
+  catalog,
+  coupons,
+  refreshCatalog,
+  onDataChanged,
+  notify,
+  tr,
+}: PanelProps & { coupons: Coupon[] }) {
+  const [newCoupon, setNewCoupon] = useState({
+    code: '',
+    type: 'percent' as 'percent' | 'fixed',
+    value: 10,
+    minSubtotal: 1000,
+    description: '',
+  });
+
+  return (
+    <div className="space-y-6">
+      <form
+        onSubmit={async (e) => {
+          e.preventDefault();
+          await api.adminCreateCoupon(newCoupon);
+          await refreshCatalog();
+          if (onDataChanged) await onDataChanged();
+          setNewCoupon({ code: '', type: 'percent', value: 10, minSubtotal: 1000, description: '' });
+          notify(tr('Coupon created.', 'কুপন তৈরি হয়েছে।'), 'success');
+        }}
+        className="bg-white border border-[#E2E8F0] rounded-xl p-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 items-end"
+      >
+        <div>
+          <label className={LABEL_CLS}>{tr('Code *', 'কোড *')}</label>
+          <input
+            required
+            value={newCoupon.code}
+            onChange={(e) => setNewCoupon({ ...newCoupon, code: e.target.value.toUpperCase() })}
+            placeholder="SAVE10"
+            className={`${INPUT_CLS} uppercase`}
+          />
+        </div>
+        <div>
+          <label className={LABEL_CLS}>{tr('Type', 'ধরন')}</label>
+          <select
+            value={newCoupon.type}
+            onChange={(e) => setNewCoupon({ ...newCoupon, type: e.target.value as 'percent' | 'fixed' })}
+            className={INPUT_CLS}
+          >
+            <option value="percent">Percent %</option>
+            <option value="fixed">Fixed ৳</option>
+          </select>
+        </div>
+        <div>
+          <label className={LABEL_CLS}>{tr('Value', 'মান')}</label>
+          <input
+            required
+            type="number"
+            value={newCoupon.value}
+            onChange={(e) => setNewCoupon({ ...newCoupon, value: Number(e.target.value) })}
+            className={`${INPUT_CLS} tabular-nums`}
+          />
+        </div>
+        <div>
+          <label className={LABEL_CLS}>{tr('Min Order (৳)', 'সর্বনিম্ন অর্ডার (৳)')}</label>
+          <input
+            required
+            type="number"
+            value={newCoupon.minSubtotal}
+            onChange={(e) => setNewCoupon({ ...newCoupon, minSubtotal: Number(e.target.value) })}
+            className={`${INPUT_CLS} tabular-nums`}
+          />
+        </div>
+        <button type="submit" className={`${BTN_PRIMARY} h-[38px]`}>
+          <Plus className="w-4 h-4" />
+          <span>{tr('Create', 'তৈরি করুন')}</span>
+        </button>
+      </form>
+
+      <div className="bg-white border border-[#E2E8F0] rounded-xl divide-y divide-[#F1F5F9]">
+        {(coupons || catalog.coupons).map((cpn) => (
+          <div key={cpn.id} className="p-4 flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <p className="text-sm font-semibold text-[#0F172A]">{cpn.code}</p>
+              <p className="text-xs text-[#64748B] mt-0.5 tabular-nums">
+                {cpn.type === 'percent' ? `${cpn.value}% off` : `${formatBDT(cpn.value)} off`} · Min{' '}
+                {formatBDT(cpn.minSubtotal)} · Used {cpn.usageCount}×
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={async () => {
+                await api.adminDeleteCoupon(cpn.id);
+                if (onDataChanged) await onDataChanged();
+                await refreshCatalog();
+              }}
+              className="p-1.5 text-[#991B1B] hover:bg-[#FEE2E2] rounded-md cursor-pointer"
+            >
+              <Trash2 className="w-4 h-4" />
+            </button>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}

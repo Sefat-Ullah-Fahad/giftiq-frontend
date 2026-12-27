@@ -1,0 +1,1470 @@
+'use client';
+
+import React, { useEffect, useRef, useState } from 'react';
+import {
+  ArrowLeft,
+  ArrowRight,
+  Check,
+  CheckCircle2,
+  ChevronDown,
+  Clock,
+  Gift,
+  MapPin,
+  ShieldAlert,
+  ShoppingBag,
+  User,
+} from 'lucide-react';
+import { useStore } from '@/context/StoreContext';
+import { useLanguage } from '@/context/LanguageContext';
+import { api } from '@/lib/api';
+import { formatFullDeliveryAddress } from '@/lib/bdLocations';
+import { AuthPanel } from '@/components/auth/AuthPanel';
+import { BangladeshLocationSelector } from '@/components/checkout/BangladeshLocationSelector';
+import type { DeliveryInfo, Order } from '@/types';
+import { Button, Input, PriceText, Textarea } from '@/components/ui';
+
+type CheckoutStep = 1 | 2 | 3;
+type OrderType = 'myself' | 'gift';
+
+const CHECKOUT_STEPS: { id: CheckoutStep; label: string; shortLabel: string }[] = [
+  { id: 1, label: 'Order Type', shortLabel: 'Type' },
+  { id: 2, label: 'Delivery Details', shortLabel: 'Delivery' },
+  { id: 3, label: 'Payment', shortLabel: 'Payment' },
+];
+
+export function CheckoutView() {
+  const {
+    catalog,
+    cart,
+    cartSubtotal,
+    appliedCoupon,
+    couponDiscount,
+    user,
+    authReady,
+    clearCart,
+    setLastOrderNumber,
+    navigate,
+    notify,
+    refreshCatalog,
+  } = useStore();
+  const { tr, num, price } = useLanguage();
+
+  const [orderType, setOrderType] = useState<OrderType | null>(null);
+  const [step, setStep] = useState<CheckoutStep>(1);
+  const [showMoreDetails, setShowMoreDetails] = useState(false);
+  const [showMobileSummary, setShowMobileSummary] = useState(false);
+  const formTopRef = useRef<HTMLDivElement>(null);
+
+  const isGiftOrder = orderType === 'gift';
+
+  const [delivery, setDelivery] = useState<DeliveryInfo>({
+    senderName: user?.name || '',
+    senderPhone: user?.phone || '',
+    recipientName: user?.name || '',
+    recipientPhone: user?.phone || '',
+    recipientAddress: '',
+    division: '',
+    district: '',
+    areaType: undefined,
+    cityCorporation: '',
+    thana: '',
+    union: '',
+    ward: '',
+    area: '',
+    postalCode: '',
+    deliveryDate: '',
+    instructions: '',
+    zone: 'inside-dhaka',
+  });
+  const [zoneSelected, setZoneSelected] = useState(false);
+
+  useEffect(() => {
+    const defaultDate = new Date(Date.now() + 86400000 * 2).toISOString().slice(0, 10);
+    setDelivery((prev) => (prev.deliveryDate ? prev : { ...prev, deliveryDate: defaultDate }));
+  }, []);
+
+  useEffect(() => {
+    if (!user) return;
+    const addr = user.defaultAddress;
+    setDelivery((prev) => ({
+      ...prev,
+      senderName: prev.senderName || user.name || '',
+      senderPhone: prev.senderPhone || user.phone || '',
+      recipientName: prev.recipientName || user.name || '',
+      recipientPhone: prev.recipientPhone || user.phone || '',
+      division: prev.division || addr?.division || '',
+      district: prev.district || addr?.district || '',
+      areaType: prev.areaType || addr?.areaType,
+      cityCorporation: prev.cityCorporation || addr?.cityCorporation || '',
+      thana: prev.thana || addr?.thana || '',
+      union: prev.union || addr?.union || '',
+      ward: prev.ward || addr?.ward || '',
+      area: prev.area || addr?.area || '',
+      postalCode: prev.postalCode || addr?.postalCode || '',
+      recipientAddress: prev.recipientAddress || addr?.recipientAddress || '',
+      zone: prev.division ? prev.zone : addr?.zone || prev.zone,
+    }));
+  }, [user]);
+
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [placedOrder, setPlacedOrder] = useState<Order | null>(null);
+
+  if (!catalog) return null;
+
+  const scrollToFormTop = () => {
+    if (formTopRef.current) {
+      formTopRef.current.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  };
+
+  if (placedOrder) {
+    return (
+      <div className="max-w-3xl mx-auto px-4 sm:px-6 py-8 sm:py-12 overflow-x-clip">
+        <div className="bg-white border border-[#E7DDD5] rounded-2xl p-5 sm:p-10 space-y-6 min-w-0">
+          <div className="text-center">
+            <CheckCircle2 className="w-12 h-12 mx-auto text-[#4F7D5B]" strokeWidth={1.6} />
+            <p className="mt-4 text-xs font-medium uppercase tracking-wider text-[#9A5B13]">
+              {tr(
+                'Order Received · Pending Confirmation',
+                'অর্ডার গৃহীত হয়েছে · কনফার্মেশনের অপেক্ষায়'
+              )}
+            </p>
+            <h1 className="mt-1 font-display text-2xl min-[400px]:text-3xl sm:text-4xl font-semibold text-[#231F20]">
+              {tr('Thank you for gifting with us', 'আমাদের সাথে উপহার পাঠানোর জন্য ধন্যবাদ')}
+            </h1>
+            <p className="mt-2 text-sm text-[#6F6561] break-words">
+              {tr('Order Number:', 'অর্ডার নম্বর:')}{' '}
+              <span className="font-mono font-semibold text-[#231F20]">
+                {placedOrder.orderNumber}
+              </span>
+            </p>
+          </div>
+
+          <div className="space-y-2.5 p-4 rounded-xl bg-[#FFF8EE] border border-[#F0D9B5] text-xs sm:text-sm text-[#7D4B12] leading-relaxed">
+            <div className="flex items-start gap-2.5">
+              <Clock className="w-4 h-4 shrink-0 mt-0.5" />
+              <p>
+                {tr(
+                  'Your order is currently Pending and is typically confirmed within 2–4 hours. You can check its status (Pending, Confirmed, etc.) anytime in your Account.',
+                  'আপনার অর্ডারটি বর্তমানে পেন্ডিং অবস্থায় আছে এবং সাধারণত ২–৪ ঘণ্টার মধ্যে কনফার্ম করা হয়। যেকোনো সময় আপনার অ্যাকাউন্টে অর্ডারের অবস্থা দেখতে পারবেন।'
+                )}
+              </p>
+            </div>
+            <div className="flex items-start gap-2.5 pt-2 border-t border-[#F0D9B5]/80">
+              <ShieldAlert className="w-4 h-4 shrink-0 mt-0.5 text-[#9E3D47]" />
+              <p className="text-[#6E3B43] font-medium">
+                {tr(
+                  'Please note: Once your order is confirmed, it cannot be cancelled.',
+                  'বিশেষ দ্রষ্টব্য: অর্ডার কনফার্ম হয়ে গেলে তা আর বাতিল (ক্যানসেল) করা যাবে না।'
+                )}
+              </p>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-5 py-5 border-y border-[#E7DDD5] text-sm">
+            <div className="min-w-0">
+              <p className="text-xs font-semibold text-[#6F6561] mb-1">
+                {tr('Sender', 'প্রেরক')}
+              </p>
+              <p className="font-medium text-[#231F20] break-words">
+                {placedOrder.delivery.senderName}
+              </p>
+              <p className="text-[#6F6561] tabular-nums">{placedOrder.delivery.senderPhone}</p>
+            </div>
+            <div className="min-w-0">
+              <p className="text-xs font-semibold text-[#6F6561] mb-1">
+                {tr('Recipient', 'প্রাপক')}
+              </p>
+              <p className="font-medium text-[#231F20] break-words">
+                {placedOrder.delivery.recipientName}
+              </p>
+              <p className="text-[#6F6561] tabular-nums">{placedOrder.delivery.recipientPhone}</p>
+              <p className="text-[#6F6561] mt-0.5 leading-relaxed break-words">
+                {formatFullDeliveryAddress(placedOrder.delivery)}
+              </p>
+            </div>
+          </div>
+
+          <div className="space-y-2 text-sm">
+            {placedOrder.items.map((item) => (
+              <div key={item.id} className="flex justify-between gap-3 min-w-0">
+                <span className="text-[#231F20] break-words min-w-0">
+                  {num(item.quantity)}× {item.title}
+                </span>
+                <PriceText
+                  amount={item.unitPrice * item.quantity}
+                  size="sm"
+                  className="shrink-0"
+                />
+              </div>
+            ))}
+            <div className="pt-3 border-t border-[#F0E8E1] flex justify-between gap-2 text-[#5A514D]">
+              <span>{tr('Subtotal', 'সাবটোটাল')}</span>
+              <PriceText
+                amount={placedOrder.subtotal}
+                size="sm"
+                className="font-normal text-[#5A514D]"
+              />
+            </div>
+            {placedOrder.discount > 0 && (
+              <div className="flex justify-between gap-2 text-[#234E2E]">
+                <span className="min-w-0 break-words">
+                  {tr('Discount', 'ছাড়')} ({placedOrder.couponCode})
+                </span>
+                <span className="tabular-nums shrink-0">− {price(placedOrder.discount)}</span>
+              </div>
+            )}
+            <div className="flex justify-between gap-2 text-[#5A514D]">
+              <span>{tr('Delivery', 'ডেলিভারি')}</span>
+              <PriceText
+                amount={placedOrder.deliveryCharge}
+                size="sm"
+                freeLabel="Free"
+                className="font-normal text-[#5A514D]"
+              />
+            </div>
+            <div className="pt-3 border-t border-[#D9CCC1] flex justify-between gap-2 font-semibold text-base text-[#231F20]">
+              <span>{tr('Total Amount', 'মোট মূল্য')}</span>
+              <PriceText amount={placedOrder.grandTotal} size="md" />
+            </div>
+          </div>
+
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-3 pt-2">
+            <Button
+              variant="primary"
+              size="lg"
+              onClick={() => navigate('account')}
+              rightIcon={<ArrowRight className="w-4 h-4" />}
+              className="rounded-xl"
+            >
+              {tr('View in My Account', 'আমার অ্যাকাউন্টে দেখুন')}
+            </Button>
+            <Button
+              variant="outline"
+              size="lg"
+              onClick={() => navigate('home')}
+              className="rounded-xl"
+            >
+              {tr('Return Home', 'হোমে ফিরে যান')}
+            </Button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (cart.length === 0) {
+    return (
+      <div className="max-w-xl mx-auto px-4 py-16 sm:py-20 text-center">
+        <h1 className="font-display text-3xl font-semibold text-[#231F20]">
+          {tr('No items to checkout', 'চেকআউট করার মতো কোনো পণ্য নেই')}
+        </h1>
+        <p className="mt-2 text-sm text-[#6F6561]">
+          {tr(
+            'Add a custom gift box or gift item before checking out.',
+            'চেকআউটের আগে একটি কাস্টম গিফট বক্স বা উপহার যোগ করুন।'
+          )}
+        </p>
+        <Button
+          variant="primary"
+          size="lg"
+          onClick={() => navigate('builder', { step: 1 })}
+          className="mt-6 rounded-xl"
+        >
+          {tr('Go to Builder', 'বিল্ডারে যান')}
+        </Button>
+      </div>
+    );
+  }
+
+  if (!authReady) {
+    return (
+      <div className="max-w-md mx-auto px-4 py-16 text-center text-sm text-[#6F6561]">
+        {tr('Checking account status…', 'অ্যাকাউন্ট যাচাই হচ্ছে…')}
+      </div>
+    );
+  }
+
+  if (!user) {
+    const previewTotal = cart.reduce((sum, item) => sum + item.unitPrice * item.quantity, 0);
+    const previewItems = cart.reduce((sum, item) => sum + item.quantity, 0);
+    return (
+      <div className="max-w-lg mx-auto px-4 py-8 sm:py-12 space-y-5">
+        <div className="flex items-center justify-between gap-3 px-4 py-3 rounded-xl bg-white border border-[#E7DDD5]">
+          <div className="flex items-center gap-2 text-xs sm:text-sm font-medium text-[#231F20] min-w-0">
+            <ShoppingBag className="w-4 h-4 text-[#B86B77] shrink-0" />
+            <span className="truncate">
+              {tr(
+                `${previewItems} item(s) saved in your bag`,
+                `আপনার ব্যাগে ${num(previewItems)}টি আইটেম সংরক্ষিত আছে`
+              )}
+            </span>
+          </div>
+          <PriceText amount={previewTotal} size="sm" className="font-bold shrink-0" />
+        </div>
+
+        <AuthPanel
+          title={tr('Account Required to Order', 'অর্ডার করতে অ্যাকাউন্ট প্রয়োজন')}
+          subtitle={tr(
+            'Sign in or create an account to complete your order and view your order status in your Account.',
+            'অর্ডার সম্পন্ন করতে এবং অ্যাকাউন্টে অর্ডারের অবস্থা দেখতে সাইন ইন বা অ্যাকাউন্ট তৈরি করুন।'
+          )}
+          notice={tr(
+            'Once your order is confirmed, it cannot be cancelled. Orders are typically confirmed within 2–4 hours.',
+            'অর্ডার কনফার্ম হয়ে গেলে তা আর বাতিল (ক্যানসেল) করা যাবে না। সাধারণত ২–৪ ঘণ্টার মধ্যে অর্ডার কনফার্ম করা হয়।'
+          )}
+        />
+
+        <div className="text-center">
+          <button
+            type="button"
+            onClick={() => navigate('cart')}
+            className="text-xs font-medium text-[#6F6561] hover:text-[#231F20] underline cursor-pointer"
+          >
+            ← {tr('Back to Bag', 'ব্যাগে ফিরে যান')}
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  const isFreeDhaka =
+    zoneSelected &&
+    catalog.delivery.freeDeliveryThreshold > 0 &&
+    cartSubtotal >= catalog.delivery.freeDeliveryThreshold &&
+    delivery.zone === 'inside-dhaka';
+
+  const deliveryCharge = !zoneSelected
+    ? 0
+    : isFreeDhaka
+    ? 0
+    : delivery.zone === 'outside-dhaka'
+    ? catalog.delivery.outsideDhakaCharge
+    : catalog.delivery.insideDhakaCharge;
+
+  const grandTotal = Math.max(0, cartSubtotal - couponDiscount + deliveryCharge);
+  const totalItems = cart.reduce((sum, item) => sum + item.quantity, 0);
+
+  const handleLocationPatch = (patch: Partial<DeliveryInfo>) => {
+    if ('district' in patch) {
+      setZoneSelected(Boolean(patch.district));
+    } else if (patch.zone) {
+      setZoneSelected(true);
+    }
+    setDelivery((prev) => ({ ...prev, ...patch }));
+  };
+
+  const validateOrderType = (): boolean => {
+    if (!orderType) {
+      setError(
+        tr(
+          'Please select "For Myself" or "Send as Gift" before continuing to delivery.',
+          'ডেলিভারি ধাপে যাওয়ার আগে দয়া করে "নিজের জন্য" অথবা "উপহার হিসেবে পাঠান" নির্বাচন করুন।'
+        )
+      );
+      return false;
+    }
+    return true;
+  };
+
+  const validateDeliveryStep = (): boolean => {
+    if (!validateOrderType()) {
+      setStep(1);
+      return false;
+    }
+
+    if (!delivery.recipientName.trim() || !delivery.recipientPhone.trim()) {
+      setError(
+        isGiftOrder
+          ? tr(
+              'Please enter recipient name and phone number.',
+              'দয়া করে প্রাপকের নাম ও ফোন নম্বর লিখুন।'
+            )
+          : tr(
+              'Please enter your full name and phone number.',
+              'দয়া করে আপনার পুরো নাম ও ফোন নম্বর লিখুন।'
+            )
+      );
+      return false;
+    }
+
+    if (!delivery.division.trim() || !delivery.district.trim()) {
+      setError(
+        tr('Please select division and district.', 'দয়া করে বিভাগ ও জেলা নির্বাচন করুন।')
+      );
+      return false;
+    }
+
+    if (!delivery.areaType) {
+      setError(
+        tr(
+          'Please select City Corporation or Upazila / Union.',
+          'দয়া করে সিটি কর্পোরেশন অথবা উপজেলা / ইউনিয়ন নির্বাচন করুন।'
+        )
+      );
+      return false;
+    }
+
+    if (delivery.areaType === 'city-corporation') {
+      if (!delivery.cityCorporation?.trim() || !delivery.ward?.trim()) {
+        setError(
+          tr(
+            'Please select your City Corporation and Ward.',
+            'দয়া করে সিটি কর্পোরেশন ও ওয়ার্ড নির্বাচন করুন।'
+          )
+        );
+        return false;
+      }
+    } else {
+      if (!delivery.thana?.trim() || !delivery.union?.trim() || !delivery.ward?.trim()) {
+        setError(
+          tr(
+            'Please select your Thana/Upazila, Union, and Ward.',
+            'দয়া করে থানা/উপজেলা, ইউনিয়ন এবং ওয়ার্ড নির্বাচন করুন।'
+          )
+        );
+        return false;
+      }
+    }
+
+    if (!delivery.recipientAddress.trim()) {
+      setError(
+        tr(
+          'Please enter your exact location (house, road, village, or landmark).',
+          'দয়া করে আপনার সঠিক ঠিকানা লিখুন (বাসা, রোড, গ্রাম বা পরিচিত স্থান)।'
+        )
+      );
+      return false;
+    }
+
+    if (isGiftOrder && (!delivery.senderName.trim() || !delivery.senderPhone.trim())) {
+      setError(
+        tr(
+          'Please enter sender name and phone number.',
+          'দয়া করে প্রেরকের নাম ও ফোন নম্বর লিখুন।'
+        )
+      );
+      return false;
+    }
+
+    return true;
+  };
+
+  const goToStep = (target: CheckoutStep) => {
+    setError(null);
+    if (target === 1) {
+      setStep(1);
+      scrollToFormTop();
+      return;
+    }
+
+    if (!validateOrderType()) {
+      setStep(1);
+      scrollToFormTop();
+      return;
+    }
+
+    if (target === 2) {
+      setStep(2);
+      scrollToFormTop();
+      return;
+    }
+
+    if (target === 3) {
+      if (!validateDeliveryStep()) {
+        setStep(2);
+        scrollToFormTop();
+        return;
+      }
+      setStep(3);
+      scrollToFormTop();
+    }
+  };
+
+  const handleSelectOrderType = (type: OrderType) => {
+    setOrderType(type);
+    setError(null);
+  };
+
+  const handlePlaceOrder = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError(null);
+
+    if (!user) {
+      setError(
+        tr(
+          'Please sign in or create an account before placing an order.',
+          'অর্ডার করার আগে দয়া করে সাইন ইন করুন অথবা একটি অ্যাকাউন্ট তৈরি করুন।'
+        )
+      );
+      return;
+    }
+
+    if (step === 1) {
+      goToStep(2);
+      return;
+    }
+
+    if (step === 2) {
+      goToStep(3);
+      return;
+    }
+
+    if (!validateOrderType()) {
+      setStep(1);
+      scrollToFormTop();
+      return;
+    }
+
+    if (!validateDeliveryStep()) {
+      setStep(2);
+      scrollToFormTop();
+      return;
+    }
+
+    const finalDelivery: DeliveryInfo = isGiftOrder
+      ? delivery
+      : {
+          ...delivery,
+          senderName: delivery.recipientName.trim(),
+          senderPhone: delivery.recipientPhone.trim(),
+        };
+
+    setSubmitting(true);
+    try {
+      const order = await api.createOrder({
+        items: cart,
+        delivery: finalDelivery,
+        paymentMethod: 'cod',
+        couponCode: appliedCoupon?.code || null,
+      });
+      setPlacedOrder(order);
+      setLastOrderNumber(order.orderNumber);
+      clearCart();
+      refreshCatalog();
+      notify(
+        tr(
+          `Order ${order.orderNumber} placed successfully.`,
+          `অর্ডার ${order.orderNumber} সফলভাবে সম্পন্ন হয়েছে।`
+        ),
+        'success'
+      );
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : tr('Unable to place order.', 'অর্ডার সম্পন্ন করা যায়নি।')
+      );
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const paymentMethodLabel = tr('Cash on Delivery', 'ক্যাশ অন ডেলিভারি');
+
+  const localizedSteps = CHECKOUT_STEPS.map((s) => ({
+    ...s,
+    label:
+      s.id === 1
+        ? tr('Order Type', 'অর্ডারের ধরন')
+        : s.id === 2
+        ? tr('Delivery Details', 'ডেলিভারি তথ্য')
+        : tr('Payment', 'পেমেন্ট'),
+    shortLabel:
+      s.id === 1
+        ? tr('Type', 'ধরন')
+        : s.id === 2
+        ? tr('Delivery', 'ঠিকানা')
+        : tr('Payment', 'পেমেন্ট'),
+  }));
+
+  return (
+    <div className="max-w-7xl mx-auto px-3.5 sm:px-6 lg:px-8 py-5 sm:py-10 pb-32 lg:pb-12 overflow-x-clip">
+      {/* Header */}
+      <div className="pb-4 sm:pb-6 border-b border-[#E7DDD5] flex flex-col sm:flex-row sm:items-end justify-between gap-2">
+        <div className="min-w-0">
+          <h1 className="font-display text-2xl min-[400px]:text-3xl sm:text-4xl font-semibold text-[#231F20]">
+            {tr('Quick Checkout', 'দ্রুত চেকআউট')}
+          </h1>
+          <p className="text-xs sm:text-sm text-[#6F6561] mt-1">
+            {step === 1
+              ? tr(
+                  'First, choose whether this order is for yourself or a gift.',
+                  'প্রথমে বেছে নিন অর্ডারটি নিজের জন্য নাকি উপহার হিসেবে।'
+                )
+              : step === 2
+              ? tr(
+                  'Enter recipient contact and full Bangladesh delivery address.',
+                  'প্রাপকের যোগাযোগ নম্বর এবং বাংলাদেশের সম্পূর্ণ ঠিকানা লিখুন।'
+                )
+              : tr(
+                  'Review your details and confirm your payment method.',
+                  'আপনার তথ্য যাচাই করুন এবং পেমেন্ট মাধ্যম নিশ্চিত করুন।'
+                )}
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={() => navigate('cart')}
+          className="text-xs font-medium text-[#B86B77] hover:underline self-start sm:self-auto cursor-pointer shrink-0 py-1"
+        >
+          ← {tr('Back to Bag', 'ব্যাগে ফিরে যান')} ({num(totalItems)})
+        </button>
+      </div>
+
+      {/* Collapsible Order Summary for Mobile & Tablet */}
+      <div className="mt-4 lg:hidden bg-white border border-[#E7DDD5] rounded-2xl overflow-hidden">
+        <button
+          type="button"
+          onClick={() => setShowMobileSummary((prev) => !prev)}
+          aria-expanded={showMobileSummary}
+          className="w-full flex items-center justify-between gap-3 px-4 py-3 text-left cursor-pointer hover:bg-[#FCF9F6] transition-colors"
+        >
+          <span className="flex items-center gap-2 text-xs sm:text-sm font-medium text-[#231F20] min-w-0">
+            <ShoppingBag className="w-4 h-4 text-[#B86B77] shrink-0" />
+            <span className="truncate">
+              {showMobileSummary ? tr('Hide', 'লুকান') : tr('Show', 'দেখুন')}{' '}
+              {tr('order summary', 'অর্ডার সামারি')} ({num(totalItems)}{' '}
+              {tr(totalItems === 1 ? 'item' : 'items', 'টি আইটেম')})
+            </span>
+            <ChevronDown
+              className={`w-4 h-4 text-[#6F6561] shrink-0 transition-transform ${
+                showMobileSummary ? 'rotate-180' : ''
+              }`}
+            />
+          </span>
+          <PriceText amount={grandTotal} size="sm" className="font-bold text-[#231F20] shrink-0" />
+        </button>
+
+        {showMobileSummary && (
+          <div className="px-4 pb-4 pt-2 border-t border-[#F0E8E1] space-y-3 text-sm bg-[#FCF9F6]/60">
+            <div className="space-y-2 max-h-48 overflow-y-auto scroll-subtle pr-1">
+              {cart.map((item) => (
+                <div key={item.id} className="flex justify-between gap-2 min-w-0">
+                  <span className="text-[#231F20] truncate min-w-0">
+                    {num(item.quantity)}× {item.title}
+                  </span>
+                  <PriceText amount={item.unitPrice * item.quantity} size="sm" className="shrink-0" />
+                </div>
+              ))}
+            </div>
+            <div className="pt-2.5 border-t border-[#E7DDD5] space-y-1.5 text-xs sm:text-sm">
+              <div className="flex justify-between text-[#5A514D]">
+                <span>{tr('Subtotal', 'সাবটোটাল')}</span>
+                <PriceText amount={cartSubtotal} size="sm" className="font-normal text-[#5A514D]" />
+              </div>
+              {couponDiscount > 0 && (
+                <div className="flex justify-between text-[#234E2E]">
+                  <span className="truncate">
+                    {tr('Coupon', 'কুপন')} ({appliedCoupon?.code})
+                  </span>
+                  <span className="tabular-nums shrink-0">− {price(couponDiscount)}</span>
+                </div>
+              )}
+              <div className="flex justify-between text-[#5A514D]">
+                <span>
+                  {tr('Delivery', 'ডেলিভারি')}
+                  {zoneSelected
+                    ? ` (${
+                        delivery.zone === 'inside-dhaka'
+                          ? tr('Dhaka', 'ঢাকা')
+                          : tr('Outside Dhaka', 'ঢাকার বাইরে')
+                      })`
+                    : ''}
+                </span>
+                {zoneSelected ? (
+                  <PriceText
+                    amount={deliveryCharge}
+                    size="sm"
+                    freeLabel="Free"
+                    className="font-normal text-[#5A514D]"
+                  />
+                ) : (
+                  <span className="text-xs text-[#8E817A]">
+                    {tr('Select location', 'লোকেশন বাছুন')}
+                  </span>
+                )}
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* Responsive 3-Step Progress Bar */}
+      <nav
+        ref={formTopRef}
+        aria-label={tr('Checkout steps', 'চেকআউটের ধাপসমূহ')}
+        className="mt-4 sm:mt-6 scroll-mt-20 grid grid-cols-3 gap-1.5 sm:gap-3"
+      >
+        {localizedSteps.map((s) => {
+          const isCurrent = step === s.id;
+          const isCompleted =
+            (s.id === 1 && orderType !== null && step > 1) || (s.id === 2 && step > 2);
+          const isLocked = s.id > 1 && !orderType;
+
+          return (
+            <button
+              key={s.id}
+              type="button"
+              onClick={() => goToStep(s.id)}
+              aria-current={isCurrent ? 'step' : undefined}
+              className={`min-w-0 flex items-center justify-center sm:justify-start gap-1.5 sm:gap-2.5 px-2 sm:px-4 py-2.5 rounded-xl border text-left transition-all cursor-pointer ${
+                isCurrent
+                  ? 'bg-[#231F20] border-[#231F20] text-white shadow-xs'
+                  : isCompleted
+                  ? 'bg-[#FBF4F5] border-[#DFBFC5] text-[#231F20] hover:border-[#B86B77]'
+                  : isLocked
+                  ? 'bg-[#FAF6F2] border-[#E7DDD5] text-[#9A8E88] hover:border-[#D9CCC1]'
+                  : 'bg-white border-[#E7DDD5] text-[#5A514D] hover:border-[#B86B77]'
+              }`}
+            >
+              <span
+                className={`w-5 h-5 sm:w-6 sm:h-6 rounded-full flex items-center justify-center text-[11px] sm:text-xs font-semibold shrink-0 ${
+                  isCurrent
+                    ? 'bg-white text-[#231F20]'
+                    : isCompleted
+                    ? 'bg-[#B86B77] text-white'
+                    : 'bg-[#EFE8E1] text-[#6F6561]'
+                }`}
+              >
+                {isCompleted ? <Check className="w-3 h-3 sm:w-3.5 sm:h-3.5" /> : num(s.id)}
+              </span>
+              <span className="min-w-0 truncate text-[11px] sm:text-sm font-semibold">
+                <span className="sm:hidden">{s.shortLabel}</span>
+                <span className="hidden sm:inline">{s.label}</span>
+              </span>
+            </button>
+          );
+        })}
+      </nav>
+
+      <form
+        id="checkout-form"
+        onSubmit={handlePlaceOrder}
+        noValidate
+        className="mt-5 sm:mt-6 grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-8 items-start"
+      >
+        <div className="lg:col-span-8 space-y-4 sm:space-y-5 min-w-0">
+          {error && (
+            <div
+              role="alert"
+              className="p-3.5 rounded-xl bg-[#FDF2F3] border border-[#EBC7CC] text-xs sm:text-sm text-[#9E3D47] break-words"
+            >
+              {error}
+            </div>
+          )}
+
+          {/* STEP 1: MANDATORY ORDER TYPE SELECTION */}
+          {step === 1 && (
+            <section className="bg-white border border-[#E7DDD5] rounded-2xl p-4 sm:p-7 space-y-5 min-w-0">
+              <div className="space-y-1">
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-[#B86B77]">
+                  {tr('Step 1 of 3 · Required', 'ধাপ ১ / ৩ · আবশ্যিক')}
+                </p>
+                <h2 className="font-display text-xl sm:text-2xl font-semibold text-[#231F20]">
+                  {tr('Who is this order for?', 'এই অর্ডারটি কার জন্য?')}
+                </h2>
+                <p className="text-xs sm:text-sm text-[#6F6561]">
+                  {tr('Please choose ', 'ডেলিভারির ঠিকানা দেওয়ার আগে দয়া করে ')}
+                  <strong className="text-[#231F20]">{tr('For Myself', 'নিজের জন্য')}</strong>{' '}
+                  {tr('or ', 'অথবা ')}{' '}
+                  <strong className="text-[#231F20]">
+                    {tr('Send as Gift', 'উপহার হিসেবে পাঠান')}
+                  </strong>{' '}
+                  {tr('before entering delivery details.', 'নির্বাচন করুন।')}
+                </p>
+              </div>
+
+              <div
+                role="radiogroup"
+                aria-label={tr('Order type', 'অর্ডারের ধরন')}
+                className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4"
+              >
+                {[
+                  {
+                    value: 'myself' as const,
+                    title: tr('For Myself', 'নিজের জন্য'),
+                    description: tr(
+                      'Deliver this order directly to my own address and phone number.',
+                      'সরাসরি আমার নিজের ঠিকানা ও ফোন নম্বরে ডেলিভারি করুন।'
+                    ),
+                    icon: User,
+                  },
+                  {
+                    value: 'gift' as const,
+                    title: tr('Send as Gift', 'উপহার হিসেবে পাঠান'),
+                    description: tr(
+                      'Send to a loved one with separate recipient and sender contact details.',
+                      'প্রিয়জনের কাছে পাঠান — প্রাপক ও প্রেরকের আলাদা তথ্যসহ।'
+                    ),
+                    icon: Gift,
+                  },
+                ].map((option) => {
+                  const Icon = option.icon;
+                  const selected = orderType === option.value;
+                  return (
+                    <button
+                      key={option.value}
+                      type="button"
+                      role="radio"
+                      aria-checked={selected}
+                      onClick={() => handleSelectOrderType(option.value)}
+                      className={`group relative flex items-start gap-3.5 p-4 sm:p-5 rounded-2xl border-2 text-left transition-all cursor-pointer min-w-0 ${
+                        selected
+                          ? 'bg-[#FBF4F5] border-[#B86B77] shadow-xs ring-2 ring-[#B86B77]/15'
+                          : 'bg-[#FCF9F6] border-[#E7DDD5] hover:border-[#C9AEB2] hover:bg-white'
+                      }`}
+                    >
+                      <span
+                        className={`w-11 h-11 rounded-xl flex items-center justify-center shrink-0 transition-colors ${
+                          selected
+                            ? 'bg-[#B86B77] text-white'
+                            : 'bg-white border border-[#E7DDD5] text-[#5A514D] group-hover:text-[#B86B77]'
+                        }`}
+                      >
+                        <Icon className="w-5 h-5" />
+                      </span>
+                      <div className="min-w-0 flex-1 pr-6">
+                        <p className="text-sm sm:text-base font-semibold text-[#231F20]">
+                          {option.title}
+                        </p>
+                        <p className="mt-1 text-xs text-[#6F6561] leading-relaxed">
+                          {option.description}
+                        </p>
+                      </div>
+                      <span
+                        className={`absolute top-4 right-4 w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0 transition-colors ${
+                          selected
+                            ? 'border-[#B86B77] bg-[#B86B77] text-white'
+                            : 'border-[#CFC1B5] bg-white'
+                        }`}
+                      >
+                        {selected && <Check className="w-3 h-3" strokeWidth={3} />}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+
+              <div className="pt-2 flex flex-col-reverse sm:flex-row sm:items-center justify-between gap-3 border-t border-[#F0E8E1]">
+                <p className="text-xs text-[#6F6561]">
+                  {orderType
+                    ? tr(
+                        `Selected: ${orderType === 'gift' ? 'Send as Gift' : 'For Myself'}`,
+                        `নির্বাচিত: ${orderType === 'gift' ? 'উপহার হিসেবে পাঠান' : 'নিজের জন্য'}`
+                      )
+                    : tr(
+                        'Selection required to unlock the location step.',
+                        'ঠিকানার ধাপে যেতে একটি অপশন নির্বাচন করা আবশ্যক।'
+                      )}
+                </p>
+                <Button
+                  type="button"
+                  variant="primary"
+                  size="lg"
+                  disabled={!orderType}
+                  onClick={() => goToStep(2)}
+                  rightIcon={<ArrowRight className="w-4 h-4" />}
+                  className="hidden lg:inline-flex rounded-xl shrink-0"
+                >
+                  {tr('Continue to Delivery', 'ডেলিভারি ধাপে যান')}
+                </Button>
+              </div>
+            </section>
+          )}
+
+          {/* STEP 2: CONTACT & FULL BANGLADESH LOCATION */}
+          {step === 2 && orderType && (
+            <section className="bg-white border border-[#E7DDD5] rounded-2xl p-4 sm:p-6 space-y-5 min-w-0">
+              {/* Compact chosen Order Type bar */}
+              <div className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl bg-[#FAF6F2] border border-[#E7DDD5]">
+                <div className="flex items-center gap-2 text-xs sm:text-sm font-medium text-[#231F20] min-w-0">
+                  {isGiftOrder ? (
+                    <Gift className="w-4 h-4 text-[#B86B77] shrink-0" />
+                  ) : (
+                    <User className="w-4 h-4 text-[#B86B77] shrink-0" />
+                  )}
+                  <span className="truncate">
+                    {tr('Order Type:', 'অর্ডারের ধরন:')}{' '}
+                    <strong>
+                      {isGiftOrder
+                        ? tr('Send as Gift', 'উপহার হিসেবে পাঠান')
+                        : tr('For Myself', 'নিজের জন্য')}
+                    </strong>
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => goToStep(1)}
+                  className="text-xs font-semibold text-[#B86B77] hover:underline cursor-pointer shrink-0"
+                >
+                  {tr('Change', 'পরিবর্তন করুন')}
+                </button>
+              </div>
+
+              <div className="space-y-4">
+                <h2 className="font-display text-lg sm:text-xl font-semibold text-[#231F20]">
+                  {isGiftOrder
+                    ? tr('Recipient Details', 'প্রাপকের তথ্য')
+                    : tr('Delivery Details', 'ডেলিভারি তথ্য')}
+                </h2>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                  <div className="min-w-0">
+                    <label className="block text-xs font-medium text-[#5A514D] mb-1">
+                      {isGiftOrder
+                        ? tr('Recipient Name *', 'প্রাপকের নাম *')
+                        : tr('Full Name *', 'পুরো নাম *')}
+                    </label>
+                    <Input
+                      required
+                      type="text"
+                      autoComplete="name"
+                      value={delivery.recipientName}
+                      onChange={(e) => setDelivery({ ...delivery, recipientName: e.target.value })}
+                      placeholder={tr('Enter full name', 'পুরো নাম লিখুন')}
+                    />
+                  </div>
+                  <div className="min-w-0">
+                    <label className="block text-xs font-medium text-[#5A514D] mb-1">
+                      {isGiftOrder
+                        ? tr('Recipient Phone *', 'প্রাপকের ফোন *')
+                        : tr('Phone Number *', 'ফোন নম্বর *')}
+                    </label>
+                    <Input
+                      required
+                      type="tel"
+                      inputMode="tel"
+                      autoComplete="tel"
+                      value={delivery.recipientPhone}
+                      onChange={(e) => setDelivery({ ...delivery, recipientPhone: e.target.value })}
+                      placeholder="01XXXXXXXXX"
+                    />
+                  </div>
+                </div>
+
+                <div className="pt-1 min-w-0">
+                  <p className="text-xs font-semibold text-[#5A514D] mb-2">
+                    {tr('Delivery Location (Bangladesh)', 'ডেলিভারির ঠিকানা (বাংলাদেশ)')}
+                  </p>
+                  <BangladeshLocationSelector delivery={delivery} onChange={handleLocationPatch} />
+                </div>
+
+                {/* Delivery Zone Summary (auto-detected & switchable) */}
+                <div className="grid grid-cols-1 min-[380px]:grid-cols-2 gap-2.5 pt-1">
+                  {[
+                    {
+                      key: 'inside-dhaka' as const,
+                      label: tr('Inside Dhaka', 'ঢাকার ভেতরে'),
+                      charge: catalog.delivery.insideDhakaCharge,
+                      eta: catalog.delivery.estimatedInsideDhaka,
+                    },
+                    {
+                      key: 'outside-dhaka' as const,
+                      label: tr('Outside Dhaka', 'ঢাকার বাইরে'),
+                      charge: catalog.delivery.outsideDhakaCharge,
+                      eta: catalog.delivery.estimatedOutsideDhaka,
+                    },
+                  ].map((opt) => (
+                    <button
+                      key={opt.key}
+                      type="button"
+                      onClick={() => {
+                        setZoneSelected(true);
+                        setDelivery((prev) =>
+                          opt.key === 'inside-dhaka'
+                            ? {
+                                ...prev,
+                                division: 'Dhaka',
+                                district: 'Dhaka',
+                                areaType: 'city-corporation',
+                                cityCorporation: prev.cityCorporation?.includes('Dhaka')
+                                  ? prev.cityCorporation
+                                  : '',
+                                union: '',
+                                zone: 'inside-dhaka',
+                              }
+                            : {
+                                ...prev,
+                                zone: 'outside-dhaka',
+                                ...(prev.cityCorporation?.includes('Dhaka')
+                                  ? {
+                                      areaType: 'upazila',
+                                      cityCorporation: '',
+                                      thana: '',
+                                      union: '',
+                                      ward: '',
+                                      area: '',
+                                    }
+                                  : {}),
+                              }
+                        );
+                      }}
+                      className={`min-w-0 flex items-center justify-between gap-2 p-3 sm:p-3.5 rounded-xl border text-left transition-colors cursor-pointer ${
+                        zoneSelected && delivery.zone === opt.key
+                          ? 'bg-[#FBF4F5] border-[#B86B77] ring-1 ring-[#B86B77]/20'
+                          : 'bg-white border-[#E7DDD5] hover:border-[#C9AEB2]'
+                      }`}
+                    >
+                      <div className="min-w-0">
+                        <p className="text-xs sm:text-sm font-semibold text-[#231F20]">
+                          {opt.label}
+                        </p>
+                        <p className="text-[11px] text-[#6F6561] leading-snug">{opt.eta}</p>
+                      </div>
+                      <PriceText
+                        amount={opt.key === 'inside-dhaka' && isFreeDhaka ? 0 : opt.charge}
+                        size="sm"
+                        freeLabel="Free"
+                        className="shrink-0"
+                      />
+                    </button>
+                  ))}
+                </div>
+
+                {isGiftOrder && (
+                  <div className="pt-4 border-t border-[#F0E8E1] space-y-3">
+                    <p className="text-xs font-semibold text-[#5A514D]">
+                      {tr('Your Details (Sender)', 'আপনার তথ্য (প্রেরক)')}
+                    </p>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                      <div className="min-w-0">
+                        <label className="block text-xs font-medium text-[#5A514D] mb-1">
+                          {tr('Sender Name *', 'প্রেরকের নাম *')}
+                        </label>
+                        <Input
+                          required={isGiftOrder}
+                          type="text"
+                          value={delivery.senderName}
+                          onChange={(e) => setDelivery({ ...delivery, senderName: e.target.value })}
+                          placeholder={tr('Your name', 'আপনার নাম')}
+                        />
+                      </div>
+                      <div className="min-w-0">
+                        <label className="block text-xs font-medium text-[#5A514D] mb-1">
+                          {tr('Sender Phone *', 'প্রেরকের ফোন *')}
+                        </label>
+                        <Input
+                          required={isGiftOrder}
+                          type="tel"
+                          inputMode="tel"
+                          value={delivery.senderPhone}
+                          onChange={(e) =>
+                            setDelivery({ ...delivery, senderPhone: e.target.value })
+                          }
+                          placeholder="01XXXXXXXXX"
+                        />
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                <div className="pt-2 border-t border-[#F0E8E1]">
+                  <button
+                    type="button"
+                    onClick={() => setShowMoreDetails((v) => !v)}
+                    className="inline-flex items-center gap-1.5 py-1.5 text-xs font-medium text-[#6F6561] hover:text-[#231F20] cursor-pointer"
+                  >
+                    <span>
+                      {showMoreDetails
+                        ? tr('Hide preferred date or delivery note (optional)', 'পছন্দের তারিখ বা নোট লুকান (ঐচ্ছিক)')
+                        : tr('Add preferred date or delivery note (optional)', 'পছন্দের তারিখ বা ডেলিভারি নোট যোগ করুন (ঐচ্ছিক)')}
+                    </span>
+                    <ChevronDown
+                      className={`w-3.5 h-3.5 shrink-0 transition-transform ${
+                        showMoreDetails ? 'rotate-180' : ''
+                      }`}
+                    />
+                  </button>
+
+                  {showMoreDetails && (
+                    <div className="mt-3 space-y-3.5">
+                      <div className="min-w-0">
+                        <label className="block text-xs font-medium text-[#5A514D] mb-1">
+                          {tr('Preferred Date', 'পছন্দের তারিখ')}
+                        </label>
+                        <Input
+                          type="date"
+                          value={delivery.deliveryDate}
+                          onChange={(e) =>
+                            setDelivery({ ...delivery, deliveryDate: e.target.value })
+                          }
+                        />
+                      </div>
+
+                      <div className="min-w-0">
+                        <label className="block text-xs font-medium text-[#5A514D] mb-1">
+                          {tr('Special Instructions', 'বিশেষ নির্দেশনা')}
+                        </label>
+                        <Textarea
+                          rows={2}
+                          value={delivery.instructions}
+                          onChange={(e) =>
+                            setDelivery({ ...delivery, instructions: e.target.value })
+                          }
+                          placeholder={tr(
+                            'Call time, surprise note, or gate info…',
+                            'কল করার সময়, সারপ্রাইজ নোট বা গেটের তথ্য…'
+                          )}
+                        />
+                      </div>
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              <div className="pt-3 border-t border-[#F0E8E1] flex flex-wrap items-center justify-between gap-3">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="md"
+                  onClick={() => goToStep(1)}
+                  leftIcon={<ArrowLeft className="w-4 h-4" />}
+                  className="rounded-xl"
+                >
+                  {tr('Back', 'পেছনে')}
+                </Button>
+                <Button
+                  type="button"
+                  variant="primary"
+                  size="lg"
+                  onClick={() => goToStep(3)}
+                  rightIcon={<ArrowRight className="w-4 h-4" />}
+                  className="hidden lg:inline-flex rounded-xl"
+                >
+                  {tr('Continue to Payment', 'পেমেন্ট ধাপে যান')}
+                </Button>
+              </div>
+            </section>
+          )}
+
+          {/* STEP 3: REVIEW & PAYMENT METHOD */}
+          {step === 3 && orderType && (
+            <div className="space-y-4 sm:space-y-5 min-w-0">
+              {/* Review Summary Card */}
+              <section className="bg-white border border-[#E7DDD5] rounded-2xl p-4 sm:p-6 space-y-4 min-w-0">
+                <h2 className="font-display text-lg sm:text-xl font-semibold text-[#231F20]">
+                  {tr('Review Your Order Details', 'আপনার অর্ডারের তথ্য যাচাই করুন')}
+                </h2>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs sm:text-sm">
+                  <div className="p-3.5 rounded-xl bg-[#FAF6F2] border border-[#E7DDD5] space-y-1.5 min-w-0">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-semibold text-[#6F6561]">
+                        {tr('Order Type', 'অর্ডারের ধরন')}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => goToStep(1)}
+                        className="text-xs font-semibold text-[#B86B77] hover:underline cursor-pointer"
+                      >
+                        {tr('Edit', 'সম্পাদনা')}
+                      </button>
+                    </div>
+                    <p className="font-semibold text-[#231F20] flex items-center gap-1.5">
+                      {isGiftOrder ? (
+                        <Gift className="w-4 h-4 text-[#B86B77] shrink-0" />
+                      ) : (
+                        <User className="w-4 h-4 text-[#B86B77] shrink-0" />
+                      )}
+                      {isGiftOrder
+                        ? tr('Send as Gift', 'উপহার হিসেবে পাঠান')
+                        : tr('For Myself', 'নিজের জন্য')}
+                    </p>
+                    {isGiftOrder && (
+                      <p className="text-xs text-[#6F6561] break-words">
+                        {tr('From:', 'প্রেরক:')} {delivery.senderName} ({delivery.senderPhone})
+                      </p>
+                    )}
+                  </div>
+
+                  <div className="p-3.5 rounded-xl bg-[#FAF6F2] border border-[#E7DDD5] space-y-1.5 min-w-0">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-semibold text-[#6F6561]">
+                        {isGiftOrder
+                          ? tr('Recipient', 'প্রাপক')
+                          : tr('Deliver To', 'ডেলিভারি ঠিকানা')}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => goToStep(2)}
+                        className="text-xs font-semibold text-[#B86B77] hover:underline cursor-pointer"
+                      >
+                        {tr('Edit', 'সম্পাদনা')}
+                      </button>
+                    </div>
+                    <p className="font-semibold text-[#231F20] break-words">
+                      {delivery.recipientName} ·{' '}
+                      <span className="tabular-nums font-medium">{delivery.recipientPhone}</span>
+                    </p>
+                    <p className="text-xs text-[#6F6561] leading-relaxed flex items-start gap-1.5 min-w-0">
+                      <MapPin className="w-3.5 h-3.5 text-[#B86B77] shrink-0 mt-0.5" />
+                      <span className="break-words min-w-0">
+                        {formatFullDeliveryAddress(delivery)}
+                      </span>
+                    </p>
+                  </div>
+                </div>
+              </section>
+
+              {/* Payment Method Card */}
+              <section className="bg-white border border-[#E7DDD5] rounded-2xl p-4 sm:p-6 space-y-4 min-w-0">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h2 className="font-display text-lg sm:text-xl font-semibold text-[#231F20]">
+                    {tr('Payment Method', 'পেমেন্ট মাধ্যম')}
+                  </h2>
+                  <span className="text-xs text-[#6F6561]">{paymentMethodLabel}</span>
+                </div>
+
+                <div className="flex items-center gap-3 rounded-xl border border-[#B86B77] bg-[#FAF6F2] p-3.5">
+                  <CheckCircle2 className="h-5 w-5 shrink-0 text-[#B86B77]" />
+                  <div>
+                    <p className="text-sm font-semibold text-[#231F20]">
+                      {tr('Cash on Delivery', 'ক্যাশ অন ডেলিভারি')}
+                    </p>
+                    <p className="text-xs text-[#6F6561]">
+                      {tr('Pay when your order is delivered.', 'অর্ডার পৌঁছালে মূল্য পরিশোধ করুন।')}
+                    </p>
+                  </div>
+                </div>
+
+                {/* Order Confirmation & No-Cancellation Policy Notice */}
+                <div className="flex items-start gap-2.5 p-3.5 rounded-xl bg-[#FFF8EE] border border-[#F0D9B5] text-xs text-[#7D4B12] leading-relaxed">
+                  <ShieldAlert className="w-4 h-4 shrink-0 mt-0.5 text-[#B86B77]" />
+                  <span>
+                    {tr(
+                      'Once your order is confirmed, it cannot be cancelled. Orders are typically confirmed within 2–4 hours.',
+                      'অর্ডার কনফার্ম হয়ে গেলে তা আর বাতিল (ক্যানসেল) করা যাবে না। সাধারণত অর্ডার করার ২–৪ ঘণ্টার মধ্যে অর্ডার কনফার্ম করা হয়।'
+                    )}
+                  </span>
+                </div>
+
+                <div className="pt-2 border-t border-[#F0E8E1] flex items-center justify-between gap-3">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="md"
+                    onClick={() => goToStep(2)}
+                    leftIcon={<ArrowLeft className="w-4 h-4" />}
+                    className="rounded-xl"
+                  >
+                    {tr('Back', 'পেছনে')}
+                  </Button>
+                  <Button
+                    type="submit"
+                    variant="primary"
+                    size="lg"
+                    disabled={submitting}
+                    className="hidden lg:inline-flex rounded-xl"
+                  >
+                    {submitting
+                      ? tr('Placing Order…', 'অর্ডার হচ্ছে…')
+                      : `${tr('Place Order', 'অর্ডার নিশ্চিত করুন')} — ${price(grandTotal)}`}
+                  </Button>
+                </div>
+              </section>
+            </div>
+          )}
+        </div>
+
+        {/* Desktop Sticky Order Summary Sidebar */}
+        <aside className="hidden lg:block lg:col-span-4 lg:sticky lg:top-24 bg-white border border-[#E7DDD5] rounded-2xl p-6 space-y-4 min-w-0">
+          <h2 className="font-display text-xl font-semibold text-[#231F20]">
+            {tr('Order Summary', 'অর্ডার সামারি')}
+          </h2>
+          <div className="space-y-2.5 text-sm max-h-60 overflow-y-auto scroll-subtle pr-1">
+            {cart.map((item) => (
+              <div key={item.id} className="flex justify-between gap-2 min-w-0">
+                <span className="text-[#231F20] truncate min-w-0">
+                  {num(item.quantity)}× {item.title}
+                </span>
+                <PriceText
+                  amount={item.unitPrice * item.quantity}
+                  size="sm"
+                  className="shrink-0"
+                />
+              </div>
+            ))}
+          </div>
+
+          <div className="pt-3 border-t border-[#F0E8E1] space-y-2 text-sm">
+            <div className="flex justify-between gap-2 text-[#5A514D]">
+              <span>{tr('Subtotal', 'সাবটোটাল')}</span>
+              <PriceText amount={cartSubtotal} size="sm" className="font-normal text-[#5A514D]" />
+            </div>
+            {couponDiscount > 0 && (
+              <div className="flex justify-between gap-2 text-[#234E2E]">
+                <span className="truncate">
+                  {tr('Coupon', 'কুপন')} ({appliedCoupon?.code})
+                </span>
+                <span className="tabular-nums shrink-0">− {price(couponDiscount)}</span>
+              </div>
+            )}
+            <div className="flex justify-between gap-2 text-[#5A514D]">
+              <span>
+                {tr('Delivery', 'ডেলিভারি')}
+                {zoneSelected
+                  ? ` (${
+                      delivery.zone === 'inside-dhaka'
+                        ? tr('Dhaka', 'ঢাকা')
+                        : tr('Outside Dhaka', 'ঢাকার বাইরে')
+                    })`
+                  : ''}
+              </span>
+              {zoneSelected ? (
+                <PriceText
+                  amount={deliveryCharge}
+                  size="sm"
+                  freeLabel="Free"
+                  className="font-normal text-[#5A514D]"
+                />
+              ) : (
+                <span className="text-xs text-[#8E817A]">
+                  {tr('Select location', 'লোকেশন বাছুন')}
+                </span>
+              )}
+            </div>
+          </div>
+
+          <div className="pt-3 border-t border-[#D9CCC1] flex items-baseline justify-between gap-2">
+            <span className="font-medium text-[#231F20]">{tr('Grand Total', 'সর্বমোট')}</span>
+            <PriceText amount={grandTotal} size="2xl" className="font-display" />
+          </div>
+
+          {step === 1 && (
+            <Button
+              type="button"
+              variant="primary"
+              size="lg"
+              fullWidth
+              onClick={() => goToStep(2)}
+              rightIcon={<ArrowRight className="w-4 h-4" />}
+              className="rounded-xl"
+            >
+              {orderType
+                ? tr('Continue to Delivery', 'ডেলিভারি ধাপে যান')
+                : tr('Select Order Type', 'অর্ডারের ধরন নির্বাচন করুন')}
+            </Button>
+          )}
+
+          {step === 2 && (
+            <Button
+              type="button"
+              variant="primary"
+              size="lg"
+              fullWidth
+              onClick={() => goToStep(3)}
+              rightIcon={<ArrowRight className="w-4 h-4" />}
+              className="rounded-xl"
+            >
+              {tr('Continue to Payment', 'পেমেন্ট ধাপে যান')}
+            </Button>
+          )}
+
+          {step === 3 && (
+            <Button
+              type="submit"
+              variant="primary"
+              size="lg"
+              fullWidth
+              disabled={submitting}
+              className="rounded-xl"
+            >
+              {submitting
+                ? tr('Placing Order…', 'অর্ডার হচ্ছে…')
+                : `${tr('Place Order', 'অর্ডার নিশ্চিত করুন')} — ${price(grandTotal)}`}
+            </Button>
+          )}
+
+          {step === 1 && !orderType && (
+            <p className="text-[11px] text-center text-[#8E817A]">
+              {tr(
+                'Choose "For Myself" or "Send as Gift" to continue.',
+                'এগিয়ে যেতে "নিজের জন্য" অথবা "উপহার হিসেবে পাঠান" নির্বাচন করুন।'
+              )}
+            </p>
+          )}
+
+          <div className="flex items-start gap-2 p-3 rounded-xl bg-[#FFF8EE] border border-[#F0D9B5] text-[11px] text-[#7D4B12] leading-relaxed">
+            <Clock className="w-3.5 h-3.5 shrink-0 mt-0.5" />
+            <span>
+              {tr(
+                'Confirmed within 2–4 hours. Once confirmed, orders cannot be cancelled.',
+                '২–৪ ঘণ্টার মধ্যে অর্ডার কনফার্ম হয়। কনফার্ম হওয়ার পর আর বাতিল করা যাবে না।'
+              )}
+            </span>
+          </div>
+        </aside>
+      </form>
+
+      {/* Adaptive Sticky Mobile/Tablet Bottom Bar */}
+      <div className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/98 backdrop-blur-md border-t border-[#E7DDD5] shadow-[0_-6px_24px_rgba(35,31,32,0.08)] px-3.5 sm:px-6 py-3 pb-safe">
+        <div className="max-w-3xl mx-auto flex items-center justify-between gap-3">
+          <div className="min-w-0">
+            {step === 1 ? (
+              <>
+                <p className="text-[11px] text-[#6F6561] truncate">
+                  {orderType
+                    ? tr('Ready to continue', 'পরবর্তী ধাপে যেতে প্রস্তুত')
+                    : tr('Order type required', 'অর্ডারের ধরন আবশ্যিক')}
+                </p>
+                <p className="text-sm font-semibold text-[#231F20] truncate">
+                  {orderType === 'gift'
+                    ? tr('Send as Gift', 'উপহার হিসেবে পাঠান')
+                    : orderType === 'myself'
+                    ? tr('For Myself', 'নিজের জন্য')
+                    : tr('Choose an option', 'একটি অপশন বাছুন')}
+                </p>
+              </>
+            ) : (
+              <>
+                <p className="text-[11px] text-[#6F6561]">{tr('Total payable', 'মোট প্রদেয়')}</p>
+                <PriceText amount={grandTotal} size="lg" className="font-bold leading-tight" />
+              </>
+            )}
+          </div>
+
+          {step === 1 && (
+            <Button
+              type="button"
+              variant="primary"
+              size="lg"
+              onClick={() => goToStep(2)}
+              rightIcon={<ArrowRight className="w-4 h-4" />}
+              className="shrink-0 min-w-[140px] max-w-[220px] rounded-xl"
+            >
+              {tr('Next Step', 'পরবর্তী ধাপ')}
+            </Button>
+          )}
+
+          {step === 2 && (
+            <Button
+              type="button"
+              variant="primary"
+              size="lg"
+              onClick={() => goToStep(3)}
+              rightIcon={<ArrowRight className="w-4 h-4" />}
+              className="shrink-0 min-w-[152px] max-w-[220px] rounded-xl"
+            >
+              {tr('Next: Payment', 'পরবর্তী: পেমেন্ট')}
+            </Button>
+          )}
+
+          {step === 3 && (
+            <Button
+              type="submit"
+              form="checkout-form"
+              variant="primary"
+              size="lg"
+              disabled={submitting}
+              className="shrink-0 min-w-[152px] max-w-[220px] rounded-xl"
+            >
+              {submitting ? tr('Placing…', 'হচ্ছে…') : tr('Confirm Order', 'অর্ডার নিশ্চিত করুন')}
+            </Button>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}

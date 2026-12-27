@@ -1,0 +1,1352 @@
+'use client';
+
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
+import {
+  AlertCircle,
+  Bookmark,
+  ChevronDown,
+  ChevronUp,
+  RotateCcw,
+  Search,
+  ShoppingBag,
+  Trash2,
+  X,
+} from 'lucide-react';
+import { useStore } from '@/context/StoreContext';
+import { useLanguage } from '@/context/LanguageContext';
+import {
+  calculateBoxCapacity,
+  checkVariantBoxCompatibility,
+  getSmartSuggestions,
+  getUpgradeBoxes,
+  type SmartSuggestionItem,
+} from '@/lib/capacityEngine';
+import { calculateGiftBoxPrice, findProductAndVariant } from '@/lib/format';
+import type { BoxColorKey, CardDesign, GiftBoxItem, MessageCardConfig } from '@/types';
+import { ProductCard } from '@/components/ProductCard';
+import { GiftBoxPreview } from '@/components/GiftBoxPreview';
+import { MessageCardPreview } from '@/components/MessageCardPreview';
+import { BoxOptionCard } from '@/components/builder/BoxOptionCard';
+import { CapacityMonitor, CapacityProgressStrip } from '@/components/builder/CapacityMonitor';
+import { SmartSuggestions } from '@/components/builder/SmartSuggestions';
+import {
+  BowStyleCard,
+  CardDesignOption,
+  RibbonColorSwatch,
+  RibbonTypeCard,
+  WrapPaperCard,
+} from '@/components/builder/BuilderOptionCards';
+import {
+  BoxFullModal,
+  BUILDER_STEPS,
+  BuilderStepNav,
+  BuilderStepRail,
+  MESSAGE_CARD_STEP,
+  PACKAGING_EXTRAS_STEP,
+  TOTAL_BUILDER_STEPS,
+} from '@/components/builder/BuilderControls';
+import {
+  Button,
+  FilterChipBar,
+  IconButton,
+  Input,
+  LoadingSpinner,
+  PriceText,
+  QuantityStepper,
+  Select,
+  ShowMoreBar,
+  Textarea,
+} from '@/components/ui';
+
+const ITEMS_PER_PAGE = 8;
+
+const BOX_COLOR_TABS: Array<{ key: BoxColorKey | 'all'; label: string }> = [
+  { key: 'all', label: 'All Styles' },
+  { key: 'kraft', label: 'Kraft Brown' },
+  { key: 'white', label: 'White' },
+  { key: 'pink', label: 'Pink' },
+  { key: 'black', label: 'Black' },
+  { key: 'premium', label: 'Custom Premium' },
+];
+
+export function BuilderView({ initialStep }: { initialStep?: number }) {
+  const {
+    catalog,
+    loading,
+    error,
+    refreshCatalog,
+    builderConfig,
+    setBuilderConfig,
+    builderStep,
+    setBuilderStep,
+    toggleBoxItem,
+    boxFullAlert,
+    dismissBoxFullAlert,
+    switchBoxWithReport,
+    addCustomBoxToCart,
+    resetBuilder,
+    saveBoxToAccount,
+    navigate,
+    notify,
+  } = useStore();
+  const { tr, num, price, stepLabel } = useLanguage();
+
+  const [boxColorFilter, setBoxColorFilter] = useState<BoxColorKey | 'all'>('all');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [subFilter, setSubFilter] = useState<string>('all');
+  const [compatibleOnly, setCompatibleOnly] = useState(true);
+  const [mobileSummaryOpen, setMobileSummaryOpen] = useState(false);
+  const [visibleLimit, setVisibleLimit] = useState(ITEMS_PER_PAGE);
+  const [ribbonColorLimit, setRibbonColorLimit] = useState(ITEMS_PER_PAGE);
+  const [bowLimit, setBowLimit] = useState(ITEMS_PER_PAGE);
+  const [cardLimit, setCardLimit] = useState(ITEMS_PER_PAGE);
+
+  useEffect(() => {
+    setVisibleLimit(ITEMS_PER_PAGE);
+  }, [builderStep, boxColorFilter, subFilter, searchQuery, compatibleOnly]);
+
+  useEffect(() => {
+    if (initialStep && initialStep >= 1 && initialStep <= TOTAL_BUILDER_STEPS) {
+      setBuilderStep(initialStep);
+    }
+  }, [initialStep, setBuilderStep]);
+
+  const activeStepDef = useMemo(
+    () => BUILDER_STEPS.find((s) => s.num === builderStep) || BUILDER_STEPS[0],
+    [builderStep]
+  );
+
+  const filteredBoxes = useMemo(() => {
+    if (!catalog) return [];
+    return catalog.boxes.filter(
+      (b) => b.isAvailable && (boxColorFilter === 'all' || b.colorKey === boxColorFilter)
+    );
+  }, [catalog, boxColorFilter]);
+
+  const availableBoxColorTabs = useMemo(() => {
+    if (!catalog) return [];
+    const present = new Set(catalog.boxes.filter((b) => b.isAvailable).map((b) => b.colorKey));
+    const labelBn: Record<BoxColorKey | 'all', string> = {
+      all: 'সব স্টাইল',
+      kraft: 'ক্রাফট ব্রাউন',
+      white: 'সাদা',
+      pink: 'গোলাপি',
+      black: 'কালো',
+      premium: 'কাস্টম প্রিমিয়াম',
+    };
+    return BOX_COLOR_TABS.filter((tab) => tab.key === 'all' || present.has(tab.key)).map((tab) => ({
+      key: tab.key,
+      label: tr(tab.label, labelBn[tab.key]),
+    }));
+  }, [catalog, tr]);
+
+  const capacitySummary = useMemo(() => {
+    if (!catalog) return null;
+    return calculateBoxCapacity(builderConfig, catalog);
+  }, [builderConfig, catalog]);
+
+  const selectedBox = useMemo(
+    () => catalog?.boxes.find((b) => b.id === builderConfig.boxId) || null,
+    [catalog, builderConfig.boxId]
+  );
+
+  const upgradeOptions = useMemo(() => {
+    if (!catalog || !boxFullAlert) return [];
+    return getUpgradeBoxes(
+      builderConfig,
+      catalog,
+      boxFullAlert.pendingItem
+        ? {
+            productId: boxFullAlert.pendingItem.productId,
+            variantId: boxFullAlert.pendingItem.variantId,
+            delta: boxFullAlert.pendingItem.delta,
+          }
+        : null
+    );
+  }, [catalog, boxFullAlert, builderConfig]);
+
+  const smartSuggestions = useMemo(() => {
+    if (!catalog || !capacitySummary) return [];
+    if (capacitySummary.effectivePercent < 60 || capacitySummary.remainingCapacityUnits <= 0) return [];
+    return getSmartSuggestions(builderConfig, catalog, 6);
+  }, [catalog, capacitySummary, builderConfig]);
+
+  const activeCategoryProducts = useMemo(() => {
+    if (!catalog || !activeStepDef.category) return [];
+    return catalog.products.filter((p) => p.category === activeStepDef.category);
+  }, [catalog, activeStepDef.category]);
+
+  const subcategories = useMemo(() => {
+    const set = new Set<string>();
+    activeCategoryProducts.forEach((p) => {
+      if (p.subcategory) set.add(p.subcategory);
+    });
+    return ['all', ...Array.from(set)].map((s) => ({
+      key: s,
+      label: s === 'all' ? tr('All', 'সব') : s,
+    }));
+  }, [activeCategoryProducts, tr]);
+
+  const incompatibleHiddenCount = useMemo(() => {
+    if (!selectedBox || builderStep === PACKAGING_EXTRAS_STEP) return 0;
+    return activeCategoryProducts.filter(
+      (p) => !p.variants.some((v) => checkVariantBoxCompatibility(p, v, selectedBox).compatible)
+    ).length;
+  }, [activeCategoryProducts, selectedBox, builderStep]);
+
+  const visibleProducts = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return activeCategoryProducts.filter((p) => {
+      const matchSub = subFilter === 'all' || p.subcategory === subFilter;
+      const matchQ =
+        !q ||
+        p.name.toLowerCase().includes(q) ||
+        (p.brand || '').toLowerCase().includes(q) ||
+        (p.subcategory || '').toLowerCase().includes(q) ||
+        p.description.toLowerCase().includes(q);
+      const matchCompat =
+        !compatibleOnly ||
+        !selectedBox ||
+        builderStep === PACKAGING_EXTRAS_STEP ||
+        p.variants.some((v) => checkVariantBoxCompatibility(p, v, selectedBox).compatible);
+      return matchSub && matchQ && matchCompat;
+    });
+  }, [activeCategoryProducts, subFilter, searchQuery, compatibleOnly, selectedBox, builderStep]);
+
+  const handleGoStep = useCallback(
+    (target: number) => {
+      if (target > 1 && !builderConfig.boxId) {
+        notify(
+          tr(
+            'Please select a gift box size first (Step 01).',
+            'দয়া করে প্রথমে একটি গিফট বক্সের সাইজ নির্বাচন করুন (ধাপ ০১)।'
+          ),
+          'error'
+        );
+        setBuilderStep(1);
+        return;
+      }
+      setBuilderStep(Math.min(TOTAL_BUILDER_STEPS, Math.max(1, target)));
+      setSearchQuery('');
+      setSubFilter('all');
+      if (typeof window !== 'undefined') {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+    },
+    [builderConfig.boxId, notify, setBuilderStep]
+  );
+
+  const handleSelectBox = useCallback(
+    (box: GiftBoxItem, _tooSmall: boolean) => {
+      if (!catalog) return;
+      switchBoxWithReport(box.id);
+    },
+    [catalog, switchBoxWithReport]
+  );
+
+  const handleSelectPaper = useCallback(
+    (id: string) => setBuilderConfig((prev) => ({ ...prev, wrappingPaperId: id })),
+    [setBuilderConfig]
+  );
+  const handleSelectRibbonType = useCallback(
+    (id: string) => setBuilderConfig((prev) => ({ ...prev, ribbonTypeId: id })),
+    [setBuilderConfig]
+  );
+  const handleSelectRibbonColor = useCallback(
+    (id: string) => setBuilderConfig((prev) => ({ ...prev, ribbonColorId: id })),
+    [setBuilderConfig]
+  );
+  const handleSelectBow = useCallback(
+    (id: string) => setBuilderConfig((prev) => ({ ...prev, bowStyleId: id })),
+    [setBuilderConfig]
+  );
+  const handleSelectCard = useCallback(
+    (card: CardDesign) =>
+      setBuilderConfig((prev) => ({
+        ...prev,
+        messageCard: { ...prev.messageCard, designId: card.id, fontColor: card.textHex },
+      })),
+    [setBuilderConfig]
+  );
+
+  const handleSwitchBoxFromModal = useCallback(
+    (b: GiftBoxItem) => {
+      switchBoxWithReport(b.id);
+      dismissBoxFullAlert();
+    },
+    [switchBoxWithReport, dismissBoxFullAlert]
+  );
+
+  const handleAddSuggestion = useCallback(
+    (item: SmartSuggestionItem) => {
+      toggleBoxItem('selectedProducts', item.product.id, item.variant.id, 1);
+    },
+    [toggleBoxItem]
+  );
+
+  const isStepCompleted = useCallback(
+    (num: number): boolean => {
+      if (!catalog) return false;
+      if (num === 1) return Boolean(builderConfig.boxId);
+      if (num === 2) return Boolean(builderConfig.wrappingPaperId);
+      if (num === 3) return Boolean(builderConfig.ribbonTypeId || builderConfig.ribbonColorId || builderConfig.bowStyleId);
+      if (num === MESSAGE_CARD_STEP) return builderConfig.messageCard.message.trim().length > 0;
+      const def = BUILDER_STEPS.find((s) => s.num === num);
+      if (!def?.category) return false;
+      const bucket = num === PACKAGING_EXTRAS_STEP ? builderConfig.packagingExtras : builderConfig.selectedProducts;
+      return bucket.some((sel) => {
+        const prod = catalog.products.find((p) => p.id === sel.productId);
+        return prod?.category === def.category;
+      });
+    },
+    [catalog, builderConfig]
+  );
+
+  const updateMessageCard = useCallback(
+    (patch: Partial<MessageCardConfig>) => {
+      setBuilderConfig((prev) => ({
+        ...prev,
+        messageCard: { ...prev.messageCard, ...patch },
+      }));
+    },
+    [setBuilderConfig]
+  );
+
+  if (loading || (!catalog && !error)) {
+    return (
+      <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-16">
+        <LoadingSpinner label={tr('Opening Gift Box Builder…', 'গিফট বক্স বিল্ডার খোলা হচ্ছে…')} />
+      </div>
+    );
+  }
+
+  if (!catalog || !capacitySummary) {
+    return (
+      <div className="max-w-lg mx-auto px-4 py-16 text-center space-y-4">
+        <div className="bg-white border border-[#E7DDD5] rounded-2xl p-8 space-y-4">
+          <h1 className="font-display text-2xl font-semibold text-[#231F20]">
+            {tr('Could not load the Gift Box Builder', 'গিফট বক্স বিল্ডার লোড করা যায়নি')}
+          </h1>
+          <p className="text-sm text-[#6F6561]">
+            {error ||
+              tr(
+                'Your saved builder data looks incomplete. Resetting usually fixes this right away.',
+                'আপনার সেভ করা বিল্ডার তথ্য অসম্পূর্ণ মনে হচ্ছে। রিসেট করলে সাধারণত এটি ঠিক হয়ে যায়।'
+              )}
+          </p>
+          <div className="flex flex-wrap items-center justify-center gap-3">
+            <Button
+              variant="primary"
+              size="md"
+              onClick={() => {
+                resetBuilder();
+                refreshCatalog();
+              }}
+            >
+              {tr('Reset & Reload Builder', 'রিসেট করে পুনরায় লোড করুন')}
+            </Button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  const breakdown = calculateGiftBoxPrice(builderConfig, catalog);
+  const selectedPaper = catalog.wrappingPapers.find((w) => w.id === builderConfig.wrappingPaperId) || null;
+  const selectedRibbonType = catalog.ribbonTypes.find((r) => r.id === builderConfig.ribbonTypeId) || null;
+  const selectedRibbonColor = catalog.ribbonColors.find((c) => c.id === builderConfig.ribbonColorId) || null;
+  const selectedCard = catalog.cardDesigns.find((c) => c.id === builderConfig.messageCard.designId) || null;
+  const progressPercent = Math.round((builderStep / TOTAL_BUILDER_STEPS) * 100);
+
+  const getQtyInBox = (bucket: 'selectedProducts' | 'packagingExtras', productId: string, variantId: string) =>
+    builderConfig[bucket].find((i) => i.productId === productId && i.variantId === variantId)?.quantity ?? 0;
+
+  const handleAddToBagAndCheckout = () => {
+    if (!builderConfig.boxId) {
+      notify(
+        tr('Please select a gift box in Step 01 first.', 'দয়া করে প্রথমে ধাপ ০১-এ একটি গিফট বক্স নির্বাচন করুন।'),
+        'error'
+      );
+      setBuilderStep(1);
+      return;
+    }
+    addCustomBoxToCart(builderConfig);
+    navigate('cart');
+  };
+
+  const handleOrderNow = () => {
+    if (!builderConfig.boxId) {
+      notify(
+        tr('Please select a gift box in Step 01 first.', 'দয়া করে প্রথমে ধাপ ০১-এ একটি গিফট বক্স নির্বাচন করুন।'),
+        'error'
+      );
+      setBuilderStep(1);
+      return;
+    }
+    addCustomBoxToCart(builderConfig);
+    setMobileSummaryOpen(false);
+    navigate('checkout');
+  };
+
+  const renderSummaryBody = () => (
+    <div className="space-y-4">
+      <GiftBoxPreview config={builderConfig} catalog={catalog} compact />
+
+      <CapacityMonitor
+        summary={capacitySummary}
+        onSwitchBox={() => {
+          setMobileSummaryOpen(false);
+          handleGoStep(1);
+        }}
+      />
+
+      {capacitySummary.incompatibleItems.length > 0 && (
+        <div className="rounded-xl border border-[#EBB8BF] bg-[#FDF4F5] p-3 text-[11px] text-[#8B1A29] space-y-1">
+          <p className="font-semibold flex items-center gap-1.5">
+            <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+            Review items for this box
+          </p>
+          {capacitySummary.incompatibleItems.map((it) => (
+            <p key={`${it.bucket}-${it.product.id}-${it.variant.id}`} className="leading-snug">
+              • <strong>{it.product.name}</strong> ({it.variant.label}) — {it.fitReason || 'Too large for selected box'}
+            </p>
+          ))}
+        </div>
+      )}
+
+      <div className="space-y-2.5 text-sm">
+        <div className="flex items-start justify-between gap-2 pb-2 border-b border-[#EFE7DF]">
+          <div>
+            <p className="font-medium text-[#231F20]">
+              {selectedBox ? selectedBox.colorName : tr('Gift Box (required)', 'গিফট বক্স (আবশ্যিক)')}
+            </p>
+            <p className="text-xs text-[#6F6561]">
+              {selectedBox ? selectedBox.dimensions : tr('Select in Step 01', 'ধাপ ০১-এ নির্বাচন করুন')}
+            </p>
+          </div>
+          {selectedBox ? (
+            <PriceText amount={breakdown.boxPrice} size="sm" />
+          ) : (
+            <span className="text-sm text-[#8A7E79]">—</span>
+          )}
+        </div>
+
+        <div className="flex items-start justify-between gap-2">
+          <div>
+            <p className="text-[#231F20]">
+              {selectedPaper ? selectedPaper.name : tr('Wrapping Paper', 'র‍্যাপিং পেপার')}
+            </p>
+            {!selectedPaper && (
+              <button
+                type="button"
+                onClick={() => handleGoStep(2)}
+                className="text-xs text-[#B86B77] underline cursor-pointer"
+              >
+                {tr('Choose wrap', 'র‍্যাপ বাছুন')}
+              </button>
+            )}
+          </div>
+          {selectedPaper ? (
+            <PriceText
+              amount={breakdown.wrappingPrice}
+              size="sm"
+              freeLabel="Free"
+              className="font-normal text-[#5A514D]"
+            />
+          ) : (
+            <span className="text-sm text-[#8A7E79]">—</span>
+          )}
+        </div>
+
+        <div className="flex items-start justify-between gap-2">
+          <div>
+            <p className="text-[#231F20]">
+              {selectedRibbonType ? selectedRibbonType.name : tr('Ribbon & Bow', 'রিবন ও বো')}
+            </p>
+            {selectedRibbonColor || builderConfig.bowStyleId ? (
+              <p className="text-xs text-[#6F6561]">
+                {[
+                  selectedRibbonColor?.name,
+                  catalog.bowStyles.find((b) => b.id === builderConfig.bowStyleId)?.name,
+                ]
+                  .filter(Boolean)
+                  .join(' · ')}
+              </p>
+            ) : !selectedRibbonType ? (
+              <button
+                type="button"
+                onClick={() => handleGoStep(3)}
+                className="text-xs text-[#B86B77] underline cursor-pointer"
+              >
+                {tr('Choose ribbon', 'রিবন বাছুন')}
+              </button>
+            ) : null}
+          </div>
+          {selectedRibbonType || builderConfig.bowStyleId ? (
+            <PriceText
+              amount={breakdown.ribbonPrice + breakdown.bowPrice}
+              size="sm"
+              className="font-normal text-[#5A514D]"
+            />
+          ) : (
+            <span className="text-sm text-[#8A7E79]">—</span>
+          )}
+        </div>
+
+        {builderConfig.selectedProducts.length > 0 && (
+          <div className="pt-2 border-t border-[#EFE7DF] space-y-2">
+            <p className="text-xs font-semibold text-[#6F6561]">
+              {tr('Selected Gifts', 'নির্বাচিত উপহার')} ({num(breakdown.itemCount)})
+            </p>
+            <ul className="space-y-2 max-h-48 overflow-y-auto scroll-subtle pr-1">
+              {builderConfig.selectedProducts.map((sel) => {
+                const { product, variant } = findProductAndVariant(
+                  catalog.products,
+                  sel.productId,
+                  sel.variantId
+                );
+                if (!product || !variant) return null;
+                return (
+                  <li
+                    key={`${sel.productId}-${sel.variantId}`}
+                    className="flex items-start justify-between gap-2 text-xs"
+                  >
+                    <div className="min-w-0 flex-1">
+                      <p className="font-medium text-[#231F20] truncate">{product.name}</p>
+                      <p className="text-[#6F6561] truncate">{variant.label}</p>
+                      <div className="mt-1 inline-flex items-center gap-1.5">
+                        <QuantityStepper
+                          value={sel.quantity}
+                          onDecrement={() =>
+                            toggleBoxItem('selectedProducts', sel.productId, sel.variantId, -1)
+                          }
+                          onIncrement={() =>
+                            toggleBoxItem('selectedProducts', sel.productId, sel.variantId, 1)
+                          }
+                          size="xs"
+                          label={product.name}
+                        />
+                        <IconButton
+                          label={tr(`Delete ${product.name}`, `${product.name} মুছুন`)}
+                          tone="danger"
+                          size="xs"
+                          onClick={() =>
+                            toggleBoxItem('selectedProducts', sel.productId, sel.variantId, -sel.quantity)
+                          }
+                          className="ml-1"
+                        >
+                          <Trash2 className="w-3 h-3" />
+                        </IconButton>
+                      </div>
+                    </div>
+                    <PriceText amount={variant.price * sel.quantity} size="xs" />
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        )}
+
+        <div className="flex items-start justify-between gap-2 pt-2 border-t border-[#EFE7DF]">
+          <div>
+            <p className="text-[#231F20]">
+              {selectedCard ? selectedCard.name : tr('Message Card', 'মেসেজ কার্ড')}
+            </p>
+            {selectedCard ? (
+              <p className="text-xs text-[#6F6561]">
+                {builderConfig.messageCard.message.trim()
+                  ? `"${builderConfig.messageCard.message.trim().slice(0, 28)}${
+                      builderConfig.messageCard.message.trim().length > 28 ? '…' : ''
+                    }"`
+                  : tr('No note written yet', 'এখনো কোনো নোট লেখা হয়নি')}
+              </p>
+            ) : (
+              <button
+                type="button"
+                onClick={() => handleGoStep(MESSAGE_CARD_STEP)}
+                className="text-xs text-[#B86B77] underline cursor-pointer"
+              >
+                {tr('Choose card', 'কার্ড বাছুন')}
+              </button>
+            )}
+          </div>
+          {selectedCard ? (
+            <PriceText
+              amount={breakdown.cardPrice}
+              size="sm"
+              freeLabel="Free"
+              className="font-normal text-[#5A514D]"
+            />
+          ) : (
+            <span className="text-sm text-[#8A7E79]">—</span>
+          )}
+        </div>
+
+        {builderConfig.packagingExtras.length > 0 && (
+          <div className="pt-2 border-t border-[#EFE7DF] space-y-1.5">
+            <p className="text-xs font-semibold text-[#6F6561]">
+              {tr('Packaging Extras', 'প্যাকেজিং এক্সট্রা')} ({num(breakdown.packagingCount)})
+            </p>
+            {builderConfig.packagingExtras.map((sel) => {
+              const { product, variant } = findProductAndVariant(
+                catalog.products,
+                sel.productId,
+                sel.variantId
+              );
+              if (!product || !variant) return null;
+              return (
+                <div
+                  key={`pkg-${sel.productId}-${sel.variantId}`}
+                  className="flex items-center justify-between gap-2 text-xs"
+                >
+                  <span className="truncate text-[#231F20]">
+                    {product.name} ×{num(sel.quantity)}
+                  </span>
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    <PriceText amount={variant.price * sel.quantity} size="xs" className="font-normal text-[#5A514D]" />
+                    <button
+                      type="button"
+                      onClick={() =>
+                        toggleBoxItem('packagingExtras', sel.productId, sel.variantId, -sel.quantity)
+                      }
+                      aria-label={tr(`Remove ${product.name}`, `${product.name} সরান`)}
+                      className="text-[#9E3D47] hover:opacity-70 cursor-pointer"
+                    >
+                      <X className="w-3 h-3" />
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </div>
+
+      <div className="pt-3 border-t border-[#D9CCC1] space-y-1">
+        <div className="flex items-baseline justify-between">
+          <span className="text-sm font-medium text-[#5A514D]">
+            {tr('Box Subtotal', 'বক্সের মূল্য')}
+          </span>
+          <PriceText amount={breakdown.subtotal} size="2xl" className="font-display" />
+        </div>
+        <p className="text-[11px] text-[#6F6561]">
+          {tr(
+            `Delivery inside Dhaka ${price(catalog.delivery.insideDhakaCharge)} · outside ${price(catalog.delivery.outsideDhakaCharge)} (calculated at checkout)`,
+            `ডেলিভারি ঢাকার ভেতরে ${price(catalog.delivery.insideDhakaCharge)} · বাইরে ${price(catalog.delivery.outsideDhakaCharge)} (চেকআউটে হিসাব হবে)`
+          )}
+        </p>
+      </div>
+
+      <div className="space-y-2 pt-1">
+        <Button
+          variant="primary"
+          size="md"
+          fullWidth
+          onClick={handleAddToBagAndCheckout}
+          disabled={!builderConfig.boxId}
+          leftIcon={<ShoppingBag className="w-4 h-4" />}
+        >
+          {tr('Add Custom Box to Bag', 'কাস্টম বক্স ব্যাগে যোগ করুন')}
+        </Button>
+
+        <div className="grid grid-cols-2 gap-2">
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => saveBoxToAccount(builderConfig)}
+            leftIcon={<Bookmark className="w-3.5 h-3.5" />}
+          >
+            {tr('Save Box', 'বক্স সেভ করুন')}
+          </Button>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={resetBuilder}
+            leftIcon={<RotateCcw className="w-3.5 h-3.5" />}
+            className="text-[#6F6561] hover:text-[#231F20]"
+          >
+            {tr('Start Over', 'নতুন করে শুরু')}
+          </Button>
+        </div>
+      </div>
+    </div>
+  );
+
+  return (
+    <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-6 lg:py-8 pb-28 lg:pb-12">
+      {/* Top Progress Header */}
+      <div className="mb-6 pb-5 border-b border-[#E7DDD5] flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+        <div>
+          <p className="text-xs font-medium text-[#8A756E] tabular-nums">
+            {tr(
+              `Step ${String(builderStep).padStart(2, '0')} of ${TOTAL_BUILDER_STEPS} · ${progressPercent}% complete`,
+              `ধাপ ${num(String(builderStep).padStart(2, '0'))} / ${num(TOTAL_BUILDER_STEPS)} · ${num(progressPercent)}% সম্পন্ন`
+            )}
+          </p>
+          <h1 className="mt-1 font-display text-2xl min-[400px]:text-3xl sm:text-4xl font-semibold text-[#231F20]">
+            {stepLabel(activeStepDef.num, activeStepDef.label)}
+          </h1>
+        </div>
+        <div className="w-full sm:w-64">
+          <div className="h-1.5 w-full bg-[#EAE0D6] rounded-full overflow-hidden">
+            <div
+              className="h-full bg-[#B86B77] transition-all duration-300"
+              style={{ width: `${progressPercent}%` }}
+            />
+          </div>
+        </div>
+      </div>
+
+      {/* Main 3-Column Builder Grid */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-7 items-start">
+        <BuilderStepRail
+          activeStep={builderStep}
+          hasBox={Boolean(builderConfig.boxId)}
+          isCompleted={isStepCompleted}
+          onGoStep={handleGoStep}
+        />
+
+        {/* CENTER: Step Content */}
+        <section className="lg:col-span-6 xl:col-span-7 min-w-0">
+          <AnimatePresence mode="wait" initial={false}>
+            <motion.div
+              key={builderStep}
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -6 }}
+              transition={{ duration: 0.18 }}
+            >
+              {/* STEP 01: SELECT GIFT BOX */}
+              {builderStep === 1 && (
+                <div>
+                  <p className="text-sm text-[#6F6561] mb-4">
+                    {tr(
+                      'Select one box size and finish to start your build. Prices reflect exact outer dimensions and board quality.',
+                      'শুরু করতে একটি বক্সের সাইজ ও ফিনিশ নির্বাচন করুন। প্রতিটি বক্সের সঠিক মূল্য তার মাপ ও বোর্ডের মান অনুযায়ী দেখানো হয়েছে।'
+                    )}
+                  </p>
+                  <div className="mb-5">
+                    <FilterChipBar
+                      items={availableBoxColorTabs}
+                      activeKey={boxColorFilter}
+                      onSelect={(k) => setBoxColorFilter(k as BoxColorKey | 'all')}
+                    />
+                  </div>
+                  <div className="grid grid-cols-2 xl:grid-cols-3 gap-2.5 sm:gap-4">
+                    {filteredBoxes.slice(0, visibleLimit).map((box) => {
+                      const testSummary = calculateBoxCapacity({ ...builderConfig, boxId: box.id }, catalog);
+                      const hasConflict =
+                        builderConfig.selectedProducts.length > 0 &&
+                        (testSummary.incompatibleItems.length > 0 ||
+                          testSummary.usedCapacityUnits > testSummary.maxCapacityUnits ||
+                          testSummary.usedWeightGrams > testSummary.maxWeightGrams);
+                      const reason =
+                        testSummary.incompatibleItems.length > 0
+                          ? `${testSummary.incompatibleItems.length} packed item${
+                              testSummary.incompatibleItems.length === 1 ? '' : 's'
+                            } won't fit`
+                          : testSummary.usedCapacityUnits > testSummary.maxCapacityUnits
+                          ? `Exceeds ${testSummary.maxCapacityUnits} unit capacity`
+                          : testSummary.usedWeightGrams > testSummary.maxWeightGrams
+                          ? `Exceeds ${testSummary.boxSpecs?.maxWeightKg} kg limit`
+                          : undefined;
+                      return (
+                        <BoxOptionCard
+                          key={box.id}
+                          box={box}
+                          selected={builderConfig.boxId === box.id}
+                          tooSmall={hasConflict}
+                          tooSmallReason={reason}
+                          onSelect={handleSelectBox}
+                        />
+                      );
+                    })}
+                  </div>
+                  <ShowMoreBar
+                    shownCount={visibleLimit}
+                    totalCount={filteredBoxes.length}
+                    pageSize={ITEMS_PER_PAGE}
+                    itemLabel={tr('boxes', 'বক্স')}
+                    allLabel={`${tr('All Boxes', 'সব বক্স')} (${num(filteredBoxes.length)})`}
+                    onShowMore={() => setVisibleLimit((prev) => prev + ITEMS_PER_PAGE)}
+                    onShowAll={() => setVisibleLimit(filteredBoxes.length)}
+                    onShowLess={() => setVisibleLimit(ITEMS_PER_PAGE)}
+                  />
+                </div>
+              )}
+
+              {/* STEP 02: WRAPPING PAPER */}
+              {builderStep === 2 && (
+                <div>
+                  <p className="text-sm text-[#6F6561] mb-4 sm:mb-5">
+                    {tr(
+                      'Pick any of our 5 signature bow-and-heart wrapping papers. Tap a paper to preview it wrapped directly over your selected box.',
+                      'আমাদের যেকোনো সিগনেচার র‍্যাপিং পেপার বেছে নিন। কোনো পেপারে ট্যাপ করলে আপনার নির্বাচিত বক্সে সরাসরি প্রিভিউ দেখতে পারবেন।'
+                    )}
+                  </p>
+                  <div className="lg:hidden mb-5">
+                    <GiftBoxPreview config={builderConfig} catalog={catalog} compact />
+                  </div>
+                  {(() => {
+                    const activePapers = catalog.wrappingPapers.filter((w) => w.isActive);
+                    return (
+                      <>
+                        <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 sm:gap-4">
+                          {activePapers.slice(0, visibleLimit).map((paper) => (
+                            <WrapPaperCard
+                              key={paper.id}
+                              paper={paper}
+                              selected={builderConfig.wrappingPaperId === paper.id}
+                              onSelect={handleSelectPaper}
+                            />
+                          ))}
+                        </div>
+                        <ShowMoreBar
+                          shownCount={visibleLimit}
+                          totalCount={activePapers.length}
+                          pageSize={ITEMS_PER_PAGE}
+                          itemLabel={tr('papers', 'পেপার')}
+                          allLabel={`${tr('All Papers', 'সব পেপার')} (${num(activePapers.length)})`}
+                          onShowMore={() => setVisibleLimit((prev) => prev + ITEMS_PER_PAGE)}
+                          onShowAll={() => setVisibleLimit(activePapers.length)}
+                          onShowLess={() => setVisibleLimit(ITEMS_PER_PAGE)}
+                        />
+                      </>
+                    );
+                  })()}
+                </div>
+              )}
+
+              {/* STEP 03: RIBBON & BOW */}
+              {builderStep === 3 && (
+                <div className="space-y-8">
+                  <div>
+                    <h2 className="font-display text-xl font-semibold text-[#231F20] mb-1">
+                      {tr('1. Ribbon Material', '১. রিবনের ধরন')}
+                    </h2>
+                    <p className="text-xs text-[#6F6561] mb-4">
+                      {tr('Pick the texture and weave for your box strap.', 'আপনার বক্সের রিবনের ধরন ও ফিনিশ বেছে নিন।')}
+                    </p>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      {catalog.ribbonTypes
+                        .filter((r) => r.isAvailable)
+                        .map((rt) => (
+                          <RibbonTypeCard
+                            key={rt.id}
+                            ribbon={rt}
+                            selected={builderConfig.ribbonTypeId === rt.id}
+                            onSelect={handleSelectRibbonType}
+                          />
+                        ))}
+                    </div>
+                  </div>
+
+                  <div>
+                    <h2 className="font-display text-xl font-semibold text-[#231F20] mb-1">
+                      {tr('2. Ribbon Color', '২. রিবনের রঙ')}
+                    </h2>
+                    <p className="text-xs text-[#6F6561] mb-4">
+                      {tr('Selected:', 'নির্বাচিত:')}{' '}
+                      <span className="font-medium text-[#231F20]">
+                        {selectedRibbonColor?.name || tr('None selected', 'কিছু নির্বাচন করা হয়নি')}
+                      </span>
+                    </p>
+                    {(() => {
+                      const availableColors = catalog.ribbonColors.filter((c) => c.isAvailable);
+                      return (
+                        <>
+                          <div className="grid grid-cols-2 min-[380px]:grid-cols-3 sm:grid-cols-5 gap-2 sm:gap-3">
+                            {availableColors.slice(0, ribbonColorLimit).map((col) => (
+                              <RibbonColorSwatch
+                                key={col.id}
+                                color={col}
+                                selected={builderConfig.ribbonColorId === col.id}
+                                onSelect={handleSelectRibbonColor}
+                              />
+                            ))}
+                          </div>
+                          <ShowMoreBar
+                            shownCount={ribbonColorLimit}
+                            totalCount={availableColors.length}
+                            pageSize={ITEMS_PER_PAGE}
+                            itemLabel={tr('colors', 'রঙ')}
+                            allLabel={`${tr('All Colors', 'সব রঙ')} (${num(availableColors.length)})`}
+                            onShowMore={() => setRibbonColorLimit((prev) => prev + ITEMS_PER_PAGE)}
+                            onShowAll={() => setRibbonColorLimit(availableColors.length)}
+                            onShowLess={() => setRibbonColorLimit(ITEMS_PER_PAGE)}
+                          />
+                        </>
+                      );
+                    })()}
+                  </div>
+
+                  <div>
+                    <h2 className="font-display text-xl font-semibold text-[#231F20] mb-1">
+                      {tr('3. Bow Style', '৩. বো-এর স্টাইল')}
+                    </h2>
+                    <p className="text-xs text-[#6F6561] mb-4 flex items-center gap-1.5">
+                      <span>{tr('Selected ribbon color:', 'নির্বাচিত রিবনের রঙ:')}</span>
+                      {selectedRibbonColor ? (
+                        <>
+                          <span
+                            className="inline-block w-3 h-3 rounded-full border border-black/15"
+                            style={{ backgroundColor: selectedRibbonColor.hex }}
+                          />
+                          <span className="font-medium text-[#231F20]">
+                            {selectedRibbonColor.name}
+                          </span>
+                        </>
+                      ) : (
+                        <span className="font-medium text-[#231F20]">
+                          {tr('None selected', 'কিছু নির্বাচন করা হয়নি')}
+                        </span>
+                      )}
+                    </p>
+                    {(() => {
+                      const availableBows = catalog.bowStyles.filter((b) => b.isAvailable);
+                      return (
+                        <>
+                          <div className="grid grid-cols-2 sm:grid-cols-3 gap-3.5">
+                            {availableBows.slice(0, bowLimit).map((bow) => (
+                              <BowStyleCard
+                                key={bow.id}
+                                bow={bow}
+                                selected={builderConfig.bowStyleId === bow.id}
+                                selectedRibbonColor={selectedRibbonColor}
+                                onSelect={handleSelectBow}
+                              />
+                            ))}
+                          </div>
+                          <ShowMoreBar
+                            shownCount={bowLimit}
+                            totalCount={availableBows.length}
+                            pageSize={ITEMS_PER_PAGE}
+                            itemLabel={tr('bow styles', 'বো স্টাইল')}
+                            allLabel={`${tr('All Styles', 'সব স্টাইল')} (${num(availableBows.length)})`}
+                            onShowMore={() => setBowLimit((prev) => prev + ITEMS_PER_PAGE)}
+                            onShowAll={() => setBowLimit(availableBows.length)}
+                            onShowLess={() => setBowLimit(ITEMS_PER_PAGE)}
+                          />
+                        </>
+                      );
+                    })()}
+                  </div>
+                </div>
+              )}
+
+              {/* STEPS 04–06 & 08: PRODUCT PICKERS */}
+              {activeStepDef.category && (
+                <div>
+                  {selectedBox && (
+                    <div className="mb-4">
+                      <CapacityMonitor
+                        summary={capacitySummary}
+                        compact
+                        onSwitchBox={() => handleGoStep(1)}
+                      />
+                    </div>
+                  )}
+
+                  <div className="flex flex-col sm:flex-row sm:items-center gap-3 mb-4">
+                    <div className="relative flex-1">
+                      <Search className="w-4 h-4 text-[#8A7E79] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                      <Input
+                        type="search"
+                        value={searchQuery}
+                        onChange={(e) => setSearchQuery(e.target.value)}
+                        placeholder={tr(
+                          `Search ${activeStepDef.label.toLowerCase()}…`,
+                          `${stepLabel(activeStepDef.num, activeStepDef.label)} খুঁজুন…`
+                        )}
+                        className="pl-9 py-2"
+                      />
+                    </div>
+                    <div className="flex items-center justify-between sm:justify-end gap-3 shrink-0">
+                      {selectedBox && builderStep !== PACKAGING_EXTRAS_STEP && incompatibleHiddenCount > 0 && (
+                        <label className="inline-flex items-center gap-1.5 text-xs text-[#5A514D] cursor-pointer whitespace-nowrap">
+                          <input
+                            type="checkbox"
+                            checked={compatibleOnly}
+                            onChange={(e) => setCompatibleOnly(e.target.checked)}
+                            className="accent-[#B86B77]"
+                          />
+                          {tr('Fits my box', 'আমার বক্সে ধরবে')} ({num(activeCategoryProducts.length - incompatibleHiddenCount)})
+                        </label>
+                      )}
+                      <span className="text-xs text-[#6F6561] tabular-nums whitespace-nowrap">
+                        {num(visibleProducts.length)} {tr('items', 'টি আইটেম')}
+                      </span>
+                    </div>
+                  </div>
+
+                  {subcategories.length > 2 && (
+                    <div className="mb-5">
+                      <FilterChipBar
+                        items={subcategories}
+                        activeKey={subFilter}
+                        onSelect={setSubFilter}
+                      />
+                    </div>
+                  )}
+
+                  {visibleProducts.length === 0 ? (
+                    <div className="rounded-xl border border-[#E7DDD5] bg-white p-10 text-center text-sm text-[#6F6561] space-y-2">
+                      <p>{tr('No matching items fit inside your selected box.', 'আপনার নির্বাচিত বক্সের সাথে মিলে এমন কোনো পণ্য পাওয়া যায়নি।')}</p>
+                      {compatibleOnly && incompatibleHiddenCount > 0 && (
+                        <button
+                          type="button"
+                          onClick={() => setCompatibleOnly(false)}
+                          className="text-xs font-semibold text-[#B86B77] underline cursor-pointer"
+                        >
+                          {tr(
+                            `Show ${incompatibleHiddenCount} item${incompatibleHiddenCount === 1 ? '' : 's'} for larger boxes`,
+                            `বড় বক্সের জন্য আরও ${num(incompatibleHiddenCount)}টি পণ্য দেখুন`
+                          )}
+                        </button>
+                      )}
+                    </div>
+                  ) : (
+                    <>
+                      <div className="grid grid-cols-2 xl:grid-cols-3 gap-2.5 sm:gap-4">
+                        {visibleProducts.slice(0, visibleLimit).map((product) => {
+                          const bucket =
+                            builderStep === PACKAGING_EXTRAS_STEP
+                              ? 'packagingExtras'
+                              : 'selectedProducts';
+                          return (
+                            <ProductCard
+                              key={product.id}
+                              product={product}
+                              mode="builder"
+                              selectedBox={selectedBox}
+                              getQtyInBox={(pid, vid) => getQtyInBox(bucket, pid, vid)}
+                              onAdjustBox={(pid, vid, delta) => toggleBoxItem(bucket, pid, vid, delta)}
+                            />
+                          );
+                        })}
+                      </div>
+                      <ShowMoreBar
+                        shownCount={visibleLimit}
+                        totalCount={visibleProducts.length}
+                        pageSize={ITEMS_PER_PAGE}
+                        itemLabel={tr('products', 'পণ্য')}
+                        allLabel={`${tr('All Products', 'সব পণ্য')} (${num(visibleProducts.length)})`}
+                        onShowMore={() => setVisibleLimit((prev) => prev + ITEMS_PER_PAGE)}
+                        onShowAll={() => setVisibleLimit(visibleProducts.length)}
+                        onShowLess={() => setVisibleLimit(ITEMS_PER_PAGE)}
+                      />
+                    </>
+                  )}
+
+                  {builderStep !== PACKAGING_EXTRAS_STEP && smartSuggestions.length > 0 && (
+                    <SmartSuggestions
+                      suggestions={smartSuggestions}
+                      remainingUnits={capacitySummary.remainingCapacityUnits}
+                      remainingWeightGrams={capacitySummary.remainingWeightGrams}
+                      onAddSuggestion={handleAddSuggestion}
+                    />
+                  )}
+                </div>
+              )}
+
+              {/* STEP 07: MESSAGE CARD */}
+              {builderStep === MESSAGE_CARD_STEP && (
+                <div className="space-y-6">
+                  <div>
+                    <h2 className="font-display text-xl font-semibold text-[#231F20] mb-1">
+                      {tr('Card Design', 'কার্ডের ডিজাইন')}
+                    </h2>
+                    <p className="text-xs text-[#6F6561] mb-4">
+                      {tr(
+                        'Basic cards are complimentary; premium & custom photo cards have individual pricing.',
+                        'বেসিক কার্ড সম্পূর্ণ ফ্রি; প্রিমিয়াম ও কাস্টম ফটো কার্ডের আলাদা মূল্য রয়েছে।'
+                      )}
+                    </p>
+                    {(() => {
+                      const activeCards = catalog.cardDesigns.filter((c) => c.isActive);
+                      return (
+                        <>
+                          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                            {activeCards.slice(0, cardLimit).map((card) => {
+                              const displayPrice =
+                                card.tier === 'basic'
+                                  ? catalog.settings.basicCardPrice
+                                  : card.price || catalog.settings.premiumCardPrice;
+                              return (
+                                <CardDesignOption
+                                  key={card.id}
+                                  card={card}
+                                  displayPrice={displayPrice}
+                                  selected={builderConfig.messageCard.designId === card.id}
+                                  onSelect={handleSelectCard}
+                                />
+                              );
+                            })}
+                          </div>
+                          <ShowMoreBar
+                            shownCount={cardLimit}
+                            totalCount={activeCards.length}
+                            pageSize={ITEMS_PER_PAGE}
+                            itemLabel={tr('card designs', 'কার্ড ডিজাইন')}
+                            allLabel={`${tr('All Designs', 'সব ডিজাইন')} (${num(activeCards.length)})`}
+                            onShowMore={() => setCardLimit((prev) => prev + ITEMS_PER_PAGE)}
+                            onShowAll={() => setCardLimit(activeCards.length)}
+                            onShowLess={() => setCardLimit(ITEMS_PER_PAGE)}
+                          />
+                        </>
+                      );
+                    })()}
+                  </div>
+
+                  <div className="grid grid-cols-1 xl:grid-cols-2 gap-6 items-start">
+                    <div className="bg-white border border-[#E7DDD5] rounded-xl p-5 space-y-4">
+                      <div className="grid grid-cols-2 gap-3">
+                        <div>
+                          <label className="block text-xs font-medium text-[#5A514D] mb-1">
+                            {tr('To', 'প্রাপক')}
+                          </label>
+                          <Input
+                            type="text"
+                            value={builderConfig.messageCard.toName}
+                            onChange={(e) => updateMessageCard({ toName: e.target.value })}
+                            placeholder={tr('Recipient name', 'প্রাপকের নাম')}
+                            className="py-2"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-xs font-medium text-[#5A514D] mb-1">
+                            {tr('From', 'প্রেরক')}
+                          </label>
+                          <Input
+                            type="text"
+                            value={builderConfig.messageCard.fromName}
+                            onChange={(e) => updateMessageCard({ fromName: e.target.value })}
+                            placeholder={tr('Your name', 'আপনার নাম')}
+                            className="py-2"
+                          />
+                        </div>
+                      </div>
+
+                      <div>
+                        <label className="block text-xs font-medium text-[#5A514D] mb-1">
+                          {tr('Personal Message', 'ব্যক্তিগত বার্তা')}
+                        </label>
+                        <Textarea
+                          rows={4}
+                          maxLength={320}
+                          value={builderConfig.messageCard.message}
+                          onChange={(e) => updateMessageCard({ message: e.target.value })}
+                          placeholder={tr(
+                            'Write something heartfelt to include inside the gift box…',
+                            'গিফট বক্সের ভেতরে রাখার জন্য মনের মতো কিছু লিখুন…'
+                          )}
+                          className="resize-none"
+                        />
+                        <p className="text-[11px] text-[#6F6561] text-right mt-1 tabular-nums">
+                          {num(builderConfig.messageCard.message.length)} / {num(320)}
+                        </p>
+                      </div>
+
+                      <div className="grid grid-cols-1 min-[380px]:grid-cols-3 gap-2.5 sm:gap-3">
+                        <div>
+                          <label className="block text-xs font-medium text-[#5A514D] mb-1">
+                            Font
+                          </label>
+                          <Select
+                            value={builderConfig.messageCard.fontFamily}
+                            onChange={(e) =>
+                              updateMessageCard({
+                                fontFamily: e.target.value as MessageCardConfig['fontFamily'],
+                              })
+                            }
+                            className="bg-[#FAF6F2] px-2 py-2 text-xs"
+                          >
+                            <option value="sans">{tr('Regular', 'সাধারণ')}</option>
+                            <option value="serif">{tr('Medium', 'মাঝারি')}</option>
+                            <option value="script">{tr('Classic', 'ক্লাসিক')}</option>
+                          </Select>
+                        </div>
+                        <div>
+                          <label className="block text-xs font-medium text-[#5A514D] mb-1">
+                            Size
+                          </label>
+                          <Select
+                            value={builderConfig.messageCard.fontSize}
+                            onChange={(e) =>
+                              updateMessageCard({
+                                fontSize: e.target.value as MessageCardConfig['fontSize'],
+                              })
+                            }
+                            className="bg-[#FAF6F2] px-2 py-2 text-xs"
+                          >
+                            <option value="sm">Small</option>
+                            <option value="md">Medium</option>
+                            <option value="lg">Large</option>
+                          </Select>
+                        </div>
+                        <div>
+                          <label className="block text-xs font-medium text-[#5A514D] mb-1">
+                            Align
+                          </label>
+                          <Select
+                            value={builderConfig.messageCard.alignment}
+                            onChange={(e) =>
+                              updateMessageCard({
+                                alignment: e.target.value as MessageCardConfig['alignment'],
+                              })
+                            }
+                            className="bg-[#FAF6F2] px-2 py-2 text-xs"
+                          >
+                            <option value="left">Left</option>
+                            <option value="center">Center</option>
+                            <option value="right">Right</option>
+                          </Select>
+                        </div>
+                      </div>
+
+                      <div>
+                        <label className="block text-xs font-medium text-[#5A514D] mb-2">
+                          Ink Color
+                        </label>
+                        <div className="flex items-center gap-2">
+                          {['#231F20', '#5B202D', '#8B5A3C', '#24362C', '#C9A255', '#F9F3EE'].map(
+                            (hex) => (
+                              <button
+                                key={hex}
+                                type="button"
+                                onClick={() => updateMessageCard({ fontColor: hex })}
+                                aria-label={`Ink color ${hex}`}
+                                className={`w-7 h-7 rounded-full border cursor-pointer transition-transform ${
+                                  builderConfig.messageCard.fontColor === hex
+                                    ? 'scale-110 ring-2 ring-[#B86B77] ring-offset-1'
+                                    : 'border-black/20'
+                                }`}
+                                style={{ backgroundColor: hex }}
+                              />
+                            )
+                          )}
+                        </div>
+                      </div>
+                    </div>
+
+                    <div>
+                      <p className="text-xs font-medium text-[#6F6561] mb-2">Live Card Preview</p>
+                      <MessageCardPreview
+                        design={selectedCard || undefined}
+                        config={builderConfig.messageCard}
+                      />
+                    </div>
+                  </div>
+                </div>
+              )}
+            </motion.div>
+          </AnimatePresence>
+
+          <BuilderStepNav
+            step={builderStep}
+            onPrev={() => handleGoStep(builderStep - 1)}
+            onNext={() => handleGoStep(builderStep + 1)}
+            onFinish={handleAddToBagAndCheckout}
+          />
+        </section>
+
+        {/* RIGHT: Sticky Live Order Summary */}
+        <aside className="hidden lg:block lg:col-span-4 xl:col-span-3 sticky top-24">
+          <div className="bg-white border border-[#E7DDD5] rounded-2xl p-4 shadow-[0_14px_34px_-22px_rgba(35,31,32,0.2)]">
+            <h2 className="font-display text-lg font-semibold text-[#231F20] mb-3">
+              {tr('Your Gift Box', 'আপনার গিফট বক্স')}
+            </h2>
+            {renderSummaryBody()}
+          </div>
+        </aside>
+      </div>
+
+      {/* Mobile Floating Summary Bar */}
+      {mobileSummaryOpen && (
+        <div
+          onClick={() => setMobileSummaryOpen(false)}
+          className="lg:hidden fixed inset-0 z-30 bg-black/35 backdrop-blur-[1px]"
+          aria-hidden="true"
+        />
+      )}
+      <div className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-white border-t border-[#E7DDD5] shadow-[0_-6px_24px_rgba(35,31,32,0.1)] pb-safe rounded-t-2xl overflow-hidden">
+        {!mobileSummaryOpen && selectedBox && <CapacityProgressStrip summary={capacitySummary} />}
+        {mobileSummaryOpen && (
+          <div className="max-h-[68vh] overflow-y-auto p-4 border-b border-[#E7DDD5] bg-[#FCF9F6] rounded-t-2xl">
+            <div className="flex items-center justify-between mb-3">
+              <h2 className="font-display text-lg font-semibold text-[#231F20]">
+                {tr('Your Gift Box', 'আপনার গিফট বক্স')}
+              </h2>
+              <IconButton
+                label={tr('Close summary', 'সামারি বন্ধ করুন')}
+                tone="default"
+                size="sm"
+                onClick={() => setMobileSummaryOpen(false)}
+              >
+                <X className="w-4 h-4" />
+              </IconButton>
+            </div>
+            {renderSummaryBody()}
+          </div>
+        )}
+        <div className="px-2.5 min-[380px]:px-3.5 py-2.5 flex items-center justify-between gap-2">
+          <button
+            type="button"
+            onClick={() => setMobileSummaryOpen((v) => !v)}
+            className="flex items-center gap-1 text-left min-w-0 cursor-pointer"
+          >
+            <div className="min-w-0">
+              <p className="text-[10px] text-[#6F6561] leading-none tabular-nums truncate">
+                {selectedBox
+                  ? `${num(capacitySummary.usedCapacityUnits)}/${num(capacitySummary.maxCapacityUnits)}u · ${num(capacitySummary.effectivePercent)}%`
+                  : `${num(breakdown.itemCount)} ${tr(breakdown.itemCount === 1 ? 'gift' : 'gifts', 'টি উপহার')} · ${tr('View', 'দেখুন')}`}
+              </p>
+              <PriceText amount={breakdown.subtotal} size="md" className="font-bold mt-0.5 block" />
+            </div>
+            {mobileSummaryOpen ? (
+              <ChevronDown className="w-4 h-4 shrink-0 text-[#6F6561]" />
+            ) : (
+              <ChevronUp className="w-4 h-4 shrink-0 text-[#6F6561]" />
+            )}
+          </button>
+          <div className="flex items-center gap-1.5 min-[380px]:gap-2 shrink-0">
+            <Button
+              variant="soft"
+              size="sm"
+              onClick={handleAddToBagAndCheckout}
+              disabled={!builderConfig.boxId}
+              className="px-2.5 min-[380px]:px-3 rounded-xl"
+            >
+              {tr('Bag', 'ব্যাগ')}
+            </Button>
+            <Button
+              variant="primary"
+              size="sm"
+              onClick={handleOrderNow}
+              disabled={!builderConfig.boxId}
+              className="px-2.5 min-[380px]:px-3 rounded-xl"
+            >
+              {tr('Order Now', 'অর্ডার করুন')}
+            </Button>
+          </div>
+        </div>
+      </div>
+
+      <BoxFullModal
+        alert={boxFullAlert}
+        upgradeOptions={upgradeOptions}
+        onDismiss={dismissBoxFullAlert}
+        onSwitchBox={handleSwitchBoxFromModal}
+        onViewAllBoxes={() => {
+          dismissBoxFullAlert();
+          handleGoStep(1);
+        }}
+        onReviewItems={() => {
+          dismissBoxFullAlert();
+          setMobileSummaryOpen(true);
+        }}
+      />
+    </div>
+  );
+}

@@ -1,0 +1,375 @@
+@import "tailwindcss";
+
+:root {
+  /* Reusable language font variables */
+  --font-en: var(--font-inter), "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-bn: var(--font-hind-siliguri), "Hind Siliguri", "Noto Sans Bengali", sans-serif;
+  --font-active: var(--font-en);
+
+  /* Comfortable reading rhythm */
+  --leading-body: 1.6;
+  --leading-heading: 1.25;
+  --leading-button: 1.4;
+
+  /* Responsive bilingual type tokens (English defaults) */
+  --text-hero-size: clamp(2rem, 5.2vw, 3rem);         /* Scales smoothly up to 48px */
+  --text-section-size: clamp(1.5rem, 3vw, 2rem);      /* 24–32px (28–32px desktop) */
+  --text-subheading-size: clamp(1.25rem, 2vw, 1.5rem);/* 20–24px */
+  --text-body-size: clamp(0.875rem, 0.95vw, 1rem);    /* 14–16px */
+  --text-input-size: clamp(0.875rem, 0.95vw, 1rem);   /* 14–16px */
+  --text-label-size: clamp(0.75rem, 0.85vw, 0.875rem);/* 12–14px */
+
+  /* Header measurement token */
+  --site-header-height: 5.75rem;
+}
+
+@media (min-width: 640px) {
+  :root {
+    --site-header-height: 6.25rem;
+    --text-hero-size: clamp(2.5rem, 4.2vw, 3rem);     /* 40–48px */
+    --text-section-size: clamp(1.75rem, 2.5vw, 2rem); /* 28–32px */
+  }
+}
+
+html[lang="bn"] {
+  --font-active: var(--font-bn);
+  --leading-heading: 1.32;
+  --text-hero-size: clamp(1.875rem, 4.8vw, 2.75rem);      /* Scales smoothly up to 44px */
+  --text-section-size: clamp(1.5rem, 2.8vw, 1.875rem);    /* 24–30px */
+  --text-body-size: clamp(0.9375rem, 1vw, 1.0625rem);     /* 15–17px */
+  --text-input-size: clamp(0.9375rem, 1vw, 1rem);         /* 15–16px */
+  --text-label-size: clamp(0.8125rem, 0.9vw, 0.875rem);   /* 13–14px */
+}
+
+@media (min-width: 640px) {
+  html[lang="bn"] {
+    --text-hero-size: clamp(2.25rem, 3.8vw, 2.75rem);     /* 36–44px */
+    --text-section-size: clamp(1.625rem, 2.3vw, 1.875rem);/* 26–30px */
+  }
+}
+
+@theme inline {
+  --font-display: var(--font-active);
+  --font-sans: var(--font-active);
+  --font-mono: var(--font-active);
+
+  --color-canvas: #FCF9F6;
+  --color-surface: #FFFFFF;
+  --color-beige: #F4EDE7;
+  --color-beige-dark: #EAE0D6;
+  --color-hairline: #E7DDD5;
+  --color-ink: #231F20;
+  --color-ink-muted: #6F6561;
+  --color-rose: #B86B77;
+  --color-rose-hover: #9F5561;
+  --color-rose-soft: #F7ECEE;
+  --color-rose-border: #E8CCD1;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-active);
+    font-size: 16px;
+    scroll-behavior: smooth;
+    background-color: var(--color-canvas);
+    color: var(--color-ink);
+    overflow-x: clip;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    font-family: var(--font-active);
+    font-size: var(--text-body-size);
+    font-weight: 400;
+    line-height: var(--leading-body);
+    background-color: var(--color-canvas);
+    color: var(--color-ink);
+    overflow-x: clip;
+    overflow-wrap: break-word;
+  }
+
+  h1, h2, h3, h4, h5, h6, .font-display {
+    font-family: var(--font-active);
+    line-height: var(--leading-heading);
+    letter-spacing: -0.015em;
+  }
+
+  h1 {
+    font-weight: 700;
+  }
+
+  h2, h3 {
+    font-weight: 600;
+  }
+
+  p, li, td, th, dd, dt {
+    line-height: var(--leading-body);
+  }
+
+  button,
+  [role="button"] {
+    font-family: var(--font-active);
+    line-height: var(--leading-button);
+  }
+
+  input,
+  select,
+  textarea {
+    font-family: var(--font-active);
+    font-weight: 400;
+    line-height: 1.5;
+  }
+
+  input::placeholder,
+  textarea::placeholder {
+    font-family: var(--font-active);
+    font-weight: 400;
+  }
+
+  label {
+    font-family: var(--font-active);
+    font-weight: 500;
+    line-height: 1.45;
+  }
+
+  /* Keep Bengali script crisp: normal letter-spacing prevents broken conjuncts & vowel signs */
+  html[lang="bn"] body,
+  html[lang="bn"] h1,
+  html[lang="bn"] h2,
+  html[lang="bn"] h3,
+  html[lang="bn"] h4,
+  html[lang="bn"] p,
+  html[lang="bn"] a,
+  html[lang="bn"] button,
+  html[lang="bn"] input,
+  html[lang="bn"] select,
+  html[lang="bn"] textarea,
+  html[lang="bn"] label,
+  html[lang="bn"] span,
+  html[lang="bn"] li {
+    font-family: var(--font-bn);
+    letter-spacing: 0em;
+  }
+
+  html[lang="bn"] .uppercase {
+    text-transform: none;
+  }
+
+  /* Keep English brand wordmark strictly in Inter regardless of active locale */
+  .font-brand,
+  html[lang="bn"] .font-brand {
+    font-family: var(--font-en);
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+  }
+
+  /* Reusable semantic typography utilities */
+  .type-hero {
+    font-family: var(--font-active);
+    font-size: var(--text-hero-size);
+    font-weight: 700;
+    line-height: 1.22;
+    letter-spacing: -0.02em;
+  }
+  html[lang="bn"] .type-hero {
+    line-height: 1.3;
+    letter-spacing: 0em;
+  }
+
+  .type-section-heading {
+    font-family: var(--font-active);
+    font-size: var(--text-section-size);
+    font-weight: 600;
+    line-height: 1.25;
+    letter-spacing: -0.015em;
+  }
+  html[lang="bn"] .type-section-heading {
+    line-height: 1.34;
+    letter-spacing: 0em;
+  }
+
+  .type-subheading {
+    font-family: var(--font-active);
+    font-size: var(--text-subheading-size);
+    font-weight: 600;
+    line-height: 1.3;
+  }
+
+  .type-product-name {
+    font-family: var(--font-active);
+    font-size: clamp(0.9375rem, 1.15vw, 1.0625rem); /* 15–17px responsive, 16px+ on tablet/desktop */
+    font-weight: 500;
+    line-height: 1.4;
+  }
+  html[lang="bn"] .type-product-name {
+    line-height: 1.48;
+  }
+
+  .type-product-price {
+    font-family: var(--font-active);
+    font-size: clamp(1rem, 1.25vw, 1.25rem); /* 16–20px responsive, 18–20px on tablet/desktop */
+    font-weight: 600;
+    line-height: 1.3;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .type-label {
+    font-family: var(--font-active);
+    font-size: var(--text-label-size);
+    font-weight: 500;
+    line-height: 1.45;
+  }
+
+  img, svg, video, canvas {
+    max-width: 100%;
+  }
+
+  button, a, select, input, textarea {
+    touch-action: manipulation;
+  }
+
+  .text-balance {
+    text-wrap: balance;
+  }
+
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+
+  *:focus-visible {
+    outline: 2px solid var(--color-rose);
+    outline-offset: 2px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+.scroll-subtle::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+.scroll-subtle::-webkit-scrollbar-track {
+  background: transparent;
+}
+.scroll-subtle::-webkit-scrollbar-thumb {
+  background: #DFD3C9;
+  border-radius: 9999px;
+}
+.scroll-subtle::-webkit-scrollbar-thumb:hover {
+  background: #C9B9AC;
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.touch-scroll-x {
+  overflow-x: auto;
+  overflow-y: hidden;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-x pan-y;
+  overscroll-behavior-x: contain;
+}
+.touch-scroll-x button,
+.touch-scroll-x a {
+  touch-action: pan-x pan-y;
+}
+
+.pb-safe {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+.paper-texture {
+  background-image: radial-gradient(rgba(35, 31, 32, 0.03) 1px, transparent 0);
+  background-size: 16px 16px;
+}
+
+.hero-full-screen {
+  min-height: calc(100svh - var(--site-header-height) - 3.75rem - env(safe-area-inset-bottom, 0px));
+}
+
+@media (min-width: 768px) {
+  .hero-full-screen {
+    min-height: calc(100svh - var(--site-header-height));
+  }
+}
+
+/* ==================== ADMIN CONSOLE READABILITY (+2–3px) ==================== */
+/* Unlayered rules cleanly override Tailwind v4 utility classes strictly inside /admin */
+.admin-console {
+  font-size: 16px;
+  line-height: 1.5;
+}
+
+.admin-console .text-\[10px\] {
+  font-size: 13px;
+  line-height: 1.35;
+}
+
+.admin-console .text-\[11px\] {
+  font-size: 13.5px;
+  line-height: 1.4;
+}
+
+.admin-console .text-xs {
+  font-size: 14.5px;
+  line-height: 1.45;
+}
+
+.admin-console .text-sm {
+  font-size: 16px;
+  line-height: 1.5;
+}
+
+.admin-console .text-base {
+  font-size: 18px;
+  line-height: 1.45;
+}
+
+.admin-console .text-lg {
+  font-size: 20px;
+  line-height: 1.35;
+}
+
+.admin-console input:not([type="checkbox"]):not([type="radio"]),
+.admin-console select,
+.admin-console textarea {
+  font-size: 15.5px;
+  line-height: 1.45;
+}
+
+.admin-console label {
+  font-size: 14.5px;
+  line-height: 1.45;
+}
+
+.admin-console table th {
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+.admin-console table td {
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+html[lang="bn"] .admin-console .text-\[10px\],
+html[lang="bn"] .admin-console .text-\[11px\],
+html[lang="bn"] .admin-console .text-xs,
+html[lang="bn"] .admin-console .text-sm,
+html[lang="bn"] .admin-console .text-base,
+html[lang="bn"] .admin-console .text-lg {
+  letter-spacing: 0em;
+}
+

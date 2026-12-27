@@ -1,0 +1,1451 @@
+'use client';
+
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import Link from 'next/link';
+import {
+  Bell,
+  Box,
+  Check,
+  ExternalLink,
+  FolderTree,
+  Gift,
+  Layers,
+  LayoutDashboard,
+  LogOut,
+  Mail,
+  Menu,
+  MessageSquare,
+  PackageCheck,
+  Plus,
+  RefreshCw,
+  Ribbon,
+  Scale,
+  Search,
+  Settings,
+  Shield,
+  ShieldCheck,
+  ShoppingBag,
+  Tag,
+  Ticket,
+  Users,
+  X,
+} from 'lucide-react';
+import { CapacityManagementPanel } from '@/components/admin/CapacityManagementPanel';
+import {
+  BoxesPanel,
+  CardDesignsPanel,
+  CategoriesPanel,
+  CouponsPanel,
+  PapersPanel,
+  ProductsPanel,
+  ReadyMadePanel,
+  RibbonsPanel,
+} from '@/components/admin/AdminCatalogPanels';
+import { LanguageToggle } from '@/components/LanguageToggle';
+import { OrderDetailCard } from '@/components/orders/OrderDetailCard';
+import { useStore } from '@/context/StoreContext';
+import { useLanguage } from '@/context/LanguageContext';
+import { api } from '@/lib/api';
+import { isValidImageUrl } from '@/lib/localDb';
+import { formatBDT, formatDate } from '@/lib/format';
+import type {
+  ContactMessage,
+  Coupon,
+  Order,
+  OrderStatus,
+  Product,
+  UserProfile,
+} from '@/types';
+
+type AdminTab =
+  | 'overview'
+  | 'orders'
+  | 'users'
+  | 'products'
+  | 'ready-made'
+  | 'boxes'
+  | 'papers'
+  | 'ribbons'
+  | 'cards'
+  | 'categories'
+  | 'coupons'
+  | 'capacity'
+  | 'settings';
+
+const ORDER_STATUSES: OrderStatus[] = [
+  'Pending',
+  'Confirmed',
+  'Preparing Gift',
+  'Packaging',
+  'Shipped',
+  'Delivered',
+  'Cancelled',
+];
+
+const LOGO_SRC = '/assets/aistudio/Gemini_Generated_Image__18_-Photoroom_cdb80805.png';
+
+function SidebarCategoryIcon({ src, alt }: { src?: string; alt: string }) {
+  const [failed, setFailed] = useState(false);
+  const cleanSrc = src && isValidImageUrl(src) ? src.trim() : '';
+
+  useEffect(() => {
+    setFailed(false);
+  }, [cleanSrc]);
+
+  if (!cleanSrc || failed) {
+    return <Tag className="w-4 h-4 shrink-0 opacity-80" />;
+  }
+
+  return (
+    <img
+      src={cleanSrc}
+      alt={alt}
+      referrerPolicy="no-referrer"
+      onError={() => setFailed(true)}
+      className="w-4 h-4 rounded object-cover shrink-0 bg-[#1E293B]"
+    />
+  );
+}
+
+export function AdminView() {
+  const { user, catalog, login, logout, refreshCatalog, navigate, notify } = useStore();
+  const { tr, num, statusLabel } = useLanguage();
+
+  const [tab, setTab] = useState<AdminTab>('overview');
+  const [selectedCategorySlug, setSelectedCategorySlug] = useState<string | null>(null);
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [notifOpen, setNotifOpen] = useState(false);
+  const notifRef = useRef<HTMLDivElement>(null);
+
+  const [loginForm, setLoginForm] = useState({ email: 'fahad.exprovia@gmail.com', password: '' });
+  const [loginErr, setLoginErr] = useState<string | null>(null);
+  const [loggingIn, setLoggingIn] = useState(false);
+
+  const [overview, setOverview] = useState<{
+    stats: {
+      totalOrders: number;
+      totalRevenue: number;
+      newOrdersCount: number;
+      pendingOrders: number;
+      completedOrders: number;
+      totalCustomers: number;
+      totalAdmins: number;
+      totalProducts: number;
+      lowStockCount: number;
+    };
+    lowStockProducts: Product[];
+    recentOrders: Order[];
+    customers: UserProfile[];
+    messages: ContactMessage[];
+    coupons: Coupon[];
+  } | null>(null);
+
+  const [orders, setOrders] = useState<Order[]>([]);
+  const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
+  const [orderFilter, setOrderFilter] = useState<'all' | OrderStatus>('all');
+  const [orderSearch, setOrderSearch] = useState('');
+  const [userSearch, setUserSearch] = useState('');
+
+  const [deliveryDraft, setDeliveryDraft] = useState(catalog?.delivery);
+  const [settingsDraft, setSettingsDraft] = useState(catalog?.settings);
+
+  useEffect(() => {
+    if (catalog) {
+      setDeliveryDraft(catalog.delivery);
+      setSettingsDraft(catalog.settings);
+    }
+  }, [catalog]);
+
+  const loadAdminData = useCallback(async () => {
+    if (!user || user.role !== 'admin') return;
+    try {
+      const [ov, ords] = await Promise.all([api.adminOverview(), api.adminOrders()]);
+      setOverview(ov);
+      setOrders(ords);
+      setSelectedOrder((prev) =>
+        prev ? ords.find((o) => o.id === prev.id) || ords[0] || null : prev
+      );
+    } catch (err) {
+      notify(err instanceof Error ? err.message : 'Failed to load admin data.', 'error');
+    }
+  }, [user, notify]);
+
+  useEffect(() => {
+    loadAdminData();
+  }, [loadAdminData]);
+
+  // Live order notification sync: poll backend API every 20s in production, or listen to storage events in preview
+  useEffect(() => {
+    if (!user || user.role !== 'admin') return;
+    if (api.isRemoteMode()) {
+      const intervalId = window.setInterval(() => {
+        loadAdminData();
+      }, 20_000);
+      return () => window.clearInterval(intervalId);
+    }
+    const onStorage = (e: StorageEvent) => {
+      if (e.key === 'kb_local_db_v2') {
+        api.reloadFromStorage();
+        refreshCatalog();
+        loadAdminData();
+      }
+    };
+    window.addEventListener('storage', onStorage);
+    return () => window.removeEventListener('storage', onStorage);
+  }, [user, loadAdminData, refreshCatalog]);
+
+  useEffect(() => {
+    if (!notifOpen) return;
+    const handleOutside = (e: MouseEvent) => {
+      if (notifRef.current && !notifRef.current.contains(e.target as Node)) {
+        setNotifOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleOutside);
+    return () => document.removeEventListener('mousedown', handleOutside);
+  }, [notifOpen]);
+
+  const pendingOrdersList = useMemo(
+    () => orders.filter((o) => o.status === 'Pending'),
+    [orders]
+  );
+  const newOrderCount = pendingOrdersList.length;
+
+  const orderCountByUserId = useMemo(() => {
+    const map = new Map<string, number>();
+    for (const o of orders) {
+      if (o.userId) map.set(o.userId, (map.get(o.userId) || 0) + 1);
+    }
+    return map;
+  }, [orders]);
+
+  const filteredOrders = useMemo(() => {
+    const q = orderSearch.trim().toLowerCase();
+    return orders.filter((o) => {
+      if (orderFilter !== 'all' && o.status !== orderFilter) return false;
+      if (!q) return true;
+      return (
+        o.orderNumber.toLowerCase().includes(q) ||
+        o.delivery.senderName.toLowerCase().includes(q) ||
+        o.delivery.senderPhone.toLowerCase().includes(q) ||
+        o.delivery.recipientName.toLowerCase().includes(q) ||
+        o.delivery.recipientPhone.toLowerCase().includes(q) ||
+        (o.paymentReference || '').toLowerCase().includes(q)
+      );
+    });
+  }, [orders, orderFilter, orderSearch]);
+
+  const sortedCategories = useMemo(() => {
+    if (!catalog?.categories) return [];
+    return [...catalog.categories].sort(
+      (a, b) => (a.displayOrder ?? 0) - (b.displayOrder ?? 0)
+    );
+  }, [catalog?.categories]);
+
+  const productCountByCategory = useMemo(() => {
+    const map = new Map<string, number>();
+    if (!catalog?.products) return map;
+    for (const p of catalog.products) {
+      map.set(p.category, (map.get(p.category) || 0) + 1);
+    }
+    return map;
+  }, [catalog?.products]);
+
+  const activeCategory = useMemo(
+    () =>
+      selectedCategorySlug
+        ? sortedCategories.find((c) => c.slug === selectedCategorySlug) || null
+        : null,
+    [selectedCategorySlug, sortedCategories]
+  );
+
+  // If the currently viewed category gets deleted, return cleanly to Categories
+  useEffect(() => {
+    if (
+      selectedCategorySlug &&
+      catalog &&
+      !catalog.categories.some((c) => c.slug === selectedCategorySlug)
+    ) {
+      setSelectedCategorySlug(null);
+      setTab('categories');
+    }
+  }, [selectedCategorySlug, catalog]);
+
+  const filteredUsers = useMemo(() => {
+    const list = overview?.customers || [];
+    const q = userSearch.trim().toLowerCase();
+    if (!q) return list;
+    return list.filter(
+      (u) =>
+        u.name.toLowerCase().includes(q) ||
+        u.email.toLowerCase().includes(q) ||
+        u.phone.toLowerCase().includes(q)
+    );
+  }, [overview?.customers, userSearch]);
+
+  const handleAdminLogin = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setLoginErr(null);
+    setLoggingIn(true);
+    try {
+      const logged = await login(loginForm.email, loginForm.password);
+      if (logged.role !== 'admin') {
+        setLoginErr(
+          tr(
+            'This account does not have admin access yet.',
+            'এই অ্যাকাউন্টে অ্যাডমিন অ্যাক্সেস নেই।'
+          )
+        );
+      } else {
+        notify(tr('Signed in to Admin Console.', 'অ্যাডমিন ড্যাশবোর্ডে লগইন হয়েছে।'), 'success');
+      }
+    } catch (err) {
+      setLoginErr(err instanceof Error ? err.message : 'Unable to sign in.');
+    } finally {
+      setLoggingIn(false);
+    }
+  };
+
+  const handleLogout = async () => {
+    await logout();
+    navigate('home');
+  };
+
+  const handleOrderStatus = async (orderId: string, status: OrderStatus) => {
+    const updated = await api.adminUpdateOrder(orderId, status);
+    await loadAdminData();
+    if (selectedOrder?.id === orderId) {
+      setSelectedOrder(updated);
+    }
+    notify(tr(`Order marked as ${status}.`, `অর্ডার স্ট্যাটাস আপডেট হয়েছে: ${statusLabel(status)}।`), 'success');
+  };
+
+  const handleToggleUserRole = async (target: UserProfile) => {
+    const nextRole = target.role === 'admin' ? 'customer' : 'admin';
+    try {
+      await api.adminSetUserRole(target.id, nextRole);
+      await loadAdminData();
+      notify(
+        nextRole === 'admin'
+          ? tr(`${target.name} is now an admin.`, `${target.name}-কে অ্যাডমিন করা হয়েছে।`)
+          : tr(`${target.name} is now a customer.`, `${target.name}-এর অ্যাডমিন অ্যাক্সেস সরানো হয়েছে।`),
+        'success'
+      );
+    } catch (err) {
+      notify(err instanceof Error ? err.message : 'Could not update role.', 'error');
+    }
+  };
+
+  // ==================== ADMIN LOGIN GATE ====================
+  if (!user || user.role !== 'admin') {
+    return (
+      <div className="min-h-screen bg-[#0F172A] flex items-center justify-center p-4">
+        <div className="w-full max-w-md bg-white rounded-2xl border border-[#CBD5E1] p-7 sm:p-8 space-y-6 shadow-2xl">
+          <div className="flex flex-col items-center text-center">
+            <div className="w-12 h-12 rounded-xl bg-[#F1F5F9] border border-[#E2E8F0] flex items-center justify-center overflow-hidden mb-3">
+              <img
+                src={LOGO_SRC}
+                alt="Giftiq"
+                referrerPolicy="no-referrer"
+                className="w-full h-full object-contain scale-[1.5]"
+              />
+            </div>
+            <h1 className="font-display text-2xl font-semibold text-[#0F172A]">
+              {tr('Giftiq Admin Console', 'Giftiq অ্যাডমিন কনসোল')}
+            </h1>
+            <p className="mt-1 text-xs text-[#64748B]">
+              {tr(
+                'Sign in with an admin account to manage orders, users, and catalog.',
+                'অর্ডার, ইউজার এবং পণ্য পরিচালনা করতে অ্যাডমিন অ্যাকাউন্ট দিয়ে লগইন করুন।'
+              )}
+            </p>
+          </div>
+
+          {loginErr && (
+            <div className="p-3 rounded-lg bg-[#FEE2E2] border border-[#FCA5A5] text-xs text-[#991B1B]">
+              {loginErr}
+            </div>
+          )}
+
+          <form onSubmit={handleAdminLogin} className="space-y-4">
+            <div>
+              <label className="block text-xs font-medium text-[#475569] mb-1">
+                {tr('Email', 'ইমেইল')}
+              </label>
+              <input
+                required
+                type="email"
+                value={loginForm.email}
+                onChange={(e) => setLoginForm({ ...loginForm, email: e.target.value })}
+                placeholder="fahad.exprovia@gmail.com"
+                className="w-full px-3 py-2.5 text-sm text-[#0F172A] border border-[#CBD5E1] rounded-lg focus:outline-none focus:border-[#0F172A]"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-[#475569] mb-1">
+                {tr('Password', 'পাসওয়ার্ড')}
+              </label>
+              <input
+                required
+                type="password"
+                value={loginForm.password}
+                onChange={(e) => setLoginForm({ ...loginForm, password: e.target.value })}
+                placeholder={tr('Enter any password (demo)', 'যেকোনো পাসওয়ার্ড লিখুন (ডেমো)')}
+                className="w-full px-3 py-2.5 text-sm text-[#0F172A] border border-[#CBD5E1] rounded-lg focus:outline-none focus:border-[#0F172A]"
+              />
+            </div>
+            <button
+              type="submit"
+              disabled={loggingIn}
+              className="w-full py-2.5 text-sm font-semibold text-white bg-[#0F172A] hover:bg-[#1E293B] rounded-lg cursor-pointer transition-colors"
+            >
+              {loggingIn ? tr('Signing in…', 'লগইন হচ্ছে…') : tr('Sign In to Console', 'কনসোলে লগইন করুন')}
+            </button>
+          </form>
+
+          <div className="pt-4 border-t border-[#E2E8F0] flex items-center justify-between text-xs text-[#64748B]">
+            <Link href="/" className="hover:text-[#0F172A] font-medium">
+              ← {tr('Back to Store', 'স্টোরে ফিরে যান')}
+            </Link>
+            <span className="font-mono text-[11px]">fahad.exprovia@gmail.com</span>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (!catalog) return null;
+
+  const navGroups: Array<{
+    heading: string;
+    items: Array<{
+      id: AdminTab;
+      label: string;
+      icon: React.ComponentType<{ className?: string }>;
+      badge?: number;
+    }>;
+  }> = [
+    {
+      heading: tr('Operations', 'অপারেশন'),
+      items: [
+        { id: 'overview', label: tr('Overview', 'ওভারভিউ'), icon: LayoutDashboard },
+        {
+          id: 'orders',
+          label: tr('Orders', 'অর্ডার'),
+          icon: ShoppingBag,
+          badge: newOrderCount > 0 ? newOrderCount : undefined,
+        },
+        { id: 'users', label: tr('Users & Roles', 'ইউজার ও রোল'), icon: Users },
+      ],
+    },
+    {
+      heading: tr('Catalog', 'ক্যাটালগ'),
+      items: [
+        { id: 'products', label: tr('All Products', 'সব পণ্য'), icon: Gift },
+        { id: 'ready-made', label: tr('Ready-Made', 'রেডি-মেড বক্স'), icon: PackageCheck },
+        { id: 'categories', label: tr('Categories', 'ক্যাটাগরি'), icon: FolderTree },
+        { id: 'boxes', label: tr('Gift Boxes', 'গিফট বক্স'), icon: Box },
+        { id: 'papers', label: tr('Wrapping Papers', 'র‍্যাপিং পেপার'), icon: Layers },
+        { id: 'ribbons', label: tr('Ribbons & Bows', 'রিবন ও বো'), icon: Ribbon },
+        { id: 'cards', label: tr('Message Cards', 'মেসেজ কার্ড'), icon: Mail },
+      ],
+    },
+    {
+      heading: tr('Store', 'স্টোর'),
+      items: [
+        { id: 'coupons', label: tr('Coupons', 'কুপন'), icon: Ticket },
+        { id: 'capacity', label: tr('Capacity Rules', 'ক্যাপাসিটি'), icon: Scale },
+        { id: 'settings', label: tr('Settings', 'সেটিংস'), icon: Settings },
+      ],
+    },
+  ];
+
+  const allNavItems = navGroups.flatMap((g) => g.items);
+  const currentTabLabel =
+    tab === 'products' && activeCategory
+      ? activeCategory.name
+      : allNavItems.find((i) => i.id === tab)?.label || 'Overview';
+
+  const selectTab = (next: AdminTab) => {
+    setTab(next);
+    setSelectedCategorySlug(null);
+    setSidebarOpen(false);
+  };
+
+  const selectCategoryProducts = (slug: string) => {
+    setSelectedCategorySlug(slug);
+    setTab('products');
+    setSidebarOpen(false);
+  };
+
+  return (
+    <div className="min-h-screen flex bg-[#F1F5F9] text-[#0F172A]">
+      {/* Mobile Sidebar Backdrop */}
+      {sidebarOpen && (
+        <div
+          className="fixed inset-0 z-40 bg-black/45 lg:hidden"
+          onClick={() => setSidebarOpen(false)}
+          aria-hidden="true"
+        />
+      )}
+
+      {/* ==================== DARK SLATE SIDEBAR ==================== */}
+      <aside
+        className={`fixed lg:sticky top-0 left-0 z-50 h-screen w-72 shrink-0 bg-[#0F172A] text-[#CBD5E1] flex flex-col border-r border-[#1E293B] transition-transform duration-200 ${
+          sidebarOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'
+        }`}
+      >
+        <div className="h-16 px-5 border-b border-[#1E293B] flex items-center justify-between gap-2 shrink-0">
+          <Link href="/" className="flex items-center gap-2.5 min-w-0">
+            <span className="w-8 h-8 rounded-lg bg-white overflow-hidden flex items-center justify-center shrink-0">
+              <img
+                src={LOGO_SRC}
+                alt="Giftiq"
+                referrerPolicy="no-referrer"
+                className="w-full h-full object-contain scale-[1.55]"
+              />
+            </span>
+            <span className="min-w-0">
+              <span className="block font-brand font-bold text-sm tracking-[0.18em] text-white uppercase leading-none">
+                GIFTIQ
+              </span>
+              <span className="block text-[11px] text-[#94A3B8] mt-0.5 leading-none">
+                {tr('Admin Console', 'অ্যাডমিন কনসোল')}
+              </span>
+            </span>
+          </Link>
+          <button
+            type="button"
+            onClick={() => setSidebarOpen(false)}
+            className="lg:hidden p-1 text-[#94A3B8] hover:text-white cursor-pointer"
+            aria-label="Close sidebar"
+          >
+            <X className="w-5 h-5" />
+          </button>
+        </div>
+
+        <nav className="flex-1 overflow-y-auto px-3 py-4 space-y-5 scroll-subtle">
+          {navGroups.map((group, idx) => (
+            <React.Fragment key={group.heading}>
+              <div className="space-y-1">
+                <p className="px-3 text-[11px] font-medium text-[#64748B]">{group.heading}</p>
+                {group.items.map(({ id, label, icon: Icon, badge }) => {
+                  const active = tab === id && !(id === 'products' && selectedCategorySlug);
+                  return (
+                    <button
+                      key={id}
+                      type="button"
+                      onClick={() => selectTab(id)}
+                      className={`w-full flex items-center justify-between gap-2 px-3 py-2 rounded-lg text-sm font-medium transition-colors cursor-pointer ${
+                        active
+                          ? 'bg-[#1E293B] text-white'
+                          : 'text-[#94A3B8] hover:bg-[#1E293B]/60 hover:text-white'
+                      }`}
+                    >
+                      <span className="flex items-center gap-2.5 min-w-0">
+                        <Icon className="w-4 h-4 shrink-0" />
+                        <span className="truncate">{label}</span>
+                      </span>
+                      {badge !== undefined && (
+                        <span className="min-w-[22px] h-[22px] px-1.5 rounded-full bg-[#DC2626] text-white text-[11px] font-bold flex items-center justify-center tabular-nums shrink-0 leading-none">
+                          {badge}
+                        </span>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+
+              {/* Dynamic Product Categories section right after Catalog */}
+              {idx === 1 && (
+                <div className="space-y-1">
+                  <div className="px-3 flex items-center justify-between">
+                    <p className="text-[11px] font-medium text-[#64748B]">
+                      {tr('Categories', 'ক্যাটাগরিসমূহ')} ({sortedCategories.length})
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => selectTab('categories')}
+                      aria-label={tr('Add or manage categories', 'ক্যাটাগরি যোগ বা পরিচালনা করুন')}
+                      title={tr('Add category', 'নতুন ক্যাটাগরি যোগ করুন')}
+                      className="p-0.5 rounded text-[#64748B] hover:text-white hover:bg-[#1E293B] transition-colors cursor-pointer"
+                    >
+                      <Plus className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+
+                  {sortedCategories.length === 0 ? (
+                    <p className="px-3 py-1.5 text-xs text-[#64748B]">
+                      {tr('No categories yet.', 'কোনো ক্যাটাগরি নেই।')}
+                    </p>
+                  ) : (
+                    sortedCategories.map((cat) => {
+                      const active = tab === 'products' && selectedCategorySlug === cat.slug;
+                      const count = productCountByCategory.get(cat.slug) || 0;
+                      return (
+                        <button
+                          key={cat.id}
+                          type="button"
+                          onClick={() => selectCategoryProducts(cat.slug)}
+                          className={`w-full flex items-center justify-between gap-2 px-3 py-2 rounded-lg text-sm font-medium transition-colors cursor-pointer ${
+                            active
+                              ? 'bg-[#1E293B] text-white'
+                              : 'text-[#94A3B8] hover:bg-[#1E293B]/60 hover:text-white'
+                          }`}
+                          title={cat.name}
+                        >
+                          <span className="flex items-center gap-2.5 min-w-0">
+                            <SidebarCategoryIcon src={cat.image} alt={cat.name} />
+                            <span className="truncate">{cat.name}</span>
+                          </span>
+                          <span
+                            className={`text-[11px] tabular-nums shrink-0 ${
+                              active ? 'text-[#CBD5E1]' : 'text-[#64748B]'
+                            }`}
+                          >
+                            {count}
+                          </span>
+                        </button>
+                      );
+                    })
+                  )}
+                </div>
+              )}
+            </React.Fragment>
+          ))}
+        </nav>
+
+        <div className="p-3 border-t border-[#1E293B] space-y-1.5 shrink-0">
+          <div className="px-3 py-2">
+            <p className="text-xs font-semibold text-white truncate">{user.name}</p>
+            <p className="text-[11px] text-[#94A3B8] truncate">{user.email}</p>
+          </div>
+          <Link
+            href="/"
+            className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-medium text-[#CBD5E1] hover:bg-[#1E293B] transition-colors"
+          >
+            <ExternalLink className="w-3.5 h-3.5 shrink-0" />
+            <span>{tr('View Storefront', 'স্টোর দেখুন')}</span>
+          </Link>
+          <button
+            type="button"
+            onClick={handleLogout}
+            className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-semibold text-[#FCA5A5] hover:bg-[#7F1D1D]/40 transition-colors cursor-pointer"
+          >
+            <LogOut className="w-3.5 h-3.5 shrink-0" />
+            <span>{tr('Logout', 'লগআউট')}</span>
+          </button>
+        </div>
+      </aside>
+
+      {/* ==================== RIGHT WORKSPACE ==================== */}
+      <div className="flex-1 min-w-0 flex flex-col">
+        {/* Top Bar */}
+        <header className="sticky top-0 z-30 h-16 bg-white border-b border-[#E2E8F0] px-4 sm:px-6 flex items-center justify-between gap-3">
+          <div className="flex items-center gap-3 min-w-0">
+            <button
+              type="button"
+              onClick={() => setSidebarOpen(true)}
+              className="lg:hidden p-2 -ml-2 text-[#475569] hover:text-[#0F172A] cursor-pointer"
+              aria-label="Open menu"
+            >
+              <Menu className="w-5 h-5" />
+            </button>
+            <div className="flex items-center gap-2 text-sm min-w-0">
+              <span className="hidden sm:inline text-[#64748B]">Admin</span>
+              <span className="hidden sm:inline text-[#CBD5E1]">/</span>
+              {tab === 'products' && activeCategory && (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => selectTab('categories')}
+                    className="hidden sm:inline text-[#64748B] hover:text-[#0F172A] cursor-pointer"
+                  >
+                    {tr('Categories', 'ক্যাটাগরি')}
+                  </button>
+                  <span className="hidden sm:inline text-[#CBD5E1]">/</span>
+                </>
+              )}
+              <h1 className="font-semibold text-[#0F172A] truncate">{currentTabLabel}</h1>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2 shrink-0">
+            <LanguageToggle compact />
+
+            <button
+              type="button"
+              onClick={() => {
+                api.reloadFromStorage();
+                refreshCatalog();
+                loadAdminData();
+                notify(tr('Refreshed.', 'রিফ্রেশ হয়েছে।'));
+              }}
+              aria-label={tr('Refresh data', 'তথ্য রিফ্রেশ করুন')}
+              className="w-9 h-9 rounded-lg border border-[#E2E8F0] bg-white hover:bg-[#F8FAFC] flex items-center justify-center text-[#475569] cursor-pointer shrink-0"
+            >
+              <RefreshCw className="w-4 h-4" />
+            </button>
+
+            {/* Live New Order Notification Bell */}
+            <div ref={notifRef} className="relative shrink-0">
+              <button
+                type="button"
+                onClick={() => setNotifOpen((v) => !v)}
+                aria-label={tr(
+                  `${newOrderCount} new pending orders`,
+                  `${num(newOrderCount)}টি নতুন অর্ডার`
+                )}
+                className="relative w-9 h-9 rounded-lg border border-[#E2E8F0] bg-white hover:bg-[#F8FAFC] flex items-center justify-center text-[#0F172A] cursor-pointer"
+              >
+                <Bell className="w-4 h-4" />
+                {newOrderCount > 0 && (
+                  <span className="absolute -top-1.5 -right-1.5 min-w-[22px] h-[22px] px-1 rounded-full bg-[#DC2626] text-white text-[10px] font-bold flex items-center justify-center tabular-nums ring-2 ring-white leading-none">
+                    {newOrderCount}
+                  </span>
+                )}
+              </button>
+
+              {notifOpen && (
+                <div className="absolute right-0 mt-2 w-80 max-w-[90vw] rounded-xl bg-white border border-[#E2E8F0] shadow-xl py-2 z-50">
+                  <div className="px-4 py-2 border-b border-[#F1F5F9] flex items-center justify-between">
+                    <span className="text-xs font-semibold text-[#0F172A]">
+                      {tr('New Orders', 'নতুন অর্ডার')}
+                    </span>
+                    <span className="text-xs font-mono text-[#DC2626] font-semibold tabular-nums">
+                      {newOrderCount}
+                    </span>
+                  </div>
+                  {pendingOrdersList.length === 0 ? (
+                    <p className="px-4 py-6 text-center text-xs text-[#64748B]">
+                      {tr('No new pending orders.', 'কোনো নতুন পেন্ডিং অর্ডার নেই।')}
+                    </p>
+                  ) : (
+                    <div className="max-h-72 overflow-y-auto divide-y divide-[#F1F5F9]">
+                      {pendingOrdersList.map((ord) => (
+                        <button
+                          key={ord.id}
+                          type="button"
+                          onClick={() => {
+                            setSelectedOrder(ord);
+                            setTab('orders');
+                            setNotifOpen(false);
+                          }}
+                          className="w-full px-4 py-3 text-left hover:bg-[#F8FAFC] transition-colors cursor-pointer"
+                        >
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="font-mono text-xs font-semibold text-[#0F172A]">
+                              {ord.orderNumber}
+                            </span>
+                            <span className="font-mono text-xs font-semibold text-[#166534] tabular-nums">
+                              {formatBDT(ord.grandTotal)}
+                            </span>
+                          </div>
+                          <p className="text-xs text-[#475569] mt-0.5 truncate">
+                            {ord.delivery.senderName} → {ord.delivery.recipientName}
+                          </p>
+                          <p className="text-[11px] text-[#94A3B8] mt-0.5">
+                            {formatDate(ord.createdAt)}
+                          </p>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+
+            <button
+              type="button"
+              onClick={handleLogout}
+              className="hidden sm:inline-flex items-center gap-1.5 px-3 h-9 rounded-lg border border-[#FECACA] bg-[#FEF2F2] hover:bg-[#FEE2E2] text-xs font-semibold text-[#991B1B] cursor-pointer whitespace-nowrap"
+            >
+              <LogOut className="w-3.5 h-3.5" />
+              <span>{tr('Logout', 'লগআউট')}</span>
+            </button>
+          </div>
+        </header>
+
+        {/* Main Viewport */}
+        <main className="flex-1 p-4 sm:p-6 max-w-[1440px] w-full mx-auto space-y-6">
+          {/* ============ OVERVIEW ============ */}
+          {tab === 'overview' && overview && (
+            <div className="space-y-6">
+              <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                {[
+                  {
+                    label: tr('New Orders', 'নতুন অর্ডার'),
+                    value: num(newOrderCount),
+                    sub: tr('Waiting confirmation', 'কনফার্মের অপেক্ষায়'),
+                    accent: newOrderCount > 0 ? 'text-[#DC2626]' : 'text-[#0F172A]',
+                  },
+                  {
+                    label: tr('Total Revenue', 'মোট বিক্রি'),
+                    value: formatBDT(overview.stats.totalRevenue),
+                    sub: tr(`${overview.stats.totalOrders} total orders`, `মোট ${num(overview.stats.totalOrders)}টি অর্ডার`),
+                    accent: 'text-[#0F172A]',
+                  },
+                  {
+                    label: tr('Total Users', 'মোট ইউজার'),
+                    value: num(overview.stats.totalCustomers),
+                    sub: tr(`${overview.stats.totalAdmins} admin(s)`, `${num(overview.stats.totalAdmins)} জন অ্যাডমিন`),
+                    accent: 'text-[#0F172A]',
+                  },
+                  {
+                    label: tr('Products', 'মোট পণ্য'),
+                    value: num(overview.stats.totalProducts),
+                    sub: tr(`${overview.stats.lowStockCount} low/out of stock`, `${num(overview.stats.lowStockCount)}টি স্টক কম`),
+                    accent: overview.stats.lowStockCount > 0 ? 'text-[#D97706]' : 'text-[#0F172A]',
+                  },
+                ].map((kpi) => (
+                  <div
+                    key={kpi.label}
+                    className="bg-white border border-[#E2E8F0] rounded-xl p-5"
+                  >
+                    <p className="text-xs font-medium text-[#64748B]">{kpi.label}</p>
+                    <p className={`mt-1.5 text-2xl sm:text-3xl font-semibold tabular-nums ${kpi.accent}`}>
+                      {kpi.value}
+                    </p>
+                    <p className="mt-1 text-xs text-[#94A3B8]">{kpi.sub}</p>
+                  </div>
+                ))}
+              </div>
+
+              <div className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
+                <div className="xl:col-span-8 bg-white border border-[#E2E8F0] rounded-xl overflow-hidden">
+                  <div className="px-5 py-4 border-b border-[#E2E8F0] flex items-center justify-between">
+                    <h2 className="text-sm font-semibold text-[#0F172A]">
+                      {tr('Recent Orders', 'সাম্প্রতিক অর্ডার')}
+                    </h2>
+                    <button
+                      type="button"
+                      onClick={() => setTab('orders')}
+                      className="text-xs font-medium text-[#475569] hover:text-[#0F172A] cursor-pointer"
+                    >
+                      {tr('View all', 'সব দেখুন')} →
+                    </button>
+                  </div>
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-sm text-left">
+                      <thead className="text-xs text-[#64748B] bg-[#F8FAFC] border-b border-[#E2E8F0]">
+                        <tr>
+                          <th className="py-2.5 px-4">{tr('Order', 'অর্ডার')}</th>
+                          <th className="py-2.5 px-3">{tr('Customer', 'কাস্টমার')}</th>
+                          <th className="py-2.5 px-3 text-right">{tr('Total', 'মোট')}</th>
+                          <th className="py-2.5 px-4">{tr('Status', 'অবস্থা')}</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-[#F1F5F9]">
+                        {overview.recentOrders.map((ord) => (
+                          <tr
+                            key={ord.id}
+                            onClick={() => {
+                              setSelectedOrder(ord);
+                              setTab('orders');
+                            }}
+                            className="hover:bg-[#F8FAFC] cursor-pointer"
+                          >
+                            <td className="py-2.5 px-4 font-mono text-xs font-semibold text-[#0F172A]">
+                              {ord.orderNumber}
+                            </td>
+                            <td className="py-2.5 px-3 text-xs text-[#475569]">
+                              {ord.delivery.senderName}
+                            </td>
+                            <td className="py-2.5 px-3 text-right font-mono text-xs tabular-nums">
+                              {formatBDT(ord.grandTotal)}
+                            </td>
+                            <td className="py-2.5 px-4">
+                              <span
+                                className={`text-xs font-medium ${
+                                  ord.status === 'Pending'
+                                    ? 'text-[#DC2626]'
+                                    : ord.status === 'Cancelled'
+                                    ? 'text-[#64748B]'
+                                    : 'text-[#166534]'
+                                }`}
+                              >
+                                {statusLabel(ord.status)}
+                              </span>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+
+                <div className="xl:col-span-4 bg-white border border-[#E2E8F0] rounded-xl p-5 space-y-3">
+                  <h2 className="text-sm font-semibold text-[#0F172A]">
+                    {tr('Quick Actions', 'দ্রুত অ্যাকশন')}
+                  </h2>
+                  <div className="space-y-2">
+                    {[
+                      { label: tr('Add New Product', 'নতুন পণ্য যোগ করুন'), target: 'products' as AdminTab },
+                      { label: tr('Manage Users & Admins', 'ইউজার ও অ্যাডমিন পরিচালনা'), target: 'users' as AdminTab },
+                      { label: tr('Review Pending Orders', 'নতুন অর্ডার দেখুন'), target: 'orders' as AdminTab },
+                      { label: tr('Add Ready-Made Box', 'রেডি-মেড বক্স যোগ করুন'), target: 'ready-made' as AdminTab },
+                      { label: tr('Edit Boxes & Wraps', 'বক্স ও র‍্যাপ পরিবর্তন'), target: 'boxes' as AdminTab },
+                    ].map((a) => (
+                      <button
+                        key={a.label}
+                        type="button"
+                        onClick={() => setTab(a.target)}
+                        className="w-full text-left px-3.5 py-2.5 rounded-lg border border-[#E2E8F0] hover:border-[#0F172A] hover:bg-[#F8FAFC] text-sm font-medium text-[#0F172A] transition-colors cursor-pointer"
+                      >
+                        {a.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* ============ ORDERS ============ */}
+          {tab === 'orders' && (
+            <div className="space-y-4">
+              {/* Filter & Search Toolbar */}
+              <div className="bg-white border border-[#E2E8F0] rounded-xl p-3 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {(['all', 'Pending', 'Confirmed', 'Preparing Gift', 'Shipped', 'Delivered', 'Cancelled'] as const).map(
+                    (f) => {
+                      const count =
+                        f === 'all' ? orders.length : orders.filter((o) => o.status === f).length;
+                      return (
+                        <button
+                          key={f}
+                          type="button"
+                          onClick={() => setOrderFilter(f)}
+                          className={`px-2.5 py-1.5 text-xs font-medium rounded-lg transition-colors cursor-pointer whitespace-nowrap ${
+                            orderFilter === f
+                              ? 'bg-[#0F172A] text-white'
+                              : 'text-[#475569] hover:bg-[#F1F5F9]'
+                          }`}
+                        >
+                          {f === 'all' ? tr('All', 'সব') : statusLabel(f)}
+                          <span className="ml-1 opacity-75 tabular-nums">({count})</span>
+                        </button>
+                      );
+                    }
+                  )}
+                </div>
+
+                <div className="relative w-full lg:w-72 shrink-0">
+                  <Search className="w-4 h-4 text-[#94A3B8] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                  <input
+                    type="text"
+                    value={orderSearch}
+                    onChange={(e) => setOrderSearch(e.target.value)}
+                    placeholder={tr(
+                      'Search order #, name, phone…',
+                      'অর্ডার নম্বর, নাম বা ফোন খুঁজুন…'
+                    )}
+                    className="w-full pl-9 pr-3 py-2 text-xs text-[#0F172A] bg-[#F8FAFC] border border-[#CBD5E1] rounded-lg focus:outline-none focus:border-[#0F172A]"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
+                {/* Order List Table */}
+                <div className="xl:col-span-6 bg-white border border-[#E2E8F0] rounded-xl overflow-hidden">
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-sm text-left">
+                      <thead className="text-xs text-[#64748B] bg-[#F8FAFC] border-b border-[#E2E8F0]">
+                        <tr>
+                          <th className="py-2.5 px-3.5">{tr('Order', 'অর্ডার')}</th>
+                          <th className="py-2.5 px-3">{tr('Customer / Recipient', 'কাস্টমার / প্রাপক')}</th>
+                          <th className="py-2.5 px-3 text-right">{tr('Total', 'মোট')}</th>
+                          <th className="py-2.5 px-3.5">{tr('Status', 'অবস্থা')}</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-[#F1F5F9]">
+                        {filteredOrders.length === 0 ? (
+                          <tr>
+                            <td colSpan={4} className="py-10 text-center text-sm text-[#64748B]">
+                              {tr('No orders match your filter.', 'এই ফিল্টারে কোনো অর্ডার নেই।')}
+                            </td>
+                          </tr>
+                        ) : (
+                          filteredOrders.map((ord) => {
+                            const unitQty = ord.items.reduce((s, it) => s + it.quantity, 0);
+                            return (
+                              <tr
+                                key={ord.id}
+                                onClick={() => setSelectedOrder(ord)}
+                                className={`cursor-pointer transition-colors hover:bg-[#F8FAFC] ${
+                                  selectedOrder?.id === ord.id ? 'bg-[#EFF6FF]' : ''
+                                }`}
+                              >
+                                <td className="py-3 px-3.5 align-top">
+                                  <p className="font-mono text-xs font-semibold text-[#0F172A] whitespace-nowrap">
+                                    {ord.orderNumber}
+                                  </p>
+                                  <p className="text-[11px] text-[#64748B] mt-0.5 whitespace-nowrap">
+                                    {formatDate(ord.createdAt)}
+                                  </p>
+                                  <p className="text-[11px] text-[#94A3B8] mt-0.5">
+                                    {ord.paymentMethod.toUpperCase()} · {unitQty}{' '}
+                                    {tr(unitQty === 1 ? 'item' : 'items', 'টি')}
+                                  </p>
+                                </td>
+                                <td className="py-3 px-3 align-top">
+                                  <p className="text-xs font-semibold text-[#0F172A]">
+                                    {ord.delivery.senderName}
+                                  </p>
+                                  <p className="text-[11px] text-[#475569] mt-0.5">
+                                    → {ord.delivery.recipientName}
+                                  </p>
+                                  <p className="text-[11px] text-[#94A3B8] tabular-nums">
+                                    {ord.delivery.recipientPhone}
+                                  </p>
+                                </td>
+                                <td className="py-3 px-3 text-right align-top font-mono text-xs font-semibold text-[#0F172A] tabular-nums whitespace-nowrap">
+                                  {formatBDT(ord.grandTotal)}
+                                </td>
+                                <td className="py-3 px-3.5 align-top">
+                                  <select
+                                    value={ord.status}
+                                    onClick={(e) => e.stopPropagation()}
+                                    onChange={(e) =>
+                                      handleOrderStatus(ord.id, e.target.value as OrderStatus)
+                                    }
+                                    className="text-xs border border-[#CBD5E1] rounded-md px-2 py-1 bg-white text-[#0F172A]"
+                                  >
+                                    {ORDER_STATUSES.map((s) => (
+                                      <option key={s} value={s}>
+                                        {statusLabel(s)}
+                                      </option>
+                                    ))}
+                                  </select>
+                                </td>
+                              </tr>
+                            );
+                          })
+                        )}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+
+                {/* Full Order Detail Panel */}
+                <div className="xl:col-span-6 bg-white border border-[#E2E8F0] rounded-xl p-4 sm:p-5">
+                  {!selectedOrder ? (
+                    <p className="text-sm text-[#64748B] py-8 text-center">
+                      {tr(
+                        'Select an order from the list to view full items, card notes, delivery details, and payment summary.',
+                        'সব পণ্য, মেসেজ কার্ড, ডেলিভারি ঠিকানা ও পেমেন্টের হিসাব দেখতে তালিকা থেকে একটি অর্ডার নির্বাচন করুন।'
+                      )}
+                    </p>
+                  ) : (
+                    <OrderDetailCard
+                      order={selectedOrder}
+                      catalog={catalog}
+                      variant="admin"
+                      headerActions={
+                        <div className="flex flex-col sm:flex-row sm:items-center gap-2">
+                          {selectedOrder.status === 'Pending' && (
+                            <button
+                              type="button"
+                              onClick={() => handleOrderStatus(selectedOrder.id, 'Confirmed')}
+                              className="flex-1 py-2.5 px-4 rounded-lg bg-[#166534] hover:bg-[#14532D] text-white text-sm font-semibold cursor-pointer transition-colors"
+                            >
+                              {tr('Confirm Order', 'অর্ডার কনফার্ম করুন')}
+                            </button>
+                          )}
+                          <label className="flex items-center gap-2 text-xs text-[#475569] shrink-0">
+                            <span className="font-medium">{tr('Update status:', 'স্ট্যাটাস:')}</span>
+                            <select
+                              value={selectedOrder.status}
+                              onChange={(e) =>
+                                handleOrderStatus(selectedOrder.id, e.target.value as OrderStatus)
+                              }
+                              className="text-xs font-medium border border-[#CBD5E1] rounded-lg px-2.5 py-2 bg-white text-[#0F172A]"
+                            >
+                              {ORDER_STATUSES.map((s) => (
+                                <option key={s} value={s}>
+                                  {statusLabel(s)}
+                                </option>
+                              ))}
+                            </select>
+                          </label>
+                        </div>
+                      }
+                    />
+                  )}
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* ============ USERS & ROLES ============ */}
+          {tab === 'users' && overview && (
+            <div className="space-y-6">
+              <div className="bg-white border border-[#E2E8F0] rounded-xl overflow-hidden">
+                <div className="p-4 border-b border-[#E2E8F0] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div>
+                    <h2 className="text-base font-semibold text-[#0F172A]">
+                      {tr('All Users & Admin Access', 'সব ইউজার ও অ্যাডমিন অ্যাক্সেস')}
+                    </h2>
+                    <p className="text-xs text-[#64748B]">
+                      {tr(
+                        'Promote any user to admin or revoke admin access anytime.',
+                        'যেকোনো ইউজারকে অ্যাডমিন বানান অথবা অ্যাডমিন অ্যাক্সেস তুলে নিন।'
+                      )}
+                    </p>
+                  </div>
+                  <div className="relative w-full sm:w-64">
+                    <Search className="w-4 h-4 text-[#94A3B8] absolute left-3 top-1/2 -translate-y-1/2" />
+                    <input
+                      value={userSearch}
+                      onChange={(e) => setUserSearch(e.target.value)}
+                      placeholder={tr('Search users…', 'ইউজার খুঁজুন…')}
+                      className="w-full pl-9 pr-3 py-2 text-sm border border-[#CBD5E1] rounded-lg focus:outline-none focus:border-[#0F172A]"
+                    />
+                  </div>
+                </div>
+
+                <div className="overflow-x-auto">
+                  <table className="w-full text-sm text-left">
+                    <thead className="text-xs text-[#64748B] bg-[#F8FAFC] border-b border-[#E2E8F0]">
+                      <tr>
+                        <th className="py-2.5 px-4">{tr('User', 'ইউজার')}</th>
+                        <th className="py-2.5 px-3">{tr('Contact', 'ইমেইল / ফোন')}</th>
+                        <th className="py-2.5 px-3">{tr('Method', 'লগইন ধরন')}</th>
+                        <th className="py-2.5 px-3 text-right">{tr('Orders', 'অর্ডার')}</th>
+                        <th className="py-2.5 px-3">{tr('Role', 'রোল')}</th>
+                        <th className="py-2.5 px-4 text-right">{tr('Action', 'অ্যাকশন')}</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-[#F1F5F9]">
+                      {filteredUsers.map((u) => {
+                        const isSelf = u.id === user.id;
+                        const cleanEmail = u.email.endsWith('@phone.giftiq.local') ? '' : u.email;
+                        return (
+                          <tr key={u.id} className="hover:bg-[#F8FAFC]">
+                            <td className="py-3 px-4">
+                              <p className="font-medium text-[#0F172A]">{u.name}</p>
+                              <p className="text-[11px] text-[#94A3B8]">
+                                {formatDate(u.createdAt)}
+                              </p>
+                            </td>
+                            <td className="py-3 px-3 text-xs text-[#475569]">
+                              {cleanEmail && <p>{cleanEmail}</p>}
+                              {u.phone && <p className="tabular-nums">{u.phone}</p>}
+                            </td>
+                            <td className="py-3 px-3 text-xs capitalize text-[#64748B]">
+                              {u.authProvider || 'email'}
+                            </td>
+                            <td className="py-3 px-3 text-right font-mono text-xs tabular-nums">
+                              {orderCountByUserId.get(u.id) || 0}
+                            </td>
+                            <td className="py-3 px-3">
+                              <span
+                                className={`inline-flex items-center gap-1 text-xs font-medium ${
+                                  u.role === 'admin' ? 'text-[#1D4ED8]' : 'text-[#475569]'
+                                }`}
+                              >
+                                {u.role === 'admin' ? (
+                                  <ShieldCheck className="w-3.5 h-3.5" />
+                                ) : (
+                                  <Shield className="w-3.5 h-3.5 text-[#94A3B8]" />
+                                )}
+                                {u.role === 'admin' ? tr('Admin', 'অ্যাডমিন') : tr('User', 'ইউজার')}
+                              </span>
+                            </td>
+                            <td className="py-3 px-4 text-right">
+                              {isSelf ? (
+                                <span className="text-xs text-[#94A3B8]">
+                                  {tr('You', 'আপনি')}
+                                </span>
+                              ) : (
+                                <button
+                                  type="button"
+                                  onClick={() => handleToggleUserRole(u)}
+                                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap ${
+                                    u.role === 'admin'
+                                      ? 'bg-[#FEE2E2] text-[#991B1B] hover:bg-[#FECACA]'
+                                      : 'bg-[#0F172A] text-white hover:bg-[#1E293B]'
+                                  }`}
+                                >
+                                  {u.role === 'admin'
+                                    ? tr('Remove Admin', 'অ্যাডমিন সরান')
+                                    : tr('Make Admin', 'অ্যাডমিন বানান')}
+                                </button>
+                              )}
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+
+              <div className="bg-white border border-[#E2E8F0] rounded-xl p-5">
+                <h2 className="text-sm font-semibold text-[#0F172A] mb-3 flex items-center gap-2">
+                  <MessageSquare className="w-4 h-4 text-[#475569]" />
+                  <span>{tr('Contact Inquiries', 'যোগাযোগের বার্তা')}</span>
+                </h2>
+                {overview.messages.length === 0 ? (
+                  <p className="text-sm text-[#64748B]">
+                    {tr('No contact messages yet.', 'এখনো কোনো বার্তা আসেনি।')}
+                  </p>
+                ) : (
+                  <div className="divide-y divide-[#F1F5F9]">
+                    {overview.messages.map((m) => (
+                      <div key={m.id} className="py-3 flex items-start justify-between gap-4">
+                        <div className="text-xs space-y-1">
+                          <p className="font-semibold text-[#0F172A]">
+                            {m.name} ({m.email}) — {m.subject}
+                          </p>
+                          <p className="text-[#475569]">{m.message}</p>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            await api.adminResolveMessage(m.id, !m.resolved);
+                            await loadAdminData();
+                          }}
+                          className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium bg-[#F8FAFC] border border-[#CBD5E1] rounded-md cursor-pointer shrink-0"
+                        >
+                          <Check className="w-3 h-3" />
+                          <span>{m.resolved ? tr('Done', 'সম্পন্ন') : tr('Resolve', 'সমাধান')}</span>
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+
+          {/* ============ FULL CATALOG CRUD PANELS ============ */}
+          {tab === 'products' && (
+            <ProductsPanel
+              catalog={catalog}
+              refreshCatalog={refreshCatalog}
+              notify={notify}
+              tr={tr}
+              selectedCategorySlug={selectedCategorySlug}
+              onManageCategories={() => selectTab('categories')}
+            />
+          )}
+          {tab === 'ready-made' && (
+            <ReadyMadePanel
+              catalog={catalog}
+              refreshCatalog={refreshCatalog}
+              notify={notify}
+              tr={tr}
+            />
+          )}
+          {tab === 'boxes' && (
+            <BoxesPanel
+              catalog={catalog}
+              refreshCatalog={refreshCatalog}
+              notify={notify}
+              tr={tr}
+            />
+          )}
+          {tab === 'papers' && (
+            <PapersPanel
+              catalog={catalog}
+              refreshCatalog={refreshCatalog}
+              notify={notify}
+              tr={tr}
+            />
+          )}
+          {tab === 'ribbons' && (
+            <RibbonsPanel
+              catalog={catalog}
+              refreshCatalog={refreshCatalog}
+              notify={notify}
+              tr={tr}
+            />
+          )}
+          {tab === 'cards' && (
+            <CardDesignsPanel
+              catalog={catalog}
+              refreshCatalog={refreshCatalog}
+              notify={notify}
+              tr={tr}
+            />
+          )}
+          {tab === 'categories' && (
+            <CategoriesPanel
+              catalog={catalog}
+              refreshCatalog={refreshCatalog}
+              notify={notify}
+              tr={tr}
+              productCounts={productCountByCategory}
+              onManageProducts={selectCategoryProducts}
+            />
+          )}
+          {tab === 'coupons' && (
+            <CouponsPanel
+              catalog={catalog}
+              coupons={overview?.coupons || catalog.coupons}
+              refreshCatalog={refreshCatalog}
+              onDataChanged={loadAdminData}
+              notify={notify}
+              tr={tr}
+            />
+          )}
+          {tab === 'capacity' && (
+            <CapacityManagementPanel
+              catalog={catalog}
+              onCatalogUpdated={refreshCatalog}
+              notify={notify}
+            />
+          )}
+
+          {/* ============ SETTINGS ============ */}
+          {tab === 'settings' && deliveryDraft && settingsDraft && (
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+              <div className="bg-white border border-[#E2E8F0] rounded-xl p-5 space-y-4">
+                <h2 className="text-base font-semibold text-[#0F172A]">
+                  {tr('Delivery Charges', 'ডেলিভারি চার্জ')}
+                </h2>
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-xs font-medium text-[#475569] mb-1">
+                      {tr('Inside Dhaka (৳)', 'ঢাকার ভেতরে (৳)')}
+                    </label>
+                    <input
+                      type="number"
+                      value={deliveryDraft.insideDhakaCharge}
+                      onChange={(e) =>
+                        setDeliveryDraft({
+                          ...deliveryDraft,
+                          insideDhakaCharge: Number(e.target.value),
+                        })
+                      }
+                      className="w-full px-3 py-2 text-sm border border-[#CBD5E1] rounded-lg tabular-nums"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-medium text-[#475569] mb-1">
+                      {tr('Outside Dhaka (৳)', 'ঢাকার বাইরে (৳)')}
+                    </label>
+                    <input
+                      type="number"
+                      value={deliveryDraft.outsideDhakaCharge}
+                      onChange={(e) =>
+                        setDeliveryDraft({
+                          ...deliveryDraft,
+                          outsideDhakaCharge: Number(e.target.value),
+                        })
+                      }
+                      className="w-full px-3 py-2 text-sm border border-[#CBD5E1] rounded-lg tabular-nums"
+                    />
+                  </div>
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-[#475569] mb-1">
+                    {tr('Free Dhaka Delivery Threshold (৳)', 'ফ্রি ডেলিভারি সীমা (৳)')}
+                  </label>
+                  <input
+                    type="number"
+                    value={deliveryDraft.freeDeliveryThreshold}
+                    onChange={(e) =>
+                      setDeliveryDraft({
+                        ...deliveryDraft,
+                        freeDeliveryThreshold: Number(e.target.value),
+                      })
+                    }
+                    className="w-full px-3 py-2 text-sm border border-[#CBD5E1] rounded-lg tabular-nums"
+                  />
+                </div>
+                <button
+                  type="button"
+                  onClick={async () => {
+                    await api.adminUpdateDelivery(deliveryDraft);
+                    await refreshCatalog();
+                    notify(tr('Delivery settings saved.', 'ডেলিভারি সেটিংস সেভ হয়েছে।'), 'success');
+                  }}
+                  className="px-5 py-2.5 text-sm font-medium text-white bg-[#0F172A] hover:bg-[#1E293B] rounded-lg cursor-pointer"
+                >
+                  {tr('Save Delivery Settings', 'সেভ করুন')}
+                </button>
+              </div>
+
+              <div className="bg-white border border-[#E2E8F0] rounded-xl p-5 space-y-4">
+                <h2 className="text-base font-semibold text-[#0F172A]">
+                  {tr('Store Settings', 'স্টোর সেটিংস')}
+                </h2>
+                <div>
+                  <label className="block text-xs font-medium text-[#475569] mb-1">
+                    {tr('Store Name', 'স্টোরের নাম')}
+                  </label>
+                  <input
+                    value={settingsDraft.storeName}
+                    onChange={(e) =>
+                      setSettingsDraft({ ...settingsDraft, storeName: e.target.value })
+                    }
+                    className="w-full px-3 py-2 text-sm border border-[#CBD5E1] rounded-lg"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-[#475569] mb-1">
+                    {tr('Announcement Bar Text', 'অ্যানাউন্সমেন্ট বার লেখা')}
+                  </label>
+                  <input
+                    value={settingsDraft.announcementBar}
+                    onChange={(e) =>
+                      setSettingsDraft({ ...settingsDraft, announcementBar: e.target.value })
+                    }
+                    className="w-full px-3 py-2 text-sm border border-[#CBD5E1] rounded-lg"
+                  />
+                </div>
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-xs font-medium text-[#475569] mb-1">
+                      {tr('Basic Card (৳)', 'বেসিক কার্ড (৳)')}
+                    </label>
+                    <input
+                      type="number"
+                      value={settingsDraft.basicCardPrice}
+                      onChange={(e) =>
+                        setSettingsDraft({
+                          ...settingsDraft,
+                          basicCardPrice: Number(e.target.value),
+                        })
+                      }
+                      className="w-full px-3 py-2 text-sm border border-[#CBD5E1] rounded-lg tabular-nums"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-medium text-[#475569] mb-1">
+                      {tr('Premium Card (৳)', 'প্রিমিয়াম কার্ড (৳)')}
+                    </label>
+                    <input
+                      type="number"
+                      value={settingsDraft.premiumCardPrice}
+                      onChange={(e) =>
+                        setSettingsDraft({
+                          ...settingsDraft,
+                          premiumCardPrice: Number(e.target.value),
+                        })
+                      }
+                      className="w-full px-3 py-2 text-sm border border-[#CBD5E1] rounded-lg tabular-nums"
+                    />
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={async () => {
+                    await api.adminUpdateSettings(settingsDraft);
+                    await refreshCatalog();
+                    notify(tr('Store settings saved.', 'স্টোর সেটিংস সেভ হয়েছে।'), 'success');
+                  }}
+                  className="px-5 py-2.5 text-sm font-medium text-white bg-[#0F172A] hover:bg-[#1E293B] rounded-lg cursor-pointer"
+                >
+                  {tr('Save Store Settings', 'সেভ করুন')}
+                </button>
+              </div>
+            </div>
+          )}
+        </main>
+      </div>
+    </div>
+  );
+}
