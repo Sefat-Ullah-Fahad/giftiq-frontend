@@ -9,6 +9,7 @@ import {
   ChevronUp,
   ImageOff,
   Loader2,
+  Lock,
   Pencil,
   Plus,
   Search,
@@ -20,7 +21,7 @@ import {
 import { api, type ReadyMadePayload, type UploadFolder } from '@/lib/api';
 import { formatBDT, slugify } from '@/lib/format';
 import { isValidImageUrl } from '@/lib/safeUrl';
-import { builderRoleOf } from '@/lib/builderSteps';
+import { buildBuilderSteps, builderRoleOf, type BuilderStepDef } from '@/lib/builderSteps';
 import type {
   BowStyle,
   BoxColorKey,
@@ -2817,6 +2818,132 @@ export function CardDesignsPanel({ catalog, refreshCatalog, notify, tr }: PanelP
   );
 }
 
+/** The gift box builder's steps exactly as customers see them, fixed steps included. */
+function BuilderStepsOverview({
+  catalog,
+  tr,
+  onOpenTab,
+  onManageProducts,
+  onEditCategory,
+}: {
+  catalog: PanelProps['catalog'];
+  tr: PanelProps['tr'];
+  onOpenTab?: (tab: 'boxes' | 'papers' | 'ribbons' | 'cards') => void;
+  onManageProducts?: (slug: string) => void;
+  onEditCategory: (slug: string) => void;
+}) {
+  const steps = buildBuilderSteps(catalog, tr);
+  const shownSlugs = new Set(steps.map((s) => s.category).filter(Boolean));
+  const waiting = catalog.categories.filter(
+    (c) => builderRoleOf(c) !== 'none' && !shownSlugs.has(c.slug)
+  );
+
+  const fixedInfo = (step: BuilderStepDef) => {
+    switch (step.kind) {
+      case 'box':
+        return { tab: 'boxes' as const, count: catalog.boxes.length, what: tr('boxes', 'টি বক্স') };
+      case 'wrap':
+        return { tab: 'papers' as const, count: catalog.wrappingPapers.length, what: tr('papers', 'টি পেপার') };
+      case 'ribbon':
+        return {
+          tab: 'ribbons' as const,
+          count: catalog.ribbonTypes.length + catalog.ribbonColors.length + catalog.bowStyles.length,
+          what: tr('ribbons, colours & bows', 'টি রিবন, রং ও বো'),
+        };
+      case 'card':
+        return { tab: 'cards' as const, count: catalog.cardDesigns.length, what: tr('card designs', 'টি কার্ড ডিজাইন') };
+      default:
+        return null;
+    }
+  };
+
+  return (
+    <section className="bg-white border border-[#E2E8F0] rounded-xl p-5">
+      <h2 className="text-base font-semibold text-[#0F172A]">{tr('Gift box builder steps', 'গিফট বক্স বিল্ডারের ধাপ')}</h2>
+      <p className="text-xs text-[#64748B] mt-0.5">
+        {tr(
+          'This is the exact order customers see. Fixed steps are always there; category steps follow the category order below.',
+          'কাস্টমার ঠিক এই ক্রমে ধাপগুলো দেখে। ফিক্সড ধাপগুলো সবসময় থাকে; ক্যাটাগরির ধাপ নিচের ক্যাটাগরির ক্রম অনুযায়ী আসে।'
+        )}
+      </p>
+
+      <ol className="mt-4 grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-2">
+        {steps.map((step) => {
+          const fixed = fixedInfo(step);
+          const productCount = step.category
+            ? catalog.products.filter((p) => p.category === step.category && p.isAvailable).length
+            : 0;
+          return (
+            <li
+              key={step.num}
+              className={`flex items-center gap-3 rounded-lg border px-3 py-2.5 ${
+                fixed ? 'border-[#E2E8F0] bg-[#F8FAFC]' : 'border-[#BBF7D0] bg-[#F0FDF4]'
+              }`}
+            >
+              <span className="w-7 h-7 shrink-0 rounded-full bg-[#0F172A] text-white text-xs font-semibold flex items-center justify-center tabular-nums">
+                {step.num}
+              </span>
+              <div className="min-w-0 flex-1">
+                <p className="text-sm font-semibold text-[#0F172A] truncate">{step.label}</p>
+                <p className="text-[11px] text-[#64748B] flex items-center gap-1 truncate">
+                  {fixed ? (
+                    <>
+                      <Lock className="w-3 h-3 shrink-0" />
+                      <span className="truncate">
+                        {tr('Fixed', 'ফিক্সড')}
+                        {step.required ? ` · ${tr('required', 'বাধ্যতামূলক')}` : ''} · {fixed.count} {fixed.what}
+                      </span>
+                    </>
+                  ) : (
+                    <span className="truncate">
+                      {step.bucket === 'packagingExtras' ? tr('Extras step', 'এক্সট্রা ধাপ') : tr('Gift step', 'গিফট ধাপ')} ·{' '}
+                      {productCount} {tr(productCount === 1 ? 'product' : 'products', 'টি পণ্য')}
+                    </span>
+                  )}
+                </p>
+              </div>
+              {fixed
+                ? onOpenTab && (
+                    <button type="button" onClick={() => onOpenTab(fixed.tab)} className={`${BTN_GHOST} !px-2.5 !py-1.5 text-xs`}>
+                      {tr('Manage', 'ম্যানেজ')}
+                    </button>
+                  )
+                : step.category && (
+                    <button type="button" onClick={() => onEditCategory(step.category!)} className={`${BTN_GHOST} !px-2.5 !py-1.5 text-xs`}>
+                      {tr('Edit', 'এডিট')}
+                    </button>
+                  )}
+            </li>
+          );
+        })}
+      </ol>
+
+      {waiting.length > 0 && (
+        <div className="mt-3 rounded-lg border border-dashed border-[#CBD5E1] px-3 py-2.5 text-xs text-[#475569]">
+          <span className="font-semibold text-[#0F172A]">{tr('Not showing yet: ', 'এখনো দেখাচ্ছে না: ')}</span>
+          {waiting.map((c, i) => (
+            <React.Fragment key={c.id}>
+              {i > 0 && ', '}
+              {onManageProducts ? (
+                <button type="button" onClick={() => onManageProducts(c.slug)} className="underline hover:text-[#0F172A] cursor-pointer">
+                  {c.name}
+                </button>
+              ) : (
+                c.name
+              )}
+            </React.Fragment>
+          ))}
+          {' — '}
+          {tr(
+            'these builder categories have no available products. Add products and their step appears.',
+            'এই ক্যাটাগরিগুলোতে বিক্রিযোগ্য পণ্য নেই। পণ্য যোগ করলেই ধাপ দেখাবে।'
+          )}
+        </div>
+      )}
+    </section>
+  );
+}
+
 export function CategoriesPanel({
   catalog,
   refreshCatalog,
@@ -2824,9 +2951,11 @@ export function CategoriesPanel({
   tr,
   productCounts,
   onManageProducts,
+  onOpenTab,
 }: PanelProps & {
   productCounts?: Map<string, number>;
   onManageProducts?: (slug: string) => void;
+  onOpenTab?: (tab: 'boxes' | 'papers' | 'ribbons' | 'cards') => void;
 }) {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -2899,6 +3028,16 @@ export function CategoriesPanel({
 
   return (
     <div className="space-y-6">
+      <BuilderStepsOverview
+        catalog={catalog}
+        tr={tr}
+        onOpenTab={onOpenTab}
+        onManageProducts={onManageProducts}
+        onEditCategory={(slug) => {
+          const cat = catalog.categories.find((c) => c.slug === slug);
+          if (cat) startEdit(cat);
+        }}
+      />
       <form
         onSubmit={async (e) => {
           e.preventDefault();

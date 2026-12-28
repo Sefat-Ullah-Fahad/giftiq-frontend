@@ -1519,6 +1519,7 @@ export function AdminView() {
               tr={tr}
               productCounts={productCountByCategory}
               onManageProducts={selectCategoryProducts}
+              onOpenTab={selectTab}
             />
           )}
           {tab === 'coupons' && (
