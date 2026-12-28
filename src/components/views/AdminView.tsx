@@ -373,12 +373,18 @@ export function AdminView() {
     if (current?.status === status) return;
     if (
       status === 'Cancelled' &&
-      !confirmAction(
+      !(await confirmAction(
         tr(
-          `Cancel order ${current?.orderNumber ?? ''}? The customer will see it as cancelled.`,
-          `অর্ডার ${current?.orderNumber ?? ''} বাতিল করবেন? কাস্টমার এটি বাতিল হিসেবে দেখবেন।`
-        )
-      )
+          `Order ${current?.orderNumber ?? ''} will be cancelled and the customer will see it as cancelled.`,
+          `অর্ডার ${current?.orderNumber ?? ''} বাতিল হবে, কাস্টমারও এটি বাতিল হিসেবে দেখবেন।`
+        ),
+        {
+          variant: 'danger',
+          title: tr('Cancel this order?', 'অর্ডারটি বাতিল করবেন?'),
+          confirmLabel: tr('Cancel order', 'অর্ডার বাতিল করুন'),
+          cancelLabel: tr('Keep order', 'অর্ডার রাখুন'),
+        }
+      ))
     ) {
       return;
     }
@@ -449,7 +455,7 @@ export function AdminView() {
 
   const handleToggleUserRole = async (target: UserProfile) => {
     const nextRole = target.role === 'admin' ? 'customer' : 'admin';
-    const confirmed = confirmAction(
+    const confirmed = await confirmAction(
       nextRole === 'admin'
         ? tr(
             `Give ${target.name} full admin access?`,
@@ -458,7 +464,12 @@ export function AdminView() {
         : tr(
             `Remove admin access from ${target.name}?`,
             `${target.name}-এর অ্যাডমিন অ্যাক্সেস সরিয়ে দেবেন?`
-          )
+          ),
+      {
+        variant: nextRole === 'admin' ? 'default' : 'danger',
+        title: nextRole === 'admin' ? tr('Make admin?', 'অ্যাডমিন বানাবেন?') : tr('Remove admin?', 'অ্যাডমিন সরাবেন?'),
+        confirmLabel: nextRole === 'admin' ? tr('Make admin', 'অ্যাডমিন বানান') : tr('Remove admin', 'অ্যাডমিন সরান'),
+      }
     );
     if (!confirmed) return;
     try {

@@ -36,6 +36,7 @@ import { MyMessages } from '@/components/support/MyMessages';
 import { UserAvatar } from '@/components/UserAvatar';
 import type { DeliveryInfo, Order, SavedAddress } from '@/types';
 import { Button, IconButton, Input, PageLoader, PriceText } from '@/components/ui';
+import { confirmDialog } from '@/components/ui/ConfirmDialog';
 
 const LazyLocationSelector = dynamic(
   () =>
@@ -176,12 +177,16 @@ export function AccountView() {
   const [cancellingOrderId, setCancellingOrderId] = useState<string | null>(null);
 
   const handleCancelOrder = async (ord: Order) => {
-    const ok = window.confirm(
-      tr(
-        `Cancel order ${ord.orderNumber}? This cannot be undone.`,
-        `${ord.orderNumber} অর্ডারটি বাতিল করবেন? বাতিল করলে আর ফেরানো যাবে না।`
-      )
-    );
+    const ok = await confirmDialog({
+      variant: 'danger',
+      title: tr('Cancel this order?', 'অর্ডারটি বাতিল করবেন?'),
+      message: tr(
+        `Order ${ord.orderNumber} will be cancelled. This cannot be undone.`,
+        `${ord.orderNumber} অর্ডারটি বাতিল হয়ে যাবে। বাতিল করলে আর ফেরানো যাবে না।`
+      ),
+      confirmLabel: tr('Cancel order', 'অর্ডার বাতিল করুন'),
+      cancelLabel: tr('Keep order', 'অর্ডার রাখুন'),
+    });
     if (!ok) return;
     setCancellingOrderId(ord.id);
     try {

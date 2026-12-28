@@ -7,7 +7,7 @@ import { StoreProvider } from '@/context/StoreContext';
 import { Header } from '@/components/Header';
 import { Footer } from '@/components/Footer';
 import { MobileBottomNav } from '@/components/MobileBottomNav';
-import { ToastStack } from '@/components/ui';
+import { ConfirmHost, ToastStack } from '@/components/ui';
 
 function ShellLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname() || '/';
@@ -19,6 +19,7 @@ function ShellLayout({ children }: { children: React.ReactNode }) {
       <div className="admin-console min-h-screen flex flex-col bg-[#F1F5F9] text-[#0F172A]">
         <main className="flex-1">{children}</main>
         <ToastStack />
+        <ConfirmHost />
       </div>
     );
   }
@@ -30,6 +31,7 @@ function ShellLayout({ children }: { children: React.ReactNode }) {
       {!isAccountRoute && <Footer />}
       <MobileBottomNav />
       <ToastStack />
+        <ConfirmHost />
     </div>
   );
 }

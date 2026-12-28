@@ -13,3 +13,5 @@ export { ShowMoreBar } from './ShowMoreBar';
 export { EmptyState, LoadingSpinner } from './Feedback';
 export { PageLoader, CatalogPending } from './PageLoader';
 export { ToastStack } from './ToastStack';
+export { ConfirmHost, confirmDialog } from './ConfirmDialog';
+export type { ConfirmOptions, ConfirmVariant } from './ConfirmDialog';

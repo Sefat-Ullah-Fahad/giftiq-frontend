@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useRef, useState } from 'react';
+import { confirmDialog, type ConfirmOptions } from '@/components/ui/ConfirmDialog';
 import {
   ArrowRight,
   Check,
@@ -64,9 +65,12 @@ export async function runAdminAction(
   }
 }
 
-/** Native confirmation dialog; returns false during SSR. */
-export function confirmAction(message: string): boolean {
-  return typeof window !== 'undefined' && window.confirm(message);
+/**
+ * Opens the site's confirmation dialog (not the browser's plain confirm box).
+ * Deletes use the red "delete" style by default; pass options for other actions.
+ */
+export function confirmAction(message: string, options: Omit<ConfirmOptions, 'message'> = {}): Promise<boolean> {
+  return confirmDialog({ variant: 'delete', ...options, message });
 }
 
 const INPUT_CLS =
@@ -667,7 +671,7 @@ export function ProductsPanel({
     });
 
   const deleteProduct = async (p: Product) => {
-    if (!confirmAction(tr(`Delete "${p.name}"? This cannot be undone.`, `"${p.name}" মুছে ফেলবেন? এটি আর ফেরত আনা যাবে না।`))) return;
+    if (!await confirmAction(tr(`"${p.name}" will be deleted. This cannot be undone.`, `"${p.name}" মুছে যাবে। এটি আর ফেরত আনা যাবে না।`))) return;
     const ok = await runAdminAction(
       notify,
       async () => {
@@ -1628,7 +1632,7 @@ export function ReadyMadePanel({ catalog, refreshCatalog, notify, tr }: PanelPro
                     <button
                       type="button"
                       onClick={async () => {
-                        if (!confirmAction(tr(`Delete "${rm.name}"? This cannot be undone.`, `"${rm.name}" মুছে ফেলবেন? এটি আর ফেরত আনা যাবে না।`))) return;
+                        if (!await confirmAction(tr(`"${rm.name}" will be deleted. This cannot be undone.`, `"${rm.name}" মুছে যাবে। এটি আর ফেরত আনা যাবে না।`))) return;
                         const ok = await runAdminAction(
                           notify,
                           async () => {
@@ -1907,7 +1911,7 @@ export function BoxesPanel({ catalog, refreshCatalog, notify, tr }: PanelProps) 
                     <button
                       type="button"
                       onClick={async () => {
-                        if (!confirmAction(tr(`Delete "${box.name}"? This cannot be undone.`, `"${box.name}" মুছে ফেলবেন? এটি আর ফেরত আনা যাবে না।`))) return;
+                        if (!await confirmAction(tr(`"${box.name}" will be deleted. This cannot be undone.`, `"${box.name}" মুছে যাবে। এটি আর ফেরত আনা যাবে না।`))) return;
                         const ok = await runAdminAction(
                           notify,
                           async () => {
@@ -2170,7 +2174,7 @@ export function PapersPanel({ catalog, refreshCatalog, notify, tr }: PanelProps)
                     <button
                       type="button"
                       onClick={async () => {
-                        if (!confirmAction(tr(`Delete "${wp.name}"? This cannot be undone.`, `"${wp.name}" মুছে ফেলবেন? এটি আর ফেরত আনা যাবে না।`))) return;
+                        if (!await confirmAction(tr(`"${wp.name}" will be deleted. This cannot be undone.`, `"${wp.name}" মুছে যাবে। এটি আর ফেরত আনা যাবে না।`))) return;
                         const ok = await runAdminAction(
                           notify,
                           async () => {
@@ -2237,7 +2241,7 @@ export function RibbonsPanel({ catalog, refreshCatalog, notify, tr }: PanelProps
   };
 
   const confirmDelete = (name: string) =>
-    confirmAction(tr(`Delete "${name}"? This cannot be undone.`, `"${name}" মুছে ফেলবেন? এটি আর ফেরত আনা যাবে না।`));
+    confirmAction(tr(`"${name}" will be deleted. This cannot be undone.`, `"${name}" মুছে যাবে। এটি আর ফেরত আনা যাবে না।`));
 
   return (
     <div className="space-y-6">
@@ -2336,7 +2340,7 @@ export function RibbonsPanel({ catalog, refreshCatalog, notify, tr }: PanelProps
                     <button
                       type="button"
                       onClick={async () => {
-                        if (!confirmDelete(rt.name)) return;
+                        if (!await confirmDelete(rt.name)) return;
                         await saveAll(
                           ribbonTypes.filter((x) => x.id !== rt.id),
                           ribbonColors,
@@ -2431,7 +2435,7 @@ export function RibbonsPanel({ catalog, refreshCatalog, notify, tr }: PanelProps
                 <button
                   type="button"
                   onClick={async () => {
-                    if (!confirmDelete(rc.name)) return;
+                    if (!await confirmDelete(rc.name)) return;
                     await saveAll(
                       ribbonTypes,
                       ribbonColors.filter((x) => x.id !== rc.id),
@@ -2533,7 +2537,7 @@ export function RibbonsPanel({ catalog, refreshCatalog, notify, tr }: PanelProps
                     <button
                       type="button"
                       onClick={async () => {
-                        if (!confirmDelete(bow.name)) return;
+                        if (!await confirmDelete(bow.name)) return;
                         await saveAll(
                           ribbonTypes,
                           ribbonColors,
@@ -2784,7 +2788,7 @@ export function CardDesignsPanel({ catalog, refreshCatalog, notify, tr }: PanelP
                     <button
                       type="button"
                       onClick={async () => {
-                        if (!confirmAction(tr(`Delete "${card.name}"? This cannot be undone.`, `"${card.name}" মুছে ফেলবেন? এটি আর ফেরত আনা যাবে না।`))) return;
+                        if (!await confirmAction(tr(`"${card.name}" will be deleted. This cannot be undone.`, `"${card.name}" মুছে যাবে। এটি আর ফেরত আনা যাবে না।`))) return;
                         const ok = await runAdminAction(
                           notify,
                           async () => {
@@ -2993,10 +2997,10 @@ export function CategoriesPanel({
                     type="button"
                     onClick={async () => {
                       if (
-                        !confirmAction(
+                        !await confirmAction(
                           tr(
-                            `Delete category "${cat.name}"? This cannot be undone.`,
-                            `"${cat.name}" ক্যাটাগরি মুছে ফেলবেন? এটি আর ফেরত আনা যাবে না।`
+                            `Category "${cat.name}" will be deleted. This cannot be undone.`,
+                            `"${cat.name}" ক্যাটাগরি মুছে যাবে। এটি আর ফেরত আনা যাবে না।`
                           )
                         )
                       )
@@ -3156,7 +3160,7 @@ export function CouponsPanel({
             <button
               type="button"
               onClick={async () => {
-                if (!confirmAction(tr(`Delete coupon "${cpn.code}"?`, `"${cpn.code}" কুপন মুছে ফেলবেন?`))) return;
+                if (!await confirmAction(tr(`Coupon "${cpn.code}" will be deleted. This cannot be undone.`, `"${cpn.code}" কুপন মুছে যাবে। এটি আর ফেরত আনা যাবে না।`))) return;
                 await runAdminAction(
                   notify,
                   async () => {
