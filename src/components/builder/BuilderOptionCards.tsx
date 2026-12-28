@@ -5,6 +5,7 @@ import { Check } from 'lucide-react';
 import type { BowStyle, CardDesign, RibbonColor, RibbonType, WrappingPaper } from '@/types';
 import { getWrappingPaperStyle } from '@/components/VisualAsset';
 import { PriceText } from '@/components/ui';
+import { useLanguage } from '@/context/LanguageContext';
 
 export const WrapPaperCard = memo(function WrapPaperCard({
   paper,
@@ -15,6 +16,7 @@ export const WrapPaperCard = memo(function WrapPaperCard({
   selected: boolean;
   onSelect: (id: string) => void;
 }) {
+  const { tr } = useLanguage();
   return (
     <button
       type="button"
@@ -44,7 +46,7 @@ export const WrapPaperCard = memo(function WrapPaperCard({
         )}
         {paper.price === 0 && (
           <span className="absolute top-2 left-2 px-2 py-0.5 text-[0.625rem] font-semibold bg-white/95 text-[#231F20] rounded shadow-xs">
-            Free
+            {tr('Free', 'ফ্রি')}
           </span>
         )}
         {selected && (
@@ -57,7 +59,7 @@ export const WrapPaperCard = memo(function WrapPaperCard({
         <p className="text-[0.625rem] sm:text-[0.6875rem] text-[#6F6561] truncate">{paper.color}</p>
         <h3 className="text-xs sm:text-sm font-semibold text-[#231F20] mt-0.5 break-words">{paper.name}</h3>
         <div className="mt-auto pt-2">
-          <PriceText amount={paper.price} size="sm" freeLabel="Complimentary" />
+          <PriceText amount={paper.price} size="sm" freeLabel={tr('Free', 'ফ্রি')} />
         </div>
       </div>
     </button>
@@ -151,6 +153,7 @@ export const BowStyleCard = memo(function BowStyleCard({
   selectedRibbonColor: RibbonColor | null;
   onSelect: (id: string) => void;
 }) {
+  const { tr } = useLanguage();
   return (
     <button
       type="button"
@@ -182,7 +185,7 @@ export const BowStyleCard = memo(function BowStyleCard({
         {selectedRibbonColor && (
           <span
             className="absolute bottom-2 left-2 max-w-[calc(100%-1rem)] inline-flex items-center gap-1 px-2 py-0.5 rounded bg-white/90 text-[0.625rem] font-medium text-[#231F20] shadow-xs"
-            title={`Crafted in ${selectedRibbonColor.name}`}
+            title={tr(`In ${selectedRibbonColor.name}`, `${selectedRibbonColor.name} রঙে`)}
           >
             <span
               className="w-2.5 h-2.5 rounded-full border border-black/15 shrink-0"
@@ -214,6 +217,7 @@ export const CardDesignOption = memo(function CardDesignOption({
   selected: boolean;
   onSelect: (card: CardDesign) => void;
 }) {
+  const { tr } = useLanguage();
   const [imgFailed, setImgFailed] = useState(false);
   useEffect(() => {
     setImgFailed(false);
@@ -248,7 +252,7 @@ export const CardDesignOption = memo(function CardDesignOption({
       </div>
       <p className="text-xs font-semibold text-[#231F20] line-clamp-1">{card.name}</p>
       <div className="mt-0.5">
-        <PriceText amount={displayPrice} size="xs" freeLabel="Free" className="text-[#6F6561] font-medium" />
+        <PriceText amount={displayPrice} size="xs" freeLabel={tr('Free', 'ফ্রি')} className="text-[#6F6561] font-medium" />
       </div>
     </button>
   );

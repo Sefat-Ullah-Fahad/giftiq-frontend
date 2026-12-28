@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import { CardDesign, MessageCardConfig } from '../types';
 import { Heart, Sparkles, Camera } from 'lucide-react';
+import { useLanguage } from '../context/LanguageContext';
 
 export function MessageCardPreview({
   design,
@@ -11,6 +12,7 @@ export function MessageCardPreview({
   design: CardDesign | undefined;
   config: MessageCardConfig;
 }) {
+  const { tr } = useLanguage();
   const [imgFailed, setImgFailed] = useState(false);
   useEffect(() => {
     setImgFailed(false);
@@ -67,32 +69,32 @@ export function MessageCardPreview({
           {design?.motif === 'photo' && (
             <div className="inline-flex items-center gap-1.5 px-3 py-1.5 border border-dashed rounded text-xs opacity-80" style={{ borderColor: ink }}>
               <Camera className="w-3.5 h-3.5" />
-              Photo printed beside note
+              {tr('Photo card', 'ফটো কার্ড')}
             </div>
           )}
         </div>
 
         {config.toName && (
           <p className={`text-sm opacity-75 mb-3 ${fontClass}`}>
-            Dear {config.toName},
+            {tr('To', 'প্রতি')}, {config.toName}
           </p>
         )}
 
         <p
           className={`${fontClass} ${sizeClass} whitespace-pre-wrap break-words min-h-[72px]`}
         >
-          {config.message.trim() || 'Write your personal note here and watch it appear on your selected card.'}
+          {config.message.trim() || tr('Your message will show here as you type.', 'লিখতে শুরু করলে আপনার মেসেজ এখানে দেখা যাবে।')}
         </p>
       </div>
 
       <div className={`relative z-10 pt-6 ${alignClass}`}>
         {config.fromName && (
           <p className="text-sm opacity-75">
-            With warmth, {config.fromName}
+            {tr('From', 'ইতি')}, {config.fromName}
           </p>
         )}
         <p className="mt-2 text-xs opacity-55">
-          {design?.name || 'No card design selected'}
+          {design?.name || tr('No card design chosen yet', 'এখনো কোনো কার্ড ডিজাইন বাছাই করা হয়নি')}
         </p>
       </div>
     </div>

@@ -10,23 +10,23 @@ export function AuthShowcase({ storeName = 'Giftiq' }: { storeName?: string }) {
   const perks = [
     {
       icon: Package,
-      title: tr('Track every order', 'প্রতিটি অর্ডার ট্র্যাক করুন'),
-      text: tr('Live status from confirmation to doorstep.', 'কনফার্মেশন থেকে ডেলিভারি পর্যন্ত লাইভ আপডেট।'),
+      title: tr('See your orders', 'অর্ডারের খবর'),
+      text: tr('Check where each order is, from confirmation to delivery.', 'অর্ডার নিশ্চিত হওয়া থেকে ডেলিভারি পর্যন্ত, কোনটা কোথায় আছে দেখুন।'),
     },
     {
       icon: Bookmark,
       title: tr('Save your gift boxes', 'গিফট বক্স সেভ করুন'),
-      text: tr('Reopen a design and order it again anytime.', 'যেকোনো সময় ডিজাইন খুলে আবার অর্ডার করুন।'),
+      text: tr('Open a saved box later and order it whenever you want.', 'সেভ করা বক্স পরে খুলে যখন খুশি অর্ডার করুন।'),
     },
     {
       icon: ShoppingBag,
       title: tr('Your bag, on every device', 'সব ডিভাইসে একই ব্যাগ'),
-      text: tr('Start on your phone, finish on your laptop.', 'ফোনে শুরু করে ল্যাপটপে শেষ করুন।'),
+      text: tr('Add items on your phone and order from your laptop.', 'ফোনে ব্যাগে যোগ করে ল্যাপটপ থেকে অর্ডার করুন।'),
     },
     {
       icon: Heart,
-      title: tr('Wishlist favourites', 'পছন্দের তালিকা'),
-      text: tr('Keep the gifts you love in one place.', 'পছন্দের উপহারগুলো এক জায়গায় রাখুন।'),
+      title: tr('Wishlist', 'পছন্দের তালিকা'),
+      text: tr('Keep the gifts you like in one place.', 'ভালো লাগা উপহারগুলো এক জায়গায় রেখে দিন।'),
     },
   ];
 
@@ -45,12 +45,12 @@ export function AuthShowcase({ storeName = 'Giftiq' }: { storeName?: string }) {
       <div className="relative">
         <p className="font-brand text-sm text-white/70">{storeName}</p>
         <h2 className="mt-6 font-display text-[2.125rem] xl:text-[2.5rem] font-semibold leading-tight text-balance">
-          {tr('Every gift, beautifully yours.', 'প্রতিটি উপহার, একদম আপনার মতো।')}
+          {tr('Everything in one account.', 'সবকিছু এক অ্যাকাউন্টে।')}
         </h2>
         <p className="mt-3 text-[0.9375rem] text-white/70 leading-relaxed max-w-sm">
           {tr(
-            'One account keeps your orders, saved boxes and bag together.',
-            'একটি অ্যাকাউন্টেই থাকবে আপনার অর্ডার, সেভ করা বক্স ও ব্যাগ।'
+            'Your orders, saved boxes, bag and our replies to your messages stay here.',
+            'আপনার অর্ডার, সেভ করা বক্স, ব্যাগ আর বার্তার উত্তর, সব এখানেই থাকবে।'
           )}
         </p>
       </div>

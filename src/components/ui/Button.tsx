@@ -1,6 +1,7 @@
 'use client';
 
 import React, { memo } from 'react';
+import { useLanguage } from '@/context/LanguageContext';
 
 export type ButtonVariant = 'primary' | 'dark' | 'outline' | 'soft' | 'ghost' | 'danger' | 'glass';
 export type ButtonSize = 'xs' | 'sm' | 'md' | 'lg';
@@ -44,6 +45,7 @@ export const Button = memo(function Button({
   type = 'button',
   ...rest
 }: ButtonProps) {
+  const { tr } = useLanguage();
   const hasDisplayOverride = /(?:^|\s)(?:[a-z0-9]+:)?(?:hidden|block|inline-block|flex|inline-flex|grid)(?:\s|$)/.test(className);
   return (
     <button
@@ -57,7 +59,7 @@ export const Button = memo(function Button({
       {...rest}
     >
       {leftIcon ? <span className="shrink-0 inline-flex items-center">{leftIcon}</span> : null}
-      <span>{loading ? 'Please wait…' : children}</span>
+      <span>{loading ? tr('Please wait…', 'একটু অপেক্ষা করুন…') : children}</span>
       {rightIcon && !loading ? <span className="shrink-0 inline-flex items-center">{rightIcon}</span> : null}
     </button>
   );

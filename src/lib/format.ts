@@ -151,13 +151,3 @@ export function createEmptyGiftBox(id = 'box-draft'): GiftBoxConfig {
   };
 }
 
-export const BANGLADESH_DIVISIONS: Record<string, string[]> = {
-  Dhaka: ['Dhaka City', 'Gazipur', 'Narayanganj', 'Tangail', 'Narsingdi', 'Munshiganj', 'Manikganj', 'Faridpur'],
-  Chattogram: ['Chattogram City', "Cox's Bazar", 'Cumilla', 'Feni', 'Noakhali', 'Brahmanbaria', 'Rangamati'],
-  Rajshahi: ['Rajshahi City', 'Bogura', 'Pabna', 'Sirajganj', 'Naogaon', 'Natore'],
-  Khulna: ['Khulna City', 'Jashore', 'Kushtia', 'Satkhira', 'Bagerhat'],
-  Sylhet: ['Sylhet City', 'Moulvibazar', 'Habiganj', 'Sunamganj'],
-  Rangpur: ['Rangpur City', 'Dinajpur', 'Thakurgaon', 'Gaibandha', 'Kurigram'],
-  Barishal: ['Barishal City', 'Patuakhali', 'Bhola', 'Pirojpur'],
-  Mymensingh: ['Mymensingh City', 'Jamalpur', 'Sherpur', 'Netrokona'],
-};

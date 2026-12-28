@@ -2,14 +2,11 @@
 
 import React, { memo } from 'react';
 import Link from 'next/link';
-import { useStore } from '@/context/StoreContext';
 import { useLanguage } from '@/context/LanguageContext';
 import { BrandMark } from '@/components/BrandMark';
 
 export const Footer = memo(function Footer() {
-  const { catalog } = useStore();
   const { tr, num } = useLanguage();
-  const s = catalog?.settings;
 
   return (
     <footer className="border-t border-[#E7DDD5] bg-[#F4EDE7]/60 mt-14 sm:mt-20">
@@ -18,20 +15,20 @@ export const Footer = memo(function Footer() {
           <BrandMark size="lg" wordmarkClassName="text-2xl" />
           <p className="mt-3 text-sm text-[#6F6561] leading-relaxed max-w-xs">
             {tr(
-              `${s?.tagline || 'Every Gift, Your Way.'} Thoughtfully assembled custom gift boxes delivered across Dhaka and all 64 districts of Bangladesh.`,
-              'প্রতিটি উপহার, আপনার মতো করে। যত্ন সহকারে তৈরি কাস্টম গিফট বক্স ঢাকা ও বাংলাদেশের ৬৪ জেলায় ডেলিভারি করা হয়।'
+              'Build your own gift box or pick a ready-made one. Delivery across Bangladesh, cash on delivery.',
+              'নিজের পছন্দে গিফট বক্স সাজান, অথবা রেডি-মেড বক্স বেছে নিন। সারা বাংলাদেশে ডেলিভারি, টাকা দেবেন ডেলিভারির সময়।'
             )}
           </p>
         </div>
 
         <div>
           <h4 className="text-sm font-semibold text-[#231F20] mb-4">
-            {tr('Gifting', 'গিফটিং')}
+            {tr('Shop', 'কেনাকাটা')}
           </h4>
           <ul className="space-y-2.5 text-sm text-[#6F6561]">
             <li>
               <Link href="/builder" className="hover:text-[#231F20]">
-                {tr('Build Your Gift Box', 'গিফট বক্স তৈরি করুন')}
+                {tr('Build Your Gift Box', 'গিফট বক্স সাজান')}
               </Link>
             </li>
             <li>
@@ -69,7 +66,7 @@ export const Footer = memo(function Footer() {
             </li>
             <li>
               <Link href="/about#faq" className="hover:text-[#231F20]">
-                {tr('FAQ', 'সাধারণ প্রশ্নোত্তর')}
+                {tr('FAQ', 'প্রশ্ন ও উত্তর')}
               </Link>
             </li>
             <li>
@@ -87,21 +84,20 @@ export const Footer = memo(function Footer() {
 
         <div>
           <h4 className="text-sm font-semibold text-[#231F20] mb-4">
-            {tr('Studio', 'স্টুডিও')}
+            {tr('Need help?', 'সাহায্য দরকার?')}
           </h4>
-          <div className="space-y-2 text-sm text-[#6F6561] leading-relaxed break-words">
-            {s?.address && <p>{s.address}</p>}
-            {s?.contactPhone && <p className="tabular-nums">{s.contactPhone}</p>}
-            {s?.contactEmail && <p>{s.contactEmail}</p>}
-            <div className="pt-2">
-              <Link
-                href="/admin"
-                className="text-xs font-medium text-[#6F6561] underline underline-offset-4 hover:text-[#231F20]"
-              >
-                {tr('Admin Dashboard', 'অ্যাডমিন ড্যাশবোর্ড')}
-              </Link>
-            </div>
-          </div>
+          <p className="text-sm text-[#6F6561] leading-relaxed max-w-xs">
+            {tr(
+              'For a question or a problem with an order, sign in and send us a message. Our reply will be in your account.',
+              'কোনো প্রশ্ন বা অর্ডারে সমস্যা থাকলে সাইন ইন করে আমাদের বার্তা পাঠান। উত্তর পাবেন আপনার অ্যাকাউন্টে।'
+            )}
+          </p>
+          <Link
+            href="/contact"
+            className="mt-4 inline-flex items-center rounded-xl border border-[#D8CBBF] bg-white px-4 py-2 text-sm font-medium text-[#231F20] hover:border-[#B86B77] transition-colors"
+          >
+            {tr('Send a message', 'বার্তা পাঠান')}
+          </Link>
         </div>
       </div>
 
@@ -113,8 +109,8 @@ export const Footer = memo(function Footer() {
           </span>
           <span>
             {tr(
-              'Currency: Bangladeshi Taka (৳ BDT) · Inside & Outside Dhaka Delivery',
-              'মুদ্রা: বাংলাদেশি টাকা (৳) · ঢাকা ও ঢাকার বাইরে ডেলিভারি'
+              'Prices in Bangladeshi Taka (৳) · Cash on delivery',
+              'সব দাম বাংলাদেশি টাকায় (৳) · ক্যাশ অন ডেলিভারি'
             )}
           </span>
         </div>

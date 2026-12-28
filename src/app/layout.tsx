@@ -18,17 +18,17 @@ const hindSiliguri = Hind_Siliguri({
 });
 
 export const metadata: Metadata = {
-  title: 'Giftiq — Custom Gift Box Studio',
+  title: 'Giftiq | Custom Gift Boxes in Bangladesh',
   description:
-    'Build your own personalized luxury gift box with Giftiq — select boxes, wrapping papers, satin ribbons, chocolates, accessories, beauty, stationery, and custom message cards. Delivered across Bangladesh.',
+    'Build your own gift box: choose the box, wrapping paper, ribbon, gifts and a message card, or order a ready-made box. Delivery across Bangladesh, cash on delivery.',
   icons: {
     icon: '/assets/aistudio/Gemini_Generated_Image__18_-Photoroom_cdb80805.png',
     apple: '/assets/aistudio/Gemini_Generated_Image__18_-Photoroom_cdb80805.png',
   },
   openGraph: {
-    title: 'Giftiq — Custom Gift Box Studio',
+    title: 'Giftiq | Custom Gift Boxes in Bangladesh',
     description:
-      'Build your own personalized luxury gift box with Giftiq — select boxes, wrapping papers, satin ribbons, chocolates, accessories, beauty, stationery, and custom message cards. Delivered across Bangladesh.',
+      'Build your own gift box: choose the box, wrapping paper, ribbon, gifts and a message card, or order a ready-made box. Delivery across Bangladesh, cash on delivery.',
     type: 'website',
   },
 };

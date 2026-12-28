@@ -1,8 +1,0 @@
-{
-  "name": "Remix Kagoz \u0026 Bow",
-  "description": "Build your own personalized luxury gift box — select boxes, wrapping papers, satin ribbons, chocolates, accessories, beauty, stationery, and custom message cards. Delivered across Bangladesh.",
-  "requestFramePermissions": [],
-  "majorCapabilities": [
-    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
-  ]
-}

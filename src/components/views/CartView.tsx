@@ -5,7 +5,6 @@ import { ArrowRight, ChevronDown, ShoppingBag, Tag, Trash2 } from 'lucide-react'
 import { useStore } from '@/context/StoreContext';
 import { useLanguage } from '@/context/LanguageContext';
 import { findProductAndVariant } from '@/lib/format';
-import { DEFAULT_COUPON } from '@/lib/i18n';
 import { GiftBoxPreview } from '@/components/GiftBoxPreview';
 import { Button, Card, CatalogPending, EmptyState, IconButton, Input, PriceText, QuantityStepper } from '@/components/ui';
 
@@ -40,7 +39,9 @@ export function CartView() {
       await applyCoupon(couponInput.trim());
       setCouponInput('');
     } catch (err) {
-      setCouponError(err instanceof Error ? err.message : tr('Invalid coupon.', 'কুপনটি সঠিক নয়।'));
+      setCouponError(
+        err instanceof Error ? err.message : tr('This coupon code is not valid.', 'এই কুপন কোডটি সঠিক নয়।')
+      );
     } finally {
       setApplying(false);
     }
@@ -50,10 +51,10 @@ export function CartView() {
     return (
       <EmptyState
         icon={<ShoppingBag className="w-10 h-10" strokeWidth={1.5} />}
-        title={tr('Your bag is empty', 'আপনার ব্যাগটি খালি')}
+        title={tr('Your bag is empty', 'আপনার ব্যাগ খালি')}
         description={tr(
-          'Start composing a personalized gift box or explore our curated ready-made editions.',
-          'একটি কাস্টম গিফট বক্স সাজানো শুরু করুন অথবা আমাদের রেডি-মেড কালেকশন দেখুন।'
+          'Build your own gift box, or pick a ready-made box or a single gift.',
+          'নিজের পছন্দমতো গিফট বক্স বানান, অথবা রেডি-মেড বক্স বা আলাদা গিফট বেছে নিন।'
         )}
         actions={
           <>
@@ -75,12 +76,12 @@ export function CartView() {
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10 pb-28 lg:pb-12">
       <div className="pb-6 border-b border-[#E7DDD5]">
         <h1 className="font-display text-2xl min-[400px]:text-3xl sm:text-4xl font-semibold text-[#231F20]">
-          {tr('Shopping Bag', 'শপিং ব্যাগ')}
+          {tr('Your Bag', 'আপনার ব্যাগ')}
         </h1>
         <p className="mt-1 text-sm text-[#6F6561] tabular-nums">
           {tr(
-            `${cart.length} line item(s) ready for checkout`,
-            `${num(cart.length)} টি আইটেম চেকআউটের জন্য প্রস্তুত`
+            `${cart.length} ${cart.length === 1 ? 'item' : 'items'} in your bag`,
+            `ব্যাগে ${num(cart.length)}টি আইটেম আছে`
           )}
         </p>
       </div>
@@ -104,8 +105,8 @@ export function CartView() {
                   ) : (
                     <div className="sm:w-32 h-24 shrink-0 rounded-xl bg-[#F4EDE7] border border-[#E7DDD5] flex items-center justify-center text-xs font-display text-[#6F6561] text-center px-2">
                       {entry.type === 'ready-made'
-                        ? tr('Signature Box', 'সিগনেচার বক্স')
-                        : tr('Single Gift', 'একক গিফট')}
+                        ? tr('Ready-Made Box', 'রেডি-মেড বক্স')
+                        : tr('Single Gift', 'আলাদা গিফট')}
                     </div>
                   )}
 
@@ -116,8 +117,8 @@ export function CartView() {
                           {entry.type === 'custom-box'
                             ? tr('Custom Gift Box', 'কাস্টম গিফট বক্স')
                             : entry.type === 'ready-made'
-                            ? tr('Ready-Made Edition', 'রেডি-মেড কালেকশন')
-                            : tr('Individual Product', 'একক প্রোডাক্ট')}
+                            ? tr('Ready-Made Gift Box', 'রেডি-মেড গিফট বক্স')
+                            : tr('Single Gift', 'আলাদা গিফট')}
                         </p>
                         <h2 className="mt-0.5 font-display text-xl font-semibold text-[#231F20] break-words">
                           {entry.title}
@@ -129,7 +130,7 @@ export function CartView() {
                         )}
                       </div>
                       <IconButton
-                        label={tr(`Remove ${entry.title}`, `${entry.title} সরান`)}
+                        label={tr(`Remove ${entry.title}`, `ব্যাগ থেকে ${entry.title} সরান`)}
                         tone="danger"
                         size="sm"
                         onClick={() => removeCartEntry(entry.id)}
@@ -157,8 +158,8 @@ export function CartView() {
                           className="inline-flex items-center gap-1 text-xs font-medium text-[#6F6561] hover:text-[#231F20] cursor-pointer"
                         >
                           {isOpen
-                            ? tr('Hide contents', 'বিস্তারিত লুকান')
-                            : tr('View contents & message', 'ভেতরের আইটেম ও বার্তা দেখুন')}
+                            ? tr("Hide what's inside", 'ভেতরের জিনিস লুকান')
+                            : tr("See what's inside and the card message", 'ভেতরে কী আছে ও কার্ডের লেখা দেখুন')}
                           <ChevronDown className={`w-3.5 h-3.5 transition-transform ${isOpen ? 'rotate-180' : ''}`} />
                         </button>
                         {isOpen && (
@@ -167,7 +168,7 @@ export function CartView() {
                               const { product, variant } = findProductAndVariant(catalog.products, sel.productId, sel.variantId);
                               return product ? (
                                 <p key={`${sel.productId}-${sel.variantId}`}>
-                                  {num(sel.quantity)}× {product.name} ({variant?.label}) — {price((variant?.price || 0) * sel.quantity)}
+                                  {num(sel.quantity)}× {product.name} ({variant?.label}) · {price((variant?.price || 0) * sel.quantity)}
                                 </p>
                               ) : null;
                             })}
@@ -175,7 +176,7 @@ export function CartView() {
                               const { product, variant } = findProductAndVariant(catalog.products, sel.productId, sel.variantId);
                               return product ? (
                                 <p key={`ex-${sel.productId}-${sel.variantId}`}>
-                                  {tr('Extra', 'এক্সট্রা')}: {num(sel.quantity)}× {product.name} — {price((variant?.price || 0) * sel.quantity)}
+                                  {tr('Extra', 'এক্সট্রা')}: {num(sel.quantity)}× {product.name} · {price((variant?.price || 0) * sel.quantity)}
                                 </p>
                               ) : null;
                             })}
@@ -197,7 +198,7 @@ export function CartView() {
 
         <aside className="lg:col-span-4 lg:sticky lg:top-24 bg-white border border-[#E7DDD5] rounded-2xl p-6 space-y-5">
           <h2 className="font-display text-xl font-semibold text-[#231F20]">
-            {tr('Order Summary', 'অর্ডার সারাংশ')}
+            {tr('Order Summary', 'অর্ডার সামারি')}
           </h2>
 
           <form onSubmit={handleApplyCoupon} className="space-y-2">
@@ -210,18 +211,18 @@ export function CartView() {
                 type="text"
                 value={couponInput}
                 onChange={(e) => setCouponInput(e.target.value)}
-                placeholder={tr(`e.g. ${DEFAULT_COUPON}`, `যেমন: ${DEFAULT_COUPON}`)}
+                placeholder={tr('Enter coupon code', 'কুপন কোড লিখুন')}
                 className="flex-1 min-w-0 uppercase py-2"
               />
               <Button type="submit" variant="dark" size="sm" disabled={applying}>
-                {tr('Apply', 'প্রয়োগ')}
+                {tr('Apply', 'ব্যবহার করুন')}
               </Button>
             </div>
             {couponError && <p className="text-xs text-[#9E3D47]">{couponError}</p>}
             {appliedCoupon && (
               <div className="flex items-center justify-between text-xs text-[#234E2E] bg-[#F0F7F2] px-3 py-1.5 rounded-lg">
                 <span>
-                  {tr(`${appliedCoupon.code} applied`, `${appliedCoupon.code} প্রয়োগ হয়েছে`)}
+                  {tr(`${appliedCoupon.code} applied`, `${appliedCoupon.code} কুপন যোগ হয়েছে`)}
                 </span>
                 <button type="button" onClick={clearCoupon} className="underline cursor-pointer">
                   {tr('Remove', 'বাদ দিন')}
@@ -232,7 +233,7 @@ export function CartView() {
 
           <div className="space-y-2 pt-3 border-t border-[#F0E8E1] text-sm">
             <div className="flex justify-between text-[#5A514D]">
-              <span>{tr('Subtotal', 'উপ-মোট')}</span>
+              <span>{tr('Subtotal', 'সাবটোটাল')}</span>
               <PriceText amount={cartSubtotal} size="sm" />
             </div>
             {couponDiscount > 0 && (
@@ -242,16 +243,16 @@ export function CartView() {
               </div>
             )}
             <div className="flex justify-between text-[#5A514D]">
-              <span>{tr('Delivery', 'ডেলিভারি')}</span>
+              <span>{tr('Delivery charge', 'ডেলিভারি চার্জ')}</span>
               <span className="text-xs">
-                {tr('Selected at checkout', 'চেকআউটে নির্ধারিত')}
+                {tr('Shown at checkout', 'চেকআউটে দেখাবে')}
               </span>
             </div>
           </div>
 
           <div className="pt-3 border-t border-[#D9CCC1] flex items-baseline justify-between">
             <span className="font-medium text-[#231F20]">
-              {tr('Estimated Total', 'আনুমানিক মোট')}
+              {tr('Total (before delivery)', 'মোট (ডেলিভারি চার্জ ছাড়া)')}
             </span>
             <PriceText amount={estimatedTotal} size="2xl" className="font-display" />
           </div>
@@ -268,8 +269,8 @@ export function CartView() {
 
           {catalog.delivery.freeDeliveryThreshold > 0 && (<p className="text-[0.6875rem] text-[#6F6561] text-center">
             {tr(
-              `Free Dhaka delivery on orders above ${price(catalog.delivery.freeDeliveryThreshold)}.`,
-              `${price(catalog.delivery.freeDeliveryThreshold)}-এর বেশি অর্ডারে ঢাকা জুড়ে ফ্রি ডেলিভারি।`
+              `Free delivery inside Dhaka on orders of ${price(catalog.delivery.freeDeliveryThreshold)} or more.`,
+              `${price(catalog.delivery.freeDeliveryThreshold)} বা তার বেশি অর্ডারে ঢাকার ভেতরে ফ্রি ডেলিভারি।`
             )}
           </p>)}
         </aside>
@@ -279,7 +280,7 @@ export function CartView() {
       <div className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/98 backdrop-blur-md border-t border-[#E7DDD5] shadow-[0_-6px_24px_rgba(35,31,32,0.08)] px-4 py-3 pb-safe">
         <div className="flex items-center justify-between gap-3">
           <div>
-            <p className="text-[0.6875rem] text-[#6F6561]">{tr('Estimated total', 'আনুমানিক মোট')}</p>
+            <p className="text-[0.6875rem] text-[#6F6561]">{tr('Total (before delivery)', 'মোট (ডেলিভারি চার্জ ছাড়া)')}</p>
             <PriceText amount={estimatedTotal} size="lg" className="font-bold leading-tight" />
           </div>
           <Button

@@ -2,6 +2,7 @@
 
 import React, { memo } from 'react';
 import { Minus, Plus } from 'lucide-react';
+import { useLanguage } from '@/context/LanguageContext';
 
 export interface QuantityStepperProps {
   value: number;
@@ -22,8 +23,10 @@ export const QuantityStepper = memo(function QuantityStepper({
   disableIncrement = false,
   tone = 'neutral',
   size = 'sm',
-  label = 'quantity',
+  label,
 }: QuantityStepperProps) {
+  const { tr, num } = useLanguage();
+  const name = label || tr('quantity', 'পরিমাণ');
   const wrapperClass =
     tone === 'rose'
       ? 'border-[#B86B77] bg-[#F7ECEE]'
@@ -40,17 +43,17 @@ export const QuantityStepper = memo(function QuantityStepper({
         type="button"
         onClick={onDecrement}
         disabled={disableDecrement}
-        aria-label={`Decrease ${label}`}
+        aria-label={tr(`Decrease ${name}`, `${name} কমান`)}
         className={`${padClass} text-[#231F20] hover:text-[#B86B77] disabled:opacity-40 active:scale-95 transition-colors cursor-pointer`}
       >
         <Minus className={iconClass} />
       </button>
-      <span className={`${numClass} font-semibold tabular-nums text-[#231F20]`}>{value}</span>
+      <span className={`${numClass} font-semibold tabular-nums text-[#231F20]`}>{num(value)}</span>
       <button
         type="button"
         onClick={onIncrement}
         disabled={disableIncrement}
-        aria-label={`Increase ${label}`}
+        aria-label={tr(`Increase ${name}`, `${name} বাড়ান`)}
         className={`${padClass} text-[#231F20] hover:text-[#B86B77] disabled:opacity-40 active:scale-95 transition-colors cursor-pointer`}
       >
         <Plus className={iconClass} />

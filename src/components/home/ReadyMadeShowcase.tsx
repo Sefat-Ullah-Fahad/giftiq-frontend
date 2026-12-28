@@ -66,7 +66,7 @@ export const ReadyMadeShowcase = memo(function ReadyMadeShowcase() {
   return (
     <section className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-8 sm:py-14 border-t border-[#E7DDD5]">
       <SectionHeader
-        eyebrow={tr('Signature Editions', 'সিগনেচার কালেকশন')}
+        eyebrow={tr('Ready to order', 'সরাসরি অর্ডার করুন')}
         title={tr('Ready-made gift boxes', 'রেডি-মেড গিফট বক্স')}
         as="h2"
         action={
@@ -77,7 +77,7 @@ export const ReadyMadeShowcase = memo(function ReadyMadeShowcase() {
             rightIcon={<ArrowRight className="w-4 h-4" />}
             className="text-[#231F20] hover:text-[#B86B77] px-0 hover:bg-transparent"
           >
-            {tr('View all editions', 'সব কালেকশন দেখুন')}
+            {tr('See all ready-made boxes', 'সব রেডি-মেড বক্স দেখুন')}
           </Button>
         }
       />

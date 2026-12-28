@@ -31,7 +31,7 @@ export function ShowMoreBar({
   onShowLess,
   className = '',
 }: ShowMoreBarProps) {
-  const { tr, num } = useLanguage();
+  const { tr, num, isBn } = useLanguage();
   if (totalCount <= pageSize) return null;
 
   const remaining = Math.max(0, totalCount - shownCount);
@@ -43,10 +43,18 @@ export function ShowMoreBar({
       className={`mt-6 sm:mt-8 pt-5 border-t border-[#EDE4DC] flex flex-col items-center gap-3 text-center ${className}`}
     >
       <p className="text-xs text-[#6F6561] tabular-nums">
-        {tr('Showing', 'দেখানো হচ্ছে')}{' '}
-        <strong className="text-[#231F20]">{num(Math.min(shownCount, totalCount))}</strong>{' '}
-        {tr('of', 'এর মধ্যে')} <strong className="text-[#231F20]">{num(totalCount)}</strong>{' '}
-        {itemLabel}
+        {isBn ? (
+          <>
+            <strong className="text-[#231F20]">{num(totalCount)}</strong>টির মধ্যে{' '}
+            <strong className="text-[#231F20]">{num(Math.min(shownCount, totalCount))}</strong>টি {itemLabel} দেখানো
+            হচ্ছে
+          </>
+        ) : (
+          <>
+            Showing <strong className="text-[#231F20]">{Math.min(shownCount, totalCount)}</strong> of{' '}
+            <strong className="text-[#231F20]">{totalCount}</strong> {itemLabel}
+          </>
+        )}
       </p>
 
       <div className="flex flex-wrap items-center justify-center gap-2.5 w-full sm:w-auto">
@@ -60,7 +68,7 @@ export function ShowMoreBar({
               rightIcon={<ChevronDown className="w-4 h-4" />}
               className="rounded-xl flex-1 sm:flex-initial min-w-[165px]"
             >
-              {tr(`View More (${nextBatch})`, `আরো দেখুন (${num(nextBatch)})`)}
+              {tr(`Show More (${nextBatch})`, `আরও দেখুন (${num(nextBatch)})`)}
             </Button>
             {remaining > nextBatch && (
               <Button

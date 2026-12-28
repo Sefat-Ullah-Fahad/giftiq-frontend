@@ -69,14 +69,14 @@ export const BoxOptionCard = memo(function BoxOptionCard({
           </span>
           <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-[#F7F1EC]">
             <Scale className="w-3 h-3 text-[#8A7E79]" />
-            {num(specs.maxWeightKg)} kg
+            {num(specs.maxWeightKg)} {tr('kg', 'কেজি')}
           </span>
         </div>
 
         {tooSmall && (
           <p className="mt-1.5 flex items-start gap-1 text-[0.65625rem] sm:text-[0.6875rem] font-medium text-[#A63D49] leading-snug">
             <AlertCircle className="w-3 h-3 shrink-0 mt-px" />
-            {tooSmallReason || tr('Some packed items need review', 'কিছু পণ্য এই বক্সে ধরবে না')}
+            {tooSmallReason || tr('Some of your items won’t fit', 'আপনার কিছু জিনিস এই বক্সে আঁটবে না')}
           </p>
         )}
 
@@ -91,7 +91,7 @@ export const BoxOptionCard = memo(function BoxOptionCard({
               }`}
             >
               {selected && <Check className="w-3.5 h-3.5" />}
-              {selected ? tr('Selected', 'নির্বাচিত') : tr('Select', 'বাছুন')}
+              {selected ? tr('Selected', 'বাছাই করা হয়েছে') : tr('Select', 'বেছে নিন')}
             </span>
           </div>
         </div>

@@ -32,6 +32,7 @@ import { calculateGiftBoxPrice, formatDate } from '@/lib/format';
 import { AuthPanel } from '@/components/auth/AuthPanel';
 import { AuthShowcase } from '@/components/auth/AuthShowcase';
 import { OrderDetailCard } from '@/components/orders/OrderDetailCard';
+import { MyMessages } from '@/components/support/MyMessages';
 import { UserAvatar } from '@/components/UserAvatar';
 import type { DeliveryInfo, Order, SavedAddress } from '@/types';
 import { Button, IconButton, Input, PageLoader, PriceText } from '@/components/ui';
@@ -43,15 +44,21 @@ const LazyLocationSelector = dynamic(
     ),
   {
     ssr: false,
-    loading: () => (
-      <div className="p-3 rounded-xl bg-[#FAF6F2] border border-[#E7DDD5] text-xs text-[#6F6561]">
-        Loading location picker…
-      </div>
-    ),
+    loading: () => <LocationPickerLoading />,
   }
 );
 
-type AccountTab = 'profile' | 'orders' | 'wishlist' | 'saved';
+function LocationPickerLoading() {
+  const { tr } = useLanguage();
+  return (
+    <div className="p-3 rounded-xl bg-[#FAF6F2] border border-[#E7DDD5] text-xs text-[#6F6561]">
+      {tr('Loading address options…', 'ঠিকানার তালিকা লোড হচ্ছে…')}
+    </div>
+  );
+}
+
+type AccountTab = 'profile' | 'orders' | 'messages' | 'wishlist' | 'saved';
+const ACCOUNT_TABS: AccountTab[] = ['profile', 'orders', 'messages', 'wishlist', 'saved'];
 
 function addressToDeliveryDraft(addr: SavedAddress | null | undefined, name: string, phone: string): DeliveryInfo {
   return {
@@ -104,12 +111,17 @@ export function AccountView() {
     wishlistIds,
     toggleWishlist,
     addProductToCart,
+    authReady,
   } = useStore();
   const { tr, num, statusLabel } = useLanguage();
   const searchParams = useSearchParams();
   const initialMode = searchParams.get('mode') === 'register' ? 'register' : 'login';
 
-  const [activeTab, setActiveTab] = useState<AccountTab>('profile');
+  // /account?tab=messages opens a tab directly (used after sending a support message)
+  const tabParam = searchParams.get('tab') as AccountTab | null;
+  const [activeTab, setActiveTab] = useState<AccountTab>(
+    tabParam && ACCOUNT_TABS.includes(tabParam) ? tabParam : 'profile'
+  );
   const [orders, setOrders] = useState<Order[]>([]);
   const [ordersLoading, setOrdersLoading] = useState(false);
   const [expandedOrderId, setExpandedOrderId] = useState<string | null>(null);
@@ -131,24 +143,35 @@ export function AccountView() {
     addressToDeliveryDraft(null, '', '')
   );
 
+  // Load orders once per signed-in account (not again after every profile edit)
+  const userId = user?.id;
   useEffect(() => {
-    if (user) {
+    let cancelled = false;
+    if (userId) {
       setOrdersLoading(true);
       api
         .myOrders()
         .then((list) => {
+          if (cancelled) return;
           setOrders(list);
           setExpandedOrderId((prev) =>
             prev && list.some((o) => o.id === prev) ? prev : list[0]?.id || null
           );
         })
-        .catch(() => setOrders([]))
-        .finally(() => setOrdersLoading(false));
+        .catch(() => {
+          if (!cancelled) setOrders([]);
+        })
+        .finally(() => {
+          if (!cancelled) setOrdersLoading(false);
+        });
     } else {
       setOrders([]);
       setExpandedOrderId(null);
     }
-  }, [user]);
+    return () => {
+      cancelled = true;
+    };
+  }, [userId]);
 
   const [cancellingOrderId, setCancellingOrderId] = useState<string | null>(null);
 
@@ -156,7 +179,7 @@ export function AccountView() {
     const ok = window.confirm(
       tr(
         `Cancel order ${ord.orderNumber}? This cannot be undone.`,
-        `${ord.orderNumber} অর্ডারটি বাতিল করবেন? এটি আর ফেরানো যাবে না।`
+        `${ord.orderNumber} অর্ডারটি বাতিল করবেন? বাতিল করলে আর ফেরানো যাবে না।`
       )
     );
     if (!ok) return;
@@ -167,7 +190,7 @@ export function AccountView() {
       notify(tr('Your order was cancelled.', 'আপনার অর্ডার বাতিল হয়েছে।'), 'success');
     } catch (err) {
       notify(
-        err instanceof Error ? err.message : tr('Could not cancel the order.', 'অর্ডার বাতিল করা যায়নি।'),
+        err instanceof Error ? err.message : tr('Could not cancel the order. Please try again.', 'অর্ডার বাতিল করা যায়নি। আবার চেষ্টা করুন।'),
         'error'
       );
     } finally {
@@ -212,7 +235,7 @@ export function AccountView() {
       notify(tr('Profile photo updated.', 'প্রোফাইল ছবি আপডেট হয়েছে।'), 'success');
     } catch (err) {
       notify(
-        err instanceof Error ? err.message : tr('Could not upload photo.', 'ছবি আপলোড করা যায়নি।'),
+        err instanceof Error ? err.message : tr('Could not upload the photo. Please try again.', 'ছবি আপলোড হয়নি। আবার চেষ্টা করুন।'),
         'error'
       );
     } finally {
@@ -225,7 +248,7 @@ export function AccountView() {
     const clean = photoUrlDraft.trim();
     if (!clean || !isValidAvatarUrl(clean)) {
       notify(
-        tr('Please enter a valid image URL (https:// or /).', 'সঠিক ইমেজ লিংক দিন (https:// বা /)।'),
+        tr('Please paste a valid image link (starting with https:// or /).', 'সঠিক ছবির লিংক দিন (https:// বা / দিয়ে শুরু)।'),
         'error'
       );
       return;
@@ -237,7 +260,7 @@ export function AccountView() {
       notify(tr('Profile photo updated.', 'প্রোফাইল ছবি আপডেট হয়েছে।'), 'success');
     } catch (err) {
       notify(
-        err instanceof Error ? err.message : tr('Could not save photo.', 'ছবি সেভ করা যায়নি।'),
+        err instanceof Error ? err.message : tr('Could not save the photo. Please try again.', 'ছবি সেভ হয়নি। আবার চেষ্টা করুন।'),
         'error'
       );
     } finally {
@@ -251,9 +274,9 @@ export function AccountView() {
       await updateProfile({ avatarUrl: null });
       setPhotoUrlDraft('');
       setEditingPhoto(false);
-      notify(tr('Switched back to default avatar.', 'ডিফল্ট অ্যাভাটার চালু হয়েছে।'), 'success');
+      notify(tr('Profile photo removed.', 'প্রোফাইল ছবি সরানো হয়েছে।'), 'success');
     } catch (err) {
-      notify(err instanceof Error ? err.message : 'Error removing photo.', 'error');
+      notify(err instanceof Error ? err.message : tr('Could not remove the photo. Please try again.', 'ছবি সরানো যায়নি। আবার চেষ্টা করুন।'), 'error');
     } finally {
       setSavingPhoto(false);
     }
@@ -289,7 +312,7 @@ export function AccountView() {
       setEditingProfile(false);
       notify(tr('Profile details saved.', 'প্রোফাইল তথ্য সেভ হয়েছে।'), 'success');
     } catch (err) {
-      setProfileErr(err instanceof Error ? err.message : 'Could not update profile.');
+      setProfileErr(err instanceof Error ? err.message : tr('Could not save your details. Please try again.', 'তথ্য সেভ হয়নি। আবার চেষ্টা করুন।'));
     } finally {
       setSavingProfile(false);
     }
@@ -307,8 +330,8 @@ export function AccountView() {
     if (!addr.division || !addr.district || !addr.recipientAddress) {
       notify(
         tr(
-          'Please select division, district, and exact address.',
-          'বিভাগ, জেলা এবং সঠিক ঠিকানা লিখুন।'
+          'Please choose the division and district, and write the full address.',
+          'বিভাগ ও জেলা বেছে নিন এবং পূর্ণ ঠিকানা লিখুন।'
         ),
         'error'
       );
@@ -318,9 +341,9 @@ export function AccountView() {
     try {
       await updateProfile({ defaultAddress: addr });
       setEditingLocation(false);
-      notify(tr('Delivery location saved.', 'ডেলিভারি লোকেশন সেভ হয়েছে।'), 'success');
+      notify(tr('Address saved.', 'ঠিকানা সেভ হয়েছে।'), 'success');
     } catch (err) {
-      notify(err instanceof Error ? err.message : 'Could not save location.', 'error');
+      notify(err instanceof Error ? err.message : tr('Could not save the address. Please try again.', 'ঠিকানা সেভ হয়নি। আবার চেষ্টা করুন।'), 'error');
     } finally {
       setSavingLocation(false);
     }
@@ -331,9 +354,9 @@ export function AccountView() {
     try {
       await updateProfile({ defaultAddress: null });
       setEditingLocation(false);
-      notify(tr('Saved location removed.', 'সেভ করা লোকেশন সরানো হয়েছে।'));
+      notify(tr('Saved address removed.', 'সেভ করা ঠিকানা সরানো হয়েছে।'));
     } catch (err) {
-      notify(err instanceof Error ? err.message : 'Could not remove location.', 'error');
+      notify(err instanceof Error ? err.message : tr('Could not remove the address. Please try again.', 'ঠিকানা সরানো যায়নি। আবার চেষ্টা করুন।'), 'error');
     } finally {
       setSavingLocation(false);
     }
@@ -342,16 +365,23 @@ export function AccountView() {
   const handleDeleteSaved = async (boxId: string) => {
     if (!user) return;
     const next = (user.savedBoxes || []).filter((b) => b.id !== boxId);
-    await updateSavedBoxes(next);
-    notify(tr('Saved box removed.', 'সেভ করা বক্স সরানো হয়েছে।'));
+    try {
+      await updateSavedBoxes(next);
+      notify(tr('Saved box removed.', 'সেভ করা বক্স সরানো হয়েছে।'));
+    } catch (err) {
+      notify(err instanceof Error ? err.message : tr('Could not remove the box.', 'বক্সটি সরানো যায়নি।'), 'error');
+    }
   };
+
+  // Wait for Firebase to restore the session, so signed-in users don't see the login form flash
+  if (!authReady) return <PageLoader />;
 
   if (!user) {
     return (
       <div className="max-w-6xl mx-auto px-3 sm:px-6 lg:px-8 py-5 sm:py-10 lg:py-14">
         <div className="grid lg:grid-cols-2 gap-6 lg:gap-10 items-stretch">
           <div className="hidden lg:block">
-            <AuthShowcase storeName={catalog?.settings.storeName || 'Giftiq'} />
+            <AuthShowcase storeName={catalog?.settings.storeName || ''} />
           </div>
           <div className="w-full max-w-md mx-auto lg:max-w-none lg:flex lg:items-center">
             <AuthPanel
@@ -371,8 +401,8 @@ export function AccountView() {
     user.authProvider === 'google'
       ? tr('Google Account', 'গুগল অ্যাকাউন্ট')
       : user.authProvider === 'phone'
-      ? tr('Phone Login', 'ফোন লগইন')
-      : tr('Email Login', 'ইমেইল লগইন');
+      ? tr('Mobile number', 'মোবাইল নম্বর')
+      : tr('Email', 'ইমেইল');
 
   const savedBoxes = user.savedBoxes || [];
 
@@ -459,7 +489,7 @@ export function AccountView() {
               leftIcon={<LogOut className="w-3.5 h-3.5" />}
               className="text-[#9E3D47] border-[#EBC7CC] hover:bg-[#FDF2F3] hover:border-[#9E3D47]"
             >
-              {tr('Logout', 'লগআউট')}
+              {tr('Sign Out', 'সাইন আউট')}
             </Button>
           </div>
         </div>
@@ -499,7 +529,7 @@ export function AccountView() {
               >
                 {savingPhoto
                   ? tr('Updating…', 'আপডেট হচ্ছে…')
-                  : tr('Upload from Device', 'ফোন/কম্পিউটার থেকে আপলোড')}
+                  : tr('Upload a Photo', 'ছবি আপলোড করুন')}
               </Button>
 
               {user.avatarUrl && (
@@ -512,7 +542,7 @@ export function AccountView() {
                   leftIcon={<Trash2 className="w-3.5 h-3.5" />}
                   className="text-[#9E3D47] border-[#EBC7CC] hover:bg-[#FDF2F3]"
                 >
-                  {tr('Use Default Avatar', 'ডিফল্ট অ্যাভাটার')}
+                  {tr('Remove Photo', 'ছবি সরান')}
                 </Button>
               )}
             </div>
@@ -524,12 +554,12 @@ export function AccountView() {
                   type="url"
                   value={photoUrlDraft}
                   onChange={(e) => setPhotoUrlDraft(e.target.value)}
-                  placeholder={tr('Or paste image link (https://...)', 'অথবা ছবির লিংক বসান (https://...)')}
+                  placeholder={tr('Or paste an image link (https://...)', 'অথবা ছবির লিংক দিন (https://...)')}
                   className="pl-8 py-2 text-xs sm:text-sm"
                 />
               </div>
               <Button type="submit" variant="primary" size="sm" disabled={savingPhoto || !photoUrlDraft.trim()}>
-                {tr('Save Link', 'লিংক সেভ')}
+                {tr('Save Link', 'লিংক সেভ করুন')}
               </Button>
             </form>
           </div>
@@ -537,23 +567,24 @@ export function AccountView() {
       </section>
 
       {/* Compact Section Tabs */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-1 p-1 rounded-xl bg-[#F4EDE7] border border-[#E7DDD5]">
+      <div className="flex sm:grid sm:grid-cols-5 gap-1 p-1 rounded-xl bg-[#F4EDE7] border border-[#E7DDD5] overflow-x-auto touch-scroll-x">
         {(
           [
             { key: 'profile', label: tr('Profile', 'প্রোফাইল') },
             { key: 'orders', label: tr(`Orders (${orders.length})`, `অর্ডার (${num(orders.length)})`) },
+            { key: 'messages', label: tr('Messages', 'বার্তা') },
             {
               key: 'wishlist',
               label: tr(`Wishlist (${wishlistProducts.length})`, `উইশলিস্ট (${num(wishlistProducts.length)})`),
             },
-            { key: 'saved', label: tr(`Saved (${savedBoxes.length})`, `সেভ (${num(savedBoxes.length)})`) },
+            { key: 'saved', label: tr(`Saved (${savedBoxes.length})`, `সেভ করা (${num(savedBoxes.length)})`) },
           ] as Array<{ key: AccountTab; label: string }>
         ).map((item) => (
           <button
             key={item.key}
             type="button"
             onClick={() => setActiveTab(item.key)}
-            className={`py-2 px-2 rounded-lg text-xs sm:text-sm font-semibold transition-colors cursor-pointer truncate ${
+            className={`shrink-0 sm:shrink py-2 px-3 sm:px-2 rounded-lg text-xs sm:text-sm font-semibold transition-colors cursor-pointer whitespace-nowrap sm:truncate ${
               activeTab === item.key
                 ? 'bg-white text-[#231F20] shadow-xs'
                 : 'text-[#6F6561] hover:text-[#231F20]'
@@ -695,11 +726,11 @@ export function AccountView() {
                   </dd>
                 </div>
                 <div className="py-2 flex items-center justify-between gap-3">
-                  <dt className="text-xs text-[#6F6561]">{tr('Sign-in Method', 'লগইন পদ্ধতি')}</dt>
+                  <dt className="text-xs text-[#6F6561]">{tr('Sign-in Method', 'সাইন ইনের পদ্ধতি')}</dt>
                   <dd className="font-medium text-[#231F20] text-right">{providerLabel}</dd>
                 </div>
                 <div className="py-2 flex items-center justify-between gap-3">
-                  <dt className="text-xs text-[#6F6561]">{tr('Member Since', 'যোগদান')}</dt>
+                  <dt className="text-xs text-[#6F6561]">{tr('Member Since', 'সদস্য হয়েছেন')}</dt>
                   <dd className="text-xs text-[#5A514D] text-right tabular-nums">
                     {formatDate(user.createdAt)}
                   </dd>
@@ -713,7 +744,7 @@ export function AccountView() {
             <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-[#F0E8E1]">
               <h2 className="font-display text-base sm:text-lg font-semibold text-[#231F20] flex items-center gap-2">
                 <MapPin className="w-4 h-4 text-[#B86B77]" />
-                <span>{tr('Saved Location', 'সেভ করা লোকেশন')}</span>
+                <span>{tr('Saved Address', 'সেভ করা ঠিকানা')}</span>
               </h2>
               {!editingLocation && (
                 <button
@@ -725,7 +756,7 @@ export function AccountView() {
                   <span>
                     {user.defaultAddress
                       ? tr('Edit', 'এডিট')
-                      : tr('Add Location', 'লোকেশন যোগ করুন')}
+                      : tr('Add Address', 'ঠিকানা যোগ করুন')}
                   </span>
                 </button>
               )}
@@ -746,7 +777,7 @@ export function AccountView() {
                       disabled={savingLocation}
                       leftIcon={<Check className="w-3.5 h-3.5" />}
                     >
-                      {savingLocation ? tr('Saving…', 'সেভ হচ্ছে…') : tr('Save Location', 'লোকেশন সেভ')}
+                      {savingLocation ? tr('Saving…', 'সেভ হচ্ছে…') : tr('Save Address', 'ঠিকানা সেভ করুন')}
                     </Button>
                     <Button
                       type="button"
@@ -789,8 +820,8 @@ export function AccountView() {
                 </div>
                 <p className="text-xs text-[#6F6561]">
                   {tr(
-                    'This location fills in automatically during checkout. You can edit or remove it anytime.',
-                    'চেকআউটের সময় এই ঠিকানা স্বয়ংক্রিয়ভাবে বসে যাবে। আপনি যেকোনো সময় এটি পরিবর্তন বা মুছতে পারবেন।'
+                    'This address is filled in for you at checkout. You can edit or remove it anytime.',
+                    'চেকআউটের সময় এই ঠিকানা নিজে থেকেই বসে যাবে। যেকোনো সময় এটি বদলাতে বা মুছতে পারবেন।'
                   )}
                 </p>
               </div>
@@ -798,8 +829,8 @@ export function AccountView() {
               <div className="p-3.5 rounded-xl bg-[#FAF6F2] border border-dashed border-[#DFD3C8] flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
                 <p className="text-xs sm:text-sm text-[#6F6561]">
                   {tr(
-                    'No delivery location saved yet. Add yours for faster checkout.',
-                    'এখনো কোনো লোকেশন সেভ করা হয়নি। দ্রুত অর্ডারের জন্য আপনার ঠিকানা যোগ করুন।'
+                    'No address saved yet. Save one and it will be filled in for you at checkout.',
+                    'এখনো কোনো ঠিকানা সেভ করা নেই। সেভ করে রাখলে চেকআউটে নিজে থেকেই বসে যাবে।'
                   )}
                 </p>
                 <Button
@@ -810,7 +841,7 @@ export function AccountView() {
                   leftIcon={<MapPin className="w-3.5 h-3.5" />}
                   className="shrink-0"
                 >
-                  {tr('Set Location', 'লোকেশন সেট')}
+                  {tr('Add Address', 'ঠিকানা যোগ করুন')}
                 </Button>
               </div>
             )}
@@ -825,19 +856,19 @@ export function AccountView() {
             <ShieldAlert className="w-3.5 h-3.5 text-[#B86B77] shrink-0 mt-0.5" />
             <span>
               {tr(
-                'Orders are confirmed within 2–4 hours. Confirmed orders cannot be cancelled.',
-                '২–৪ ঘণ্টার মধ্যে অর্ডার কনফার্ম হয়। কনফার্ম হওয়ার পর অর্ডার বাতিল করা যাবে না।'
+                'You can cancel an order here while it is Pending. Once it is confirmed, it cannot be cancelled.',
+                'অর্ডার “অপেক্ষায় আছে” অবস্থায় থাকা পর্যন্ত এখান থেকে বাতিল করতে পারবেন। নিশ্চিত হয়ে গেলে আর বাতিল করা যাবে না।'
               )}
             </span>
           </div>
 
           {ordersLoading ? (
-            <PageLoader label={tr("Loading your orders…", "আপনার অর্ডার লোড হচ্ছে…")} />
+            <PageLoader label={tr('Loading your orders…', 'আপনার অর্ডার লোড হচ্ছে…')} />
           ) : orders.length === 0 ? (
             <div className="rounded-2xl bg-white border border-[#E7DDD5] p-6 text-sm text-[#6F6561]">
               {tr(
-                'No orders placed under this account yet.',
-                'এই অ্যাকাউন্ট থেকে এখনো কোনো অর্ডার করা হয়নি।'
+                "You haven't placed any orders yet.",
+                'আপনি এখনো কোনো অর্ডার করেননি।'
               )}
             </div>
           ) : (
@@ -881,7 +912,7 @@ export function AccountView() {
                           </div>
                           <p className="text-xs text-[#6F6561] truncate">
                             {formatDate(ord.createdAt)} ·{' '}
-                            {tr(`${itemCount} item(s)`, `${num(itemCount)}টি আইটেম`)} ·{' '}
+                            {tr(`${itemCount} ${itemCount === 1 ? 'item' : 'items'}`, `${num(itemCount)}টি আইটেম`)} ·{' '}
                             {tr('To:', 'প্রাপক:')} {ord.delivery.recipientName}
                           </p>
                         </div>
@@ -929,7 +960,7 @@ export function AccountView() {
             <div className="rounded-2xl bg-white border border-[#E7DDD5] p-6 text-sm text-[#6F6561]">
               {tr(
                 'Your wishlist is empty. Tap the heart on any product to save it here.',
-                'আপনার উইশলিস্ট খালি। যেকোনো প্রোডাক্টের হার্ট আইকনে ট্যাপ করে এখানে সেভ করুন।'
+                'আপনার উইশলিস্ট খালি। যেকোনো পণ্যের হার্ট আইকনে চাপ দিলে সেটি এখানে জমা থাকবে।'
               )}
             </div>
           ) : (
@@ -966,7 +997,7 @@ export function AccountView() {
                         disabled={outOfStock}
                         onClick={() => variant && addProductToCart(p, variant.id, 1)}
                       >
-                        {tr('Add to Cart', 'কার্টে যোগ করুন')}
+                        {tr('Add to Bag', 'ব্যাগে যোগ করুন')}
                       </Button>
                       <IconButton
                         label={tr('Remove from wishlist', 'উইশলিস্ট থেকে সরান')}
@@ -987,13 +1018,15 @@ export function AccountView() {
       )}
 
       {/* SAVED BOXES TAB */}
+      {activeTab === 'messages' && <MyMessages />}
+
       {activeTab === 'saved' && (
         <section>
           {savedBoxes.length === 0 ? (
             <div className="rounded-2xl bg-white border border-[#E7DDD5] p-6 text-sm text-[#6F6561]">
               {tr(
-                "You haven't saved any custom gift boxes yet. Build one and click \"Save Box\" in the summary panel.",
-                'আপনি এখনো কোনো কাস্টম গিফট বক্স সেভ করেননি। একটি বক্স তৈরি করে সামারি প্যানেলে "বক্স সেভ করুন" বাটনে ক্লিক করুন।'
+                "You haven't saved any gift boxes yet. Build a box and save it, and you will find it here.",
+                'আপনি এখনো কোনো গিফট বক্স সেভ করেননি। বক্স বানিয়ে সেভ করলে এখানে পাবেন।'
               )}
             </div>
           ) : (

@@ -7,6 +7,7 @@ import { useStore } from '@/context/StoreContext';
 import { useLanguage } from '@/context/LanguageContext';
 import type { UserProfile } from '@/types';
 import { Button } from '@/components/ui';
+import { friendlyAuthError, validateAuthForm, type FriendlyAuthError } from '@/lib/authErrors';
 
 interface AuthPanelProps {
   title?: string;
@@ -23,12 +24,14 @@ function AuthField({
   icon: Icon,
   hint,
   trailing,
+  invalid,
   ...inputProps
 }: React.InputHTMLAttributes<HTMLInputElement> & {
   label: string;
   icon: React.ComponentType<{ className?: string }>;
   hint?: string;
   trailing?: React.ReactNode;
+  invalid?: boolean;
 }) {
   const id = useId();
   return (
@@ -41,7 +44,8 @@ function AuthField({
         <input
           id={id}
           {...inputProps}
-          className={`w-full min-w-0 h-12 pl-11 ${trailing ? 'pr-12' : 'pr-4'} text-[0.9375rem] bg-[#FDFBF9] border border-[#E2D7CE] rounded-xl text-[#231F20] placeholder:text-[#B3A8A2] transition-colors hover:border-[#D2C3B8] focus:bg-white focus:border-[#B86B77] focus:outline-none focus:ring-4 focus:ring-[#B86B77]/10`}
+          aria-invalid={invalid || undefined}
+          className={`w-full min-w-0 h-12 pl-11 ${trailing ? 'pr-12' : 'pr-4'} text-[0.9375rem] bg-[#FDFBF9] border ${invalid ? 'border-[#D9707F] ring-4 ring-[#D9707F]/10' : 'border-[#E2D7CE]'} rounded-xl text-[#231F20] placeholder:text-[#B3A8A2] transition-colors hover:border-[#D2C3B8] focus:bg-white focus:border-[#B86B77] focus:outline-none focus:ring-4 focus:ring-[#B86B77]/10`}
         />
         {trailing && <div className="absolute right-1.5 top-1/2 -translate-y-1/2">{trailing}</div>}
       </div>
@@ -96,7 +100,7 @@ export function AuthPanel({
   const [emailForm, setEmailForm] = useState({ name: '', email: '', phone: '', password: '' });
   const [phoneForm, setPhoneForm] = useState({ name: '', phone: '', email: '', password: '' });
 
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<FriendlyAuthError | null>(null);
   const [submitting, setSubmitting] = useState<'form' | 'google' | null>(null);
 
   const switchMode = (next: 'login' | 'register') => {
@@ -105,13 +109,27 @@ export function AuthPanel({
   };
 
   const finishAuth = (loggedUser: UserProfile, isNew: boolean) => {
-    notify(
-      isNew
-        ? tr(`Account created for ${loggedUser.name}.`, `${loggedUser.name}-এর অ্যাকাউন্ট তৈরি হয়েছে।`)
-        : tr(`Welcome back, ${loggedUser.name}.`, `স্বাগতম, ${loggedUser.name}।`),
-      'success'
-    );
+    const name = loggedUser.name?.trim();
+    if (isNew) {
+      notify(
+        tr(
+          'Your account is ready. Your bag and saved boxes now stay with you.',
+          'আপনার অ্যাকাউন্ট তৈরি হয়ে গেছে। ব্যাগ ও সেভ করা বক্স এখন আপনার অ্যাকাউন্টেই থাকবে।'
+        ),
+        'success',
+        { title: name ? tr(`Welcome, ${name}!`, `স্বাগতম, ${name}!`) : tr('Account created', 'অ্যাকাউন্ট তৈরি হয়েছে') }
+      );
+    } else {
+      notify(tr('You are signed in.', 'আপনি সাইন ইন করেছেন।'), 'success', {
+        title: name ? tr(`Welcome back, ${name}!`, `আবার স্বাগতম, ${name}!`) : tr('Signed in', 'সাইন ইন হয়েছে'),
+      });
+    }
     if (onSuccess) onSuccess(loggedUser);
+  };
+
+  const showError = (err: FriendlyAuthError) => {
+    setError(err);
+    notify(err.message, 'error', { title: err.title });
   };
 
   const handleGoogleSignIn = async () => {
@@ -121,7 +139,14 @@ export function AuthPanel({
       const logged = await loginWithGoogle();
       finishAuth(logged, false);
     } catch (err) {
-      setError(err instanceof Error ? err.message : tr('Google sign-in failed.', 'গুগল সাইন ইন সম্পন্ন করা যায়নি।'));
+      const friendly = friendlyAuthError(err, { mode, method: 'google' }, tr);
+      // Closing the Google window yourself is not an error worth a red alert
+      const code = (err as { code?: string })?.code;
+      if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') {
+        notify(friendly.message, 'default', { title: friendly.title });
+      } else {
+        showError(friendly);
+      }
     } finally {
       setSubmitting(null);
     }
@@ -130,6 +155,13 @@ export function AuthPanel({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
+    const ctx = { mode, method } as const;
+    const values = method === 'email' ? emailForm : phoneForm;
+    const invalid = validateAuthForm(values, ctx, tr);
+    if (invalid) {
+      setError(invalid);
+      return;
+    }
     setSubmitting('form');
     try {
       if (method === 'email') {
@@ -150,7 +182,7 @@ export function AuthPanel({
         finishAuth(created, true);
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : tr('Authentication failed.', 'লগইন সম্পন্ন করা যায়নি।'));
+      showError(friendlyAuthError(err, { mode, method }, tr));
     } finally {
       setSubmitting(null);
     }
@@ -191,12 +223,12 @@ export function AuthPanel({
           {subtitle ||
             (isLogin
               ? tr(
-                  'Sign in to place orders, track deliveries and keep your saved boxes.',
-                  'অর্ডার করতে, ডেলিভারি ট্র্যাক করতে ও সেভ করা বক্স দেখতে সাইন ইন করুন।'
+                  'Sign in to place orders, follow your orders and keep your saved boxes.',
+                  'অর্ডার করতে, অর্ডারের খবর দেখতে আর সেভ করা বক্স পেতে সাইন ইন করুন।'
                 )
               : tr(
                   'It takes less than a minute. Your bag and saved boxes stay with your account.',
-                  'এক মিনিটেরও কম সময় লাগবে। আপনার ব্যাগ ও সেভ করা বক্স অ্যাকাউন্টে থেকে যাবে।'
+                  'এক মিনিটও লাগবে না। আপনার ব্যাগ ও সেভ করা বক্স অ্যাকাউন্টে থেকে যাবে।'
                 ))}
         </p>
       </div>
@@ -209,7 +241,7 @@ export function AuthPanel({
       )}
 
       {/* Sign in / Create account */}
-      <div role="tablist" aria-label={tr('Account mode', 'অ্যাকাউন্ট মোড')} className="mt-6 grid grid-cols-2 p-1 rounded-xl bg-[#F4EDE7]">
+      <div role="tablist" aria-label={tr('Sign in or create account', 'সাইন ইন বা নতুন অ্যাকাউন্ট')} className="mt-6 grid grid-cols-2 p-1 rounded-xl bg-[#F4EDE7]">
         {(['login', 'register'] as const).map((m) => (
           <button
             key={m}
@@ -226,7 +258,7 @@ export function AuthPanel({
                 transition={{ type: 'spring', stiffness: 500, damping: 38 }}
               />
             )}
-            {m === 'login' ? tr('Sign In', 'সাইন ইন') : tr('Create Account', 'অ্যাকাউন্ট তৈরি')}
+            {m === 'login' ? tr('Sign In', 'সাইন ইন') : tr('Create Account', 'নতুন অ্যাকাউন্ট')}
           </button>
         ))}
       </div>
@@ -249,7 +281,7 @@ export function AuthPanel({
       <div className="my-5 flex items-center gap-3">
         <div className="h-px flex-1 bg-[#EAE0D6]" />
         <span className="text-xs text-[#8A7E79]">
-          {isLogin ? tr('or sign in with', 'অথবা সাইন ইন করুন') : tr('or sign up with', 'অথবা তৈরি করুন')}
+          {isLogin ? tr('or sign in with', 'অথবা ইমেইল বা মোবাইল নম্বর দিয়ে') : tr('or sign up with', 'অথবা ইমেইল বা মোবাইল নম্বর দিয়ে')}
         </span>
         <div className="h-px flex-1 bg-[#EAE0D6]" />
       </div>
@@ -289,20 +321,37 @@ export function AuthPanel({
       {error && (
         <div
           role="alert"
-          className="mt-4 flex items-start gap-2.5 p-3.5 rounded-xl bg-[#FDF2F3] border border-[#EBC7CC] text-[0.8125rem] text-[#9E3D47] leading-relaxed"
+          className="mt-4 flex items-start gap-3 p-3.5 rounded-xl bg-[#FDF2F3] border border-[#EBC7CC] leading-relaxed"
         >
-          <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
-          <span>{error}</span>
+          <span className="w-8 h-8 shrink-0 rounded-full bg-[#FBE1E5] text-[#B3394A] flex items-center justify-center">
+            <AlertCircle className="w-[18px] h-[18px]" />
+          </span>
+          <div className="min-w-0 flex-1">
+            <p className="text-sm font-semibold text-[#8E2F3C]">{error.title}</p>
+            <p className="mt-0.5 text-[0.8125rem] text-[#9E3D47]">{error.message}</p>
+            {error.suggestMode && error.suggestMode !== mode && (
+              <button
+                type="button"
+                onClick={() => switchMode(error.suggestMode!)}
+                className="mt-2 text-[0.8125rem] font-semibold text-[#B86B77] hover:text-[#9F5561] underline underline-offset-4 cursor-pointer"
+              >
+                {error.suggestMode === 'login'
+                  ? tr('Sign in instead', 'সাইন ইন করুন')
+                  : tr('Create a new account', 'নতুন অ্যাকাউন্ট তৈরি করুন')}
+              </button>
+            )}
+          </div>
         </div>
       )}
 
-      <form onSubmit={handleSubmit} className="mt-5 space-y-4">
+      <form onSubmit={handleSubmit} noValidate className="mt-5 space-y-4">
         {method === 'email' ? (
           <>
             {!isLogin && (
               <AuthField
                 label={tr('Full name', 'পুরো নাম')}
                 icon={User}
+                invalid={error?.field === 'name'}
                 required
                 type="text"
                 autoComplete="name"
@@ -316,6 +365,7 @@ export function AuthPanel({
               icon={Mail}
               required
               type={isLogin ? 'text' : 'email'}
+              invalid={error?.field === 'email'}
               inputMode="email"
               autoComplete={isLogin ? 'username' : 'email'}
               value={emailForm.email}
@@ -326,6 +376,7 @@ export function AuthPanel({
               <AuthField
                 label={tr('Mobile number (optional)', 'মোবাইল নম্বর (ঐচ্ছিক)')}
                 icon={Phone}
+                invalid={error?.field === 'phone'}
                 type="tel"
                 inputMode="tel"
                 autoComplete="tel"
@@ -337,6 +388,7 @@ export function AuthPanel({
             <AuthField
               label={tr('Password', 'পাসওয়ার্ড')}
               icon={Lock}
+              invalid={error?.field === 'password'}
               required
               minLength={isLogin ? undefined : 6}
               type={showPassword ? 'text' : 'password'}
@@ -353,6 +405,7 @@ export function AuthPanel({
               <AuthField
                 label={tr('Full name', 'পুরো নাম')}
                 icon={User}
+                invalid={error?.field === 'name'}
                 required
                 type="text"
                 autoComplete="name"
@@ -364,6 +417,7 @@ export function AuthPanel({
             <AuthField
               label={tr('Mobile number', 'মোবাইল নম্বর')}
               icon={Phone}
+              invalid={error?.field === 'phone'}
               required
               type="tel"
               inputMode="tel"
@@ -376,17 +430,19 @@ export function AuthPanel({
               <AuthField
                 label={tr('Email (optional)', 'ইমেইল (ঐচ্ছিক)')}
                 icon={Mail}
+                invalid={error?.field === 'email'}
                 type="email"
                 autoComplete="email"
                 value={phoneForm.email}
                 onChange={(e) => setPhoneForm({ ...phoneForm, email: e.target.value })}
                 placeholder="you@gmail.com"
-                hint={tr('For order updates by email. You still sign in with your number.', 'ইমেইলে অর্ডারের আপডেটের জন্য। সাইন ইন হবে মোবাইল নম্বর দিয়েই।')}
+                hint={tr('For order updates by email. You still sign in with your number.', 'অর্ডারের আপডেট ইমেইলে পেতে চাইলে দিন। সাইন ইন হবে মোবাইল নম্বর দিয়েই।')}
               />
             )}
             <AuthField
               label={tr('Password', 'পাসওয়ার্ড')}
               icon={Lock}
+              invalid={error?.field === 'password'}
               required
               minLength={isLogin ? undefined : 6}
               type={showPassword ? 'text' : 'password'}
@@ -408,7 +464,7 @@ export function AuthPanel({
           className="h-12 rounded-xl text-[0.9375rem] mt-6!"
         >
           {submitting === 'form'
-            ? tr('Please wait…', 'অপেক্ষা করুন…')
+            ? tr('Please wait…', 'একটু অপেক্ষা করুন…')
             : isLogin
             ? tr('Sign In', 'সাইন ইন')
             : tr('Create Account', 'অ্যাকাউন্ট তৈরি করুন')}
@@ -416,7 +472,7 @@ export function AuthPanel({
       </form>
 
       <p className="mt-5 text-center text-sm text-[#6F6561]">
-        {isLogin ? tr('New to Giftiq?', 'Giftiq-এ নতুন?') : tr('Already have an account?', 'আগে থেকেই অ্যাকাউন্ট আছে?')}{' '}
+        {isLogin ? tr('New to Giftiq?', 'Giftiq-এ নতুন?') : tr('Already have an account?', 'আগেই অ্যাকাউন্ট আছে?')}{' '}
         <button
           type="button"
           onClick={() => switchMode(isLogin ? 'register' : 'login')}

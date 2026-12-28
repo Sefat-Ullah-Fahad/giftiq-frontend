@@ -12,8 +12,6 @@ export function getApiBaseUrl(): string {
   }
 }
 
-export const isRemoteApiConfigured: boolean = Boolean(getApiBaseUrl());
-
 export function normalizePhoneForAuth(phone: string): string {
   const digits = (phone || '').replace(/\D/g, '');
   if (!digits) return '';

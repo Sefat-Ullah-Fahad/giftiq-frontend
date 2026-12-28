@@ -16,7 +16,7 @@ import {
   Upload,
   X,
 } from 'lucide-react';
-import { api, type UploadFolder } from '@/lib/api';
+import { api, type ReadyMadePayload, type UploadFolder } from '@/lib/api';
 import { formatBDT, slugify } from '@/lib/format';
 import { isValidImageUrl } from '@/lib/safeUrl';
 import type {
@@ -39,18 +39,102 @@ import type {
 interface PanelProps {
   catalog: CatalogSnapshot;
   refreshCatalog: () => Promise<void>;
-  onDataChanged?: () => Promise<void>;
   notify: (msg: string, tone?: 'default' | 'success' | 'error') => void;
   tr: (en: string, bn: string) => string;
+}
+
+type Notify = (msg: string, tone?: 'default' | 'success' | 'error') => void;
+
+/**
+ * Runs an admin mutation and surfaces any failure as an error toast instead of an
+ * unhandled promise rejection. Returns true when the action succeeded.
+ */
+export async function runAdminAction(
+  notify: Notify,
+  fn: () => Promise<unknown>,
+  okMsg?: string
+): Promise<boolean> {
+  try {
+    await fn();
+    if (okMsg) notify(okMsg, 'success');
+    return true;
+  } catch (err) {
+    notify(err instanceof Error && err.message ? err.message : 'Something went wrong. Please try again.', 'error');
+    return false;
+  }
+}
+
+/** Native confirmation dialog; returns false during SSR. */
+export function confirmAction(message: string): boolean {
+  return typeof window !== 'undefined' && window.confirm(message);
 }
 
 const INPUT_CLS =
   'w-full px-3 py-2 text-sm bg-white text-[#0F172A] border border-[#CBD5E1] rounded-lg focus:outline-none focus:border-[#0F172A]';
 const LABEL_CLS = 'block text-xs font-medium text-[#475569] mb-1';
 const BTN_PRIMARY =
-  'inline-flex items-center justify-center gap-1.5 px-4 py-2 text-sm font-medium text-white bg-[#0F172A] hover:bg-[#1E293B] rounded-lg transition-colors cursor-pointer whitespace-nowrap';
+  'inline-flex items-center justify-center gap-1.5 px-4 py-2 text-sm font-medium text-white bg-[#0F172A] hover:bg-[#1E293B] rounded-lg transition-colors cursor-pointer whitespace-nowrap disabled:opacity-60 disabled:cursor-not-allowed';
 const BTN_GHOST =
   'inline-flex items-center justify-center gap-1.5 px-3 py-2 text-sm font-medium text-[#475569] bg-white border border-[#CBD5E1] hover:bg-[#F8FAFC] rounded-lg transition-colors cursor-pointer whitespace-nowrap';
+
+function SubmitButton({
+  saving,
+  editing,
+  editLabel,
+  addLabel,
+  tr,
+}: {
+  saving: boolean;
+  editing: boolean;
+  editLabel: string;
+  addLabel: string;
+  tr: (en: string, bn: string) => string;
+}) {
+  return (
+    <button type="submit" disabled={saving} className={`${BTN_PRIMARY} h-[38px]`}>
+      {saving ? (
+        <Loader2 className="w-4 h-4 animate-spin" />
+      ) : editing ? (
+        <Check className="w-4 h-4" />
+      ) : (
+        <Plus className="w-4 h-4" />
+      )}
+      <span>{saving ? tr('Saving…', 'সেভ হচ্ছে…') : editing ? editLabel : addLabel}</span>
+    </button>
+  );
+}
+
+/** Parses an inline table edit; null means "empty/invalid — don't call the API". */
+function parseInlineNumber(raw: string, integer = false): number | null {
+  const trimmed = raw.trim();
+  if (!trimmed) return null;
+  const num = Number(trimmed);
+  if (!Number.isFinite(num) || num < 0) return null;
+  if (integer && !Number.isInteger(num)) return null;
+  return num;
+}
+
+/**
+ * Shared onBlur handler for inline price/stock cells (uncontrolled inputs).
+ * Skips the request when the value is empty, invalid or unchanged, and restores
+ * the saved value in the cell if the request fails.
+ */
+function commitInlineNumber(
+  input: HTMLInputElement,
+  current: number,
+  save: (value: number) => Promise<boolean>,
+  integer = false
+) {
+  const val = parseInlineNumber(input.value, integer);
+  if (val === null) {
+    input.value = String(current);
+    return;
+  }
+  if (val === current) return;
+  void save(val).then((ok) => {
+    if (!ok) input.value = String(current);
+  });
+}
 
 function validateRequiredImage(
   raw: string,
@@ -322,6 +406,7 @@ export function ProductsPanel({
     createEmptyProductForm(fallbackCategory)
   );
   const [variantDrafts, setVariantDrafts] = useState<VariantDraft[]>([]);
+  const [saving, setSaving] = useState(false);
 
   const lockedCategory = selectedCategorySlug
     ? catalog.categories.find((c) => c.slug === selectedCategorySlug) || null
@@ -455,6 +540,7 @@ export function ProductsPanel({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (saving) return;
     const validImage = validateRequiredImage(form.image, tr, notify);
     if (!validImage) return;
 
@@ -522,11 +608,12 @@ export function ProductsPanel({
       : 0;
     const basePrice = finalVariants[0]?.price ?? numericPrice;
 
+    // Empty strings (not undefined) so that clearing a field on edit actually clears it.
     const payload: Partial<Product> = {
       name: form.name.trim(),
       weight: form.weight.trim() || finalVariants[0]?.label || undefined,
-      company: form.company.trim() || undefined,
-      brand: form.company.trim() || undefined,
+      company: form.company.trim(),
+      brand: form.company.trim(),
       subcategory: form.subcategory.trim() || form.company.trim() || '',
       category: form.category,
       description: form.description.trim(),
@@ -536,7 +623,7 @@ export function ProductsPanel({
       inStock: form.inStock,
       isAvailable: form.inStock,
       isFeatured: form.isFeatured,
-      dimensions: form.dimensionsText.trim() || undefined,
+      dimensions: form.dimensionsText.trim(),
       dimensionsCm,
       weightGrams,
       packingUnits,
@@ -549,16 +636,13 @@ export function ProductsPanel({
       variants: finalVariants,
     };
 
+    setSaving(true);
     try {
       if (editingId) {
         await api.adminUpdateProduct(editingId, payload);
         notify(tr('Product updated.', 'পণ্য আপডেট হয়েছে।'), 'success');
       } else {
-        await api.adminCreateProduct({
-          ...payload,
-          slug: slugify(form.name),
-          visualKey: 'chocolate-bar',
-        });
+        await api.adminCreateProduct(payload);
         notify(
           lockedCategory
             ? tr(`Product added to ${lockedCategory.name}.`, `${lockedCategory.name}-এ নতুন পণ্য যোগ হয়েছে।`)
@@ -570,7 +654,29 @@ export function ProductsPanel({
       resetForm();
     } catch (err) {
       notify(err instanceof Error ? err.message : 'Error saving product.', 'error');
+    } finally {
+      setSaving(false);
     }
+  };
+
+  const toggleProductStock = (p: Product, inStock: boolean) =>
+    runAdminAction(notify, async () => {
+      // Backend returns a clear 400 if no variant has stock when marking in stock.
+      await api.adminUpdateProduct(p.id, { inStock: !inStock });
+      await refreshCatalog();
+    });
+
+  const deleteProduct = async (p: Product) => {
+    if (!confirmAction(tr(`Delete "${p.name}"? This cannot be undone.`, `"${p.name}" মুছে ফেলবেন? এটি আর ফেরত আনা যাবে না।`))) return;
+    const ok = await runAdminAction(
+      notify,
+      async () => {
+        await api.adminDeleteProduct(p.id);
+        await refreshCatalog();
+      },
+      tr(`Deleted ${p.name}.`, `${p.name} মুছে ফেলা হয়েছে।`)
+    );
+    if (ok && editingId === p.id) resetForm();
   };
 
   const activeCategoryFilter = lockedCategory ? lockedCategory.slug : catFilter;
@@ -819,13 +925,19 @@ export function ProductsPanel({
             </button>
           </div>
 
-          <button type="submit" className={`${BTN_PRIMARY} h-[38px]`}>
-            {editingId ? <Check className="w-4 h-4" /> : <Plus className="w-4 h-4" />}
+          <button type="submit" disabled={saving} className={`${BTN_PRIMARY} h-[38px]`}>
+            {saving ? (
+              <Loader2 className="w-4 h-4 animate-spin" />
+            ) : editingId ? (
+              <Check className="w-4 h-4" />
+            ) : (
+              <Plus className="w-4 h-4" />
+            )}
             <span>
-              {editingId
+              {saving
+                ? tr('Saving…', 'সেভ হচ্ছে…')
+                : editingId
                 ? tr('Save Changes', 'আপডেট করুন')
-                : lockedCategory
-                ? tr('Add Product', 'পণ্য যোগ করুন')
                 : tr('Add Product', 'পণ্য যোগ করুন')}
             </span>
           </button>
@@ -1221,10 +1333,7 @@ export function ProductsPanel({
                       <td className="py-2.5 px-3">
                         <button
                           type="button"
-                          onClick={async () => {
-                            await api.adminUpdateProduct(p.id, { inStock: !inStock });
-                            await refreshCatalog();
-                          }}
+                          onClick={() => void toggleProductStock(p, inStock)}
                           className={`text-xs font-medium cursor-pointer hover:underline whitespace-nowrap ${
                             inStock ? 'text-[#166534]' : 'text-[#991B1B]'
                           }`}
@@ -1246,11 +1355,7 @@ export function ProductsPanel({
                           </button>
                           <button
                             type="button"
-                            onClick={async () => {
-                              await api.adminDeleteProduct(p.id);
-                              await refreshCatalog();
-                              notify(tr(`Deleted ${p.name}.`, `${p.name} মুছে ফেলা হয়েছে।`));
-                            }}
+                            onClick={() => void deleteProduct(p)}
                             className="p-1.5 text-[#991B1B] hover:bg-[#FEE2E2] rounded-md cursor-pointer"
                             aria-label={`Delete ${p.name}`}
                           >
@@ -1272,6 +1377,7 @@ export function ProductsPanel({
 
 export function ReadyMadePanel({ catalog, refreshCatalog, notify, tr }: PanelProps) {
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
   const [form, setForm] = useState({
     name: '',
     occasion: '',
@@ -1317,20 +1423,28 @@ export function ReadyMadePanel({ catalog, refreshCatalog, notify, tr }: PanelPro
       <form
         onSubmit={async (e) => {
           e.preventDefault();
+          if (saving) return;
           const validImage = validateRequiredImage(form.image, tr, notify);
           if (!validImage) return;
 
-          const payload: Partial<ReadyMadeBox> = {
+          const originalRaw = form.originalPrice.trim();
+          const payload: ReadyMadePayload = {
             name: form.name.trim(),
             occasion: form.occasion.trim() || 'Gift Set',
             price: Number(form.price) || 0,
-            originalPrice: form.originalPrice ? Number(form.originalPrice) : undefined,
+            // Emptied on edit → null so the backend clears the old "was" price.
+            originalPrice: originalRaw
+              ? Number(originalRaw) || 0
+              : editingId
+              ? null
+              : undefined,
             description: form.description.trim(),
             image: validImage,
             boxId: form.boxId,
             wrappingPaperId: form.wrappingPaperId,
           };
 
+          setSaving(true);
           try {
             if (editingId) {
               await api.adminUpdateReadyMade(editingId, payload);
@@ -1347,6 +1461,8 @@ export function ReadyMadePanel({ catalog, refreshCatalog, notify, tr }: PanelPro
             resetForm();
           } catch (err) {
             notify(err instanceof Error ? err.message : 'Error saving ready-made box.', 'error');
+          } finally {
+            setSaving(false);
           }
         }}
         className="bg-white border border-[#E2E8F0] rounded-xl p-5 space-y-4"
@@ -1448,10 +1564,13 @@ export function ReadyMadePanel({ catalog, refreshCatalog, notify, tr }: PanelPro
                 className={INPUT_CLS}
               />
             </div>
-            <button type="submit" className={`${BTN_PRIMARY} h-[38px]`}>
-              {editingId ? <Check className="w-4 h-4" /> : <Plus className="w-4 h-4" />}
-              <span>{editingId ? tr('Save Changes', 'আপডেট করুন') : tr('Add Set', 'যোগ করুন')}</span>
-            </button>
+            <SubmitButton
+              saving={saving}
+              editing={Boolean(editingId)}
+              editLabel={tr('Save Changes', 'আপডেট করুন')}
+              addLabel={tr('Add Set', 'যোগ করুন')}
+              tr={tr}
+            />
           </div>
         </div>
       </form>
@@ -1483,10 +1602,12 @@ export function ReadyMadePanel({ catalog, refreshCatalog, notify, tr }: PanelPro
                 <td className="py-2.5 px-3">
                   <button
                     type="button"
-                    onClick={async () => {
-                      await api.adminUpdateReadyMade(rm.id, { isAvailable: !rm.isAvailable });
-                      await refreshCatalog();
-                    }}
+                    onClick={() =>
+                      void runAdminAction(notify, async () => {
+                        await api.adminUpdateReadyMade(rm.id, { isAvailable: !rm.isAvailable });
+                        await refreshCatalog();
+                      })
+                    }
                     className={`text-xs font-medium cursor-pointer hover:underline ${
                       rm.isAvailable ? 'text-[#166534]' : 'text-[#991B1B]'
                     }`}
@@ -1507,8 +1628,16 @@ export function ReadyMadePanel({ catalog, refreshCatalog, notify, tr }: PanelPro
                     <button
                       type="button"
                       onClick={async () => {
-                        await api.adminDeleteReadyMade(rm.id);
-                        await refreshCatalog();
+                        if (!confirmAction(tr(`Delete "${rm.name}"? This cannot be undone.`, `"${rm.name}" মুছে ফেলবেন? এটি আর ফেরত আনা যাবে না।`))) return;
+                        const ok = await runAdminAction(
+                          notify,
+                          async () => {
+                            await api.adminDeleteReadyMade(rm.id);
+                            await refreshCatalog();
+                          },
+                          tr(`Deleted ${rm.name}.`, `${rm.name} মুছে ফেলা হয়েছে।`)
+                        );
+                        if (ok && editingId === rm.id) resetForm();
                       }}
                       className="p-1.5 text-[#991B1B] hover:bg-[#FEE2E2] rounded-md cursor-pointer"
                       aria-label={`Delete ${rm.name}`}
@@ -1528,6 +1657,7 @@ export function ReadyMadePanel({ catalog, refreshCatalog, notify, tr }: PanelPro
 
 export function BoxesPanel({ catalog, refreshCatalog, notify, tr }: PanelProps) {
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
   const [form, setForm] = useState({
     name: '',
     dimensions: '',
@@ -1573,9 +1703,11 @@ export function BoxesPanel({ catalog, refreshCatalog, notify, tr }: PanelProps) 
       <form
         onSubmit={async (e) => {
           e.preventDefault();
+          if (saving) return;
           const validImage = validateRequiredImage(form.image, tr, notify);
           if (!validImage) return;
 
+          setSaving(true);
           try {
             if (editingId) {
               await api.adminUpdateBox(editingId, {
@@ -1596,7 +1728,6 @@ export function BoxesPanel({ catalog, refreshCatalog, notify, tr }: PanelProps) 
                 dimensions: form.dimensions.trim(),
                 shortDimensions: form.shortDimensions.trim(),
                 image: validImage,
-                slug: slugify(`${form.name}-${form.shortDimensions}`),
                 colorName: form.name.trim(),
                 description: `${form.name.trim()}. Dimensions: ${form.dimensions.trim()}.`,
                 maxItems: 8,
@@ -1608,6 +1739,8 @@ export function BoxesPanel({ catalog, refreshCatalog, notify, tr }: PanelProps) 
             resetForm();
           } catch (err) {
             notify(err instanceof Error ? err.message : 'Error saving box.', 'error');
+          } finally {
+            setSaving(false);
           }
         }}
         className="bg-white border border-[#E2E8F0] rounded-xl p-5 space-y-4"
@@ -1685,10 +1818,13 @@ export function BoxesPanel({ catalog, refreshCatalog, notify, tr }: PanelProps) 
             folder="boxes"
             className="sm:col-span-2 lg:col-span-5"
           />
-          <button type="submit" className={`${BTN_PRIMARY} h-[38px]`}>
-            {editingId ? <Check className="w-4 h-4" /> : <Plus className="w-4 h-4" />}
-            <span>{editingId ? tr('Save', 'সেভ') : tr('Add Box', 'যোগ করুন')}</span>
-          </button>
+          <SubmitButton
+            saving={saving}
+            editing={Boolean(editingId)}
+            editLabel={tr('Save', 'সেভ')}
+            addLabel={tr('Add Box', 'যোগ করুন')}
+            tr={tr}
+          />
         </div>
       </form>
 
@@ -1716,29 +1852,45 @@ export function BoxesPanel({ catalog, refreshCatalog, notify, tr }: PanelProps) 
                 <td className="py-2.5 px-3">
                   <input
                     type="number"
+                    min={0}
                     defaultValue={box.basePrice}
-                    onBlur={async (e) => {
-                      const val = Number(e.target.value);
-                      if (val !== box.basePrice) {
-                        await api.adminUpdateBox(box.id, { basePrice: val });
-                        await refreshCatalog();
-                        notify(tr('Box price updated.', 'দাম আপডেট হয়েছে।'), 'success');
-                      }
-                    }}
+                    onBlur={(e) =>
+                      commitInlineNumber(e.currentTarget, box.basePrice, (val) =>
+                        runAdminAction(
+                          notify,
+                          async () => {
+                            await api.adminUpdateBox(box.id, { basePrice: val });
+                            await refreshCatalog();
+                          },
+                          tr('Box price updated.', 'দাম আপডেট হয়েছে।')
+                        )
+                      )
+                    }
                     className="w-24 px-2 py-1 text-xs tabular-nums border border-[#CBD5E1] rounded-md"
                   />
                 </td>
                 <td className="py-2.5 px-3 text-xs tabular-nums">
                   <input
                     type="number"
+                    min={0}
+                    step={1}
                     defaultValue={box.stock}
-                    onBlur={async (e) => {
-                      const val = Number(e.target.value);
-                      if (val !== box.stock) {
-                        await api.adminUpdateBox(box.id, { stock: val });
-                        await refreshCatalog();
-                      }
-                    }}
+                    onBlur={(e) =>
+                      commitInlineNumber(
+                        e.currentTarget,
+                        box.stock,
+                        (val) =>
+                          runAdminAction(
+                            notify,
+                            async () => {
+                              await api.adminUpdateBox(box.id, { stock: val });
+                              await refreshCatalog();
+                            },
+                            tr('Stock updated.', 'স্টক আপডেট হয়েছে।')
+                          ),
+                        true
+                      )
+                    }
                     className="w-20 px-2 py-1 text-xs tabular-nums border border-[#CBD5E1] rounded-md"
                   />
                 </td>
@@ -1755,8 +1907,16 @@ export function BoxesPanel({ catalog, refreshCatalog, notify, tr }: PanelProps) 
                     <button
                       type="button"
                       onClick={async () => {
-                        await api.adminDeleteBox(box.id);
-                        await refreshCatalog();
+                        if (!confirmAction(tr(`Delete "${box.name}"? This cannot be undone.`, `"${box.name}" মুছে ফেলবেন? এটি আর ফেরত আনা যাবে না।`))) return;
+                        const ok = await runAdminAction(
+                          notify,
+                          async () => {
+                            await api.adminDeleteBox(box.id);
+                            await refreshCatalog();
+                          },
+                          tr(`Deleted ${box.name}.`, `${box.name} মুছে ফেলা হয়েছে।`)
+                        );
+                        if (ok && editingId === box.id) resetForm();
                       }}
                       className="p-1.5 text-[#991B1B] hover:bg-[#FEE2E2] rounded-md cursor-pointer"
                       aria-label={`Delete ${box.name}`}
@@ -1776,6 +1936,7 @@ export function BoxesPanel({ catalog, refreshCatalog, notify, tr }: PanelProps) 
 
 export function PapersPanel({ catalog, refreshCatalog, notify, tr }: PanelProps) {
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
   const [form, setForm] = useState({
     name: '',
     color: '',
@@ -1818,9 +1979,11 @@ export function PapersPanel({ catalog, refreshCatalog, notify, tr }: PanelProps)
       <form
         onSubmit={async (e) => {
           e.preventDefault();
+          if (saving) return;
           const validImage = validateRequiredImage(form.image, tr, notify);
           if (!validImage) return;
 
+          setSaving(true);
           try {
             if (editingId) {
               await api.adminUpdatePaper(editingId, {
@@ -1839,7 +2002,6 @@ export function PapersPanel({ catalog, refreshCatalog, notify, tr }: PanelProps)
                 name: form.name.trim(),
                 color: form.color.trim(),
                 image: validImage,
-                slug: slugify(form.name),
                 patternType: 'polka-dot',
                 description: `${form.color.trim()} wrapping design.`,
                 isActive: true,
@@ -1850,6 +2012,8 @@ export function PapersPanel({ catalog, refreshCatalog, notify, tr }: PanelProps)
             resetForm();
           } catch (err) {
             notify(err instanceof Error ? err.message : 'Error saving wrapping paper.', 'error');
+          } finally {
+            setSaving(false);
           }
         }}
         className="bg-white border border-[#E2E8F0] rounded-xl p-5 space-y-4"
@@ -1926,10 +2090,13 @@ export function PapersPanel({ catalog, refreshCatalog, notify, tr }: PanelProps)
             folder="papers"
             className="sm:col-span-2 lg:col-span-5"
           />
-          <button type="submit" className={`${BTN_PRIMARY} h-[38px]`}>
-            {editingId ? <Check className="w-4 h-4" /> : <Plus className="w-4 h-4" />}
-            <span>{editingId ? tr('Save', 'সেভ') : tr('Add Wrap', 'যোগ করুন')}</span>
-          </button>
+          <SubmitButton
+            saving={saving}
+            editing={Boolean(editingId)}
+            editLabel={tr('Save', 'সেভ')}
+            addLabel={tr('Add Wrap', 'যোগ করুন')}
+            tr={tr}
+          />
         </div>
       </form>
 
@@ -1956,12 +2123,20 @@ export function PapersPanel({ catalog, refreshCatalog, notify, tr }: PanelProps)
                 <td className="py-2.5 px-3">
                   <input
                     type="number"
+                    min={0}
                     defaultValue={wp.price}
-                    onBlur={async (e) => {
-                      await api.adminUpdatePaper(wp.id, { price: Number(e.target.value) });
-                      await refreshCatalog();
-                      notify(tr('Price updated.', 'দাম আপডেট হয়েছে।'), 'success');
-                    }}
+                    onBlur={(e) =>
+                      commitInlineNumber(e.currentTarget, wp.price, (val) =>
+                        runAdminAction(
+                          notify,
+                          async () => {
+                            await api.adminUpdatePaper(wp.id, { price: val });
+                            await refreshCatalog();
+                          },
+                          tr('Price updated.', 'দাম আপডেট হয়েছে।')
+                        )
+                      )
+                    }
                     className="w-20 px-2 py-1 text-xs tabular-nums border border-[#CBD5E1] rounded-md"
                   />
                 </td>
@@ -1969,10 +2144,12 @@ export function PapersPanel({ catalog, refreshCatalog, notify, tr }: PanelProps)
                 <td className="py-2.5 px-3">
                   <button
                     type="button"
-                    onClick={async () => {
-                      await api.adminUpdatePaper(wp.id, { isActive: !wp.isActive });
-                      await refreshCatalog();
-                    }}
+                    onClick={() =>
+                      void runAdminAction(notify, async () => {
+                        await api.adminUpdatePaper(wp.id, { isActive: !wp.isActive });
+                        await refreshCatalog();
+                      })
+                    }
                     className={`text-xs font-medium cursor-pointer hover:underline ${
                       wp.isActive ? 'text-[#166534]' : 'text-[#64748B]'
                     }`}
@@ -1993,8 +2170,16 @@ export function PapersPanel({ catalog, refreshCatalog, notify, tr }: PanelProps)
                     <button
                       type="button"
                       onClick={async () => {
-                        await api.adminDeletePaper(wp.id);
-                        await refreshCatalog();
+                        if (!confirmAction(tr(`Delete "${wp.name}"? This cannot be undone.`, `"${wp.name}" মুছে ফেলবেন? এটি আর ফেরত আনা যাবে না।`))) return;
+                        const ok = await runAdminAction(
+                          notify,
+                          async () => {
+                            await api.adminDeletePaper(wp.id);
+                            await refreshCatalog();
+                          },
+                          tr(`Deleted ${wp.name}.`, `${wp.name} মুছে ফেলা হয়েছে।`)
+                        );
+                        if (ok && editingId === wp.id) resetForm();
                       }}
                       className="p-1.5 text-[#991B1B] hover:bg-[#FEE2E2] rounded-md cursor-pointer"
                       aria-label={`Delete ${wp.name}`}
@@ -2020,23 +2205,39 @@ export function RibbonsPanel({ catalog, refreshCatalog, notify, tr }: PanelProps
   const [newColor, setNewColor] = useState({ name: '', hex: '#B86B77' });
   const [newBow, setNewBow] = useState({ name: '', price: 40, image: '' });
 
+  const [saving, setSaving] = useState(false);
+
+  /** Persists the full ribbon/colour/bow lists; local state only changes after success. */
   const saveAll = async (
     nextTypes = ribbonTypes,
     nextColors = ribbonColors,
     nextBows = bowStyles
-  ) => {
-    try {
-      await api.adminUpdateRibbons({
-        ribbonTypes: nextTypes,
-        ribbonColors: nextColors,
-        bowStyles: nextBows,
-      });
-      await refreshCatalog();
-      notify(tr('Ribbons & bows saved.', 'রিবন ও বো সেভ হয়েছে।'), 'success');
-    } catch (err) {
-      notify(err instanceof Error ? err.message : 'Error saving ribbons & bows.', 'error');
+  ): Promise<boolean> => {
+    if (saving) return false;
+    setSaving(true);
+    const ok = await runAdminAction(
+      notify,
+      async () => {
+        await api.adminUpdateRibbons({
+          ribbonTypes: nextTypes,
+          ribbonColors: nextColors,
+          bowStyles: nextBows,
+        });
+        await refreshCatalog();
+      },
+      tr('Ribbons & bows saved.', 'রিবন ও বো সেভ হয়েছে।')
+    );
+    setSaving(false);
+    if (ok) {
+      setRibbonTypes(nextTypes);
+      setRibbonColors(nextColors);
+      setBowStyles(nextBows);
     }
+    return ok;
   };
+
+  const confirmDelete = (name: string) =>
+    confirmAction(tr(`Delete "${name}"? This cannot be undone.`, `"${name}" মুছে ফেলবেন? এটি আর ফেরত আনা যাবে না।`));
 
   return (
     <div className="space-y-6">
@@ -2044,9 +2245,9 @@ export function RibbonsPanel({ catalog, refreshCatalog, notify, tr }: PanelProps
         <h2 className="text-base font-semibold text-[#0F172A]">
           {tr('Ribbon Materials, Colors & Bow Styles', 'রিবন, রং ও বো স্টাইল')}
         </h2>
-        <button type="button" onClick={() => saveAll()} className={BTN_PRIMARY}>
-          <Check className="w-4 h-4" />
-          <span>{tr('Save All Changes', 'সব সেভ করুন')}</span>
+        <button type="button" disabled={saving} onClick={() => void saveAll()} className={BTN_PRIMARY}>
+          {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Check className="w-4 h-4" />}
+          <span>{saving ? tr('Saving…', 'সেভ হচ্ছে…') : tr('Save All Changes', 'সব সেভ করুন')}</span>
         </button>
       </div>
 
@@ -2100,10 +2301,11 @@ export function RibbonsPanel({ catalog, refreshCatalog, notify, tr }: PanelProps
                       image: validImage,
                     },
                   ];
-                  setRibbonTypes(next);
-                  setNewRibbon({ name: '', price: 30, image: '' });
-                  await saveAll(next, ribbonColors, bowStyles);
+                  if (await saveAll(next, ribbonColors, bowStyles)) {
+                    setNewRibbon({ name: '', price: 30, image: '' });
+                  }
                 }}
+                disabled={saving}
                 className={`${BTN_PRIMARY} h-[38px] px-3`}
                 aria-label={tr('Add ribbon type', 'রিবন যোগ করুন')}
               >
@@ -2134,11 +2336,15 @@ export function RibbonsPanel({ catalog, refreshCatalog, notify, tr }: PanelProps
                     <button
                       type="button"
                       onClick={async () => {
-                        const next = ribbonTypes.filter((x) => x.id !== rt.id);
-                        setRibbonTypes(next);
-                        await saveAll(next, ribbonColors, bowStyles);
+                        if (!confirmDelete(rt.name)) return;
+                        await saveAll(
+                          ribbonTypes.filter((x) => x.id !== rt.id),
+                          ribbonColors,
+                          bowStyles
+                        );
                       }}
-                      className="p-1 text-[#991B1B] cursor-pointer"
+                      disabled={saving}
+                      className="p-1 text-[#991B1B] cursor-pointer disabled:opacity-50"
                       aria-label={`Delete ${rt.name}`}
                     >
                       <Trash2 className="w-3.5 h-3.5" />
@@ -2201,10 +2407,11 @@ export function RibbonsPanel({ catalog, refreshCatalog, notify, tr }: PanelProps
                     isAvailable: true,
                   },
                 ];
-                setRibbonColors(next);
-                setNewColor({ name: '', hex: '#B86B77' });
-                await saveAll(ribbonTypes, next, bowStyles);
+                if (await saveAll(ribbonTypes, next, bowStyles)) {
+                  setNewColor({ name: '', hex: '#B86B77' });
+                }
               }}
+              disabled={saving}
               className={`${BTN_PRIMARY} px-3`}
               aria-label={tr('Add ribbon color', 'রং যোগ করুন')}
             >
@@ -2224,11 +2431,15 @@ export function RibbonsPanel({ catalog, refreshCatalog, notify, tr }: PanelProps
                 <button
                   type="button"
                   onClick={async () => {
-                    const next = ribbonColors.filter((x) => x.id !== rc.id);
-                    setRibbonColors(next);
-                    await saveAll(ribbonTypes, next, bowStyles);
+                    if (!confirmDelete(rc.name)) return;
+                    await saveAll(
+                      ribbonTypes,
+                      ribbonColors.filter((x) => x.id !== rc.id),
+                      bowStyles
+                    );
                   }}
-                  className="p-1 text-[#991B1B] cursor-pointer"
+                  disabled={saving}
+                  className="p-1 text-[#991B1B] cursor-pointer disabled:opacity-50"
                   aria-label={`Delete ${rc.name}`}
                 >
                   <Trash2 className="w-3.5 h-3.5" />
@@ -2287,10 +2498,11 @@ export function RibbonsPanel({ catalog, refreshCatalog, notify, tr }: PanelProps
                       image: validImage,
                     },
                   ];
-                  setBowStyles(next);
-                  setNewBow({ name: '', price: 40, image: '' });
-                  await saveAll(ribbonTypes, ribbonColors, next);
+                  if (await saveAll(ribbonTypes, ribbonColors, next)) {
+                    setNewBow({ name: '', price: 40, image: '' });
+                  }
                 }}
+                disabled={saving}
                 className={`${BTN_PRIMARY} h-[38px] px-3`}
                 aria-label={tr('Add bow style', 'বো যোগ করুন')}
               >
@@ -2321,11 +2533,15 @@ export function RibbonsPanel({ catalog, refreshCatalog, notify, tr }: PanelProps
                     <button
                       type="button"
                       onClick={async () => {
-                        const next = bowStyles.filter((x) => x.id !== bow.id);
-                        setBowStyles(next);
-                        await saveAll(ribbonTypes, ribbonColors, next);
+                        if (!confirmDelete(bow.name)) return;
+                        await saveAll(
+                          ribbonTypes,
+                          ribbonColors,
+                          bowStyles.filter((x) => x.id !== bow.id)
+                        );
                       }}
-                      className="p-1 text-[#991B1B] cursor-pointer"
+                      disabled={saving}
+                      className="p-1 text-[#991B1B] cursor-pointer disabled:opacity-50"
                       aria-label={`Delete ${bow.name}`}
                     >
                       <Trash2 className="w-3.5 h-3.5" />
@@ -2364,6 +2580,7 @@ export function RibbonsPanel({ catalog, refreshCatalog, notify, tr }: PanelProps
 
 export function CardDesignsPanel({ catalog, refreshCatalog, notify, tr }: PanelProps) {
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
   const [form, setForm] = useState({
     name: '',
     tier: 'basic' as 'basic' | 'premium' | 'custom',
@@ -2403,9 +2620,11 @@ export function CardDesignsPanel({ catalog, refreshCatalog, notify, tr }: PanelP
       <form
         onSubmit={async (e) => {
           e.preventDefault();
+          if (saving) return;
           const validImage = validateRequiredImage(form.image, tr, notify);
           if (!validImage) return;
 
+          setSaving(true);
           try {
             if (editingId) {
               await api.adminUpdateCardDesign(editingId, {
@@ -2433,6 +2652,8 @@ export function CardDesignsPanel({ catalog, refreshCatalog, notify, tr }: PanelP
             resetForm();
           } catch (err) {
             notify(err instanceof Error ? err.message : 'Error saving card design.', 'error');
+          } finally {
+            setSaving(false);
           }
         }}
         className="bg-white border border-[#E2E8F0] rounded-xl p-5 space-y-4"
@@ -2500,10 +2721,13 @@ export function CardDesignsPanel({ catalog, refreshCatalog, notify, tr }: PanelP
             folder="cards"
             className="sm:col-span-2 lg:col-span-4"
           />
-          <button type="submit" className={`${BTN_PRIMARY} h-[38px]`}>
-            {editingId ? <Check className="w-4 h-4" /> : <Plus className="w-4 h-4" />}
-            <span>{editingId ? tr('Save', 'সেভ') : tr('Add Card', 'যোগ করুন')}</span>
-          </button>
+          <SubmitButton
+            saving={saving}
+            editing={Boolean(editingId)}
+            editLabel={tr('Save', 'সেভ')}
+            addLabel={tr('Add Card', 'যোগ করুন')}
+            tr={tr}
+          />
         </div>
       </form>
 
@@ -2530,11 +2754,20 @@ export function CardDesignsPanel({ catalog, refreshCatalog, notify, tr }: PanelP
                 <td className="py-2.5 px-3">
                   <input
                     type="number"
+                    min={0}
                     defaultValue={card.price}
-                    onBlur={async (e) => {
-                      await api.adminUpdateCardDesign(card.id, { price: Number(e.target.value) });
-                      await refreshCatalog();
-                    }}
+                    onBlur={(e) =>
+                      commitInlineNumber(e.currentTarget, card.price, (val) =>
+                        runAdminAction(
+                          notify,
+                          async () => {
+                            await api.adminUpdateCardDesign(card.id, { price: val });
+                            await refreshCatalog();
+                          },
+                          tr('Price updated.', 'দাম আপডেট হয়েছে।')
+                        )
+                      )
+                    }
                     className="w-20 px-2 py-1 text-xs tabular-nums border border-[#CBD5E1] rounded-md"
                   />
                 </td>
@@ -2551,8 +2784,16 @@ export function CardDesignsPanel({ catalog, refreshCatalog, notify, tr }: PanelP
                     <button
                       type="button"
                       onClick={async () => {
-                        await api.adminDeleteCardDesign(card.id);
-                        await refreshCatalog();
+                        if (!confirmAction(tr(`Delete "${card.name}"? This cannot be undone.`, `"${card.name}" মুছে ফেলবেন? এটি আর ফেরত আনা যাবে না।`))) return;
+                        const ok = await runAdminAction(
+                          notify,
+                          async () => {
+                            await api.adminDeleteCardDesign(card.id);
+                            await refreshCatalog();
+                          },
+                          tr(`Deleted ${card.name}.`, `${card.name} মুছে ফেলা হয়েছে।`)
+                        );
+                        if (ok && editingId === card.id) resetForm();
                       }}
                       className="p-1.5 text-[#991B1B] hover:bg-[#FEE2E2] rounded-md cursor-pointer"
                       aria-label={`Delete ${card.name}`}
@@ -2582,6 +2823,7 @@ export function CategoriesPanel({
   onManageProducts?: (slug: string) => void;
 }) {
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
   const [form, setForm] = useState({ name: '', shortName: '', description: '', image: '' });
 
   const resetForm = () => {
@@ -2609,9 +2851,11 @@ export function CategoriesPanel({
       <form
         onSubmit={async (e) => {
           e.preventDefault();
+          if (saving) return;
           const validImage = validateRequiredImage(form.image, tr, notify);
           if (!validImage) return;
 
+          setSaving(true);
           try {
             if (editingId) {
               await api.adminUpdateCategory(editingId, {
@@ -2643,6 +2887,8 @@ export function CategoriesPanel({
             resetForm();
           } catch (err) {
             notify(err instanceof Error ? err.message : 'Error saving category.', 'error');
+          } finally {
+            setSaving(false);
           }
         }}
         className="bg-white border border-[#E2E8F0] rounded-xl p-5 space-y-4"
@@ -2702,10 +2948,13 @@ export function CategoriesPanel({
             folder="categories"
             className="sm:col-span-2 lg:col-span-3"
           />
-          <button type="submit" className={`${BTN_PRIMARY} h-[38px]`}>
-            {editingId ? <Check className="w-4 h-4" /> : <Plus className="w-4 h-4" />}
-            <span>{editingId ? tr('Save Changes', 'আপডেট করুন') : tr('Add Category', 'যোগ করুন')}</span>
-          </button>
+          <SubmitButton
+            saving={saving}
+            editing={Boolean(editingId)}
+            editLabel={tr('Save Changes', 'আপডেট করুন')}
+            addLabel={tr('Add Category', 'যোগ করুন')}
+            tr={tr}
+          />
         </div>
       </form>
 
@@ -2743,15 +2992,28 @@ export function CategoriesPanel({
                   <button
                     type="button"
                     onClick={async () => {
-                      await api.adminDeleteCategory(cat.id);
-                      await refreshCatalog();
-                      notify(
+                      if (
+                        !confirmAction(
+                          tr(
+                            `Delete category "${cat.name}"? This cannot be undone.`,
+                            `"${cat.name}" ক্যাটাগরি মুছে ফেলবেন? এটি আর ফেরত আনা যাবে না।`
+                          )
+                        )
+                      )
+                        return;
+                      // Backend refuses (409) when the category still has products.
+                      const ok = await runAdminAction(
+                        notify,
+                        async () => {
+                          await api.adminDeleteCategory(cat.id);
+                          await refreshCatalog();
+                        },
                         tr(
                           `Category "${cat.name}" removed from sidebar.`,
                           `"${cat.name}" ক্যাটাগরি সাইডবার থেকে সরানো হয়েছে।`
-                        ),
-                        'success'
+                        )
                       );
+                      if (ok && editingId === cat.id) resetForm();
                     }}
                     className="p-1.5 text-[#991B1B] hover:bg-[#FEE2E2] rounded-md cursor-pointer"
                     aria-label={`Delete ${cat.name}`}
@@ -2789,13 +3051,15 @@ export function CategoriesPanel({
 }
 
 export function CouponsPanel({
-  catalog,
   coupons,
-  refreshCatalog,
   onDataChanged,
   notify,
   tr,
-}: PanelProps & { coupons: Coupon[] }) {
+}: Pick<PanelProps, 'notify' | 'tr'> & {
+  coupons: Coupon[];
+  onDataChanged: () => Promise<void>;
+}) {
+  const [saving, setSaving] = useState(false);
   const [newCoupon, setNewCoupon] = useState({
     code: '',
     type: 'percent' as 'percent' | 'fixed',
@@ -2809,11 +3073,20 @@ export function CouponsPanel({
       <form
         onSubmit={async (e) => {
           e.preventDefault();
-          await api.adminCreateCoupon(newCoupon);
-          await refreshCatalog();
-          if (onDataChanged) await onDataChanged();
-          setNewCoupon({ code: '', type: 'percent', value: 10, minSubtotal: 1000, description: '' });
-          notify(tr('Coupon created.', 'কুপন তৈরি হয়েছে।'), 'success');
+          if (saving) return;
+          setSaving(true);
+          const ok = await runAdminAction(
+            notify,
+            async () => {
+              await api.adminCreateCoupon(newCoupon);
+              await onDataChanged();
+            },
+            tr('Coupon created.', 'কুপন তৈরি হয়েছে।')
+          );
+          setSaving(false);
+          if (ok) {
+            setNewCoupon({ code: '', type: 'percent', value: 10, minSubtotal: 1000, description: '' });
+          }
         }}
         className="bg-white border border-[#E2E8F0] rounded-xl p-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 items-end"
       >
@@ -2858,14 +3131,20 @@ export function CouponsPanel({
             className={`${INPUT_CLS} tabular-nums`}
           />
         </div>
-        <button type="submit" className={`${BTN_PRIMARY} h-[38px]`}>
-          <Plus className="w-4 h-4" />
-          <span>{tr('Create', 'তৈরি করুন')}</span>
-        </button>
+        <SubmitButton
+          saving={saving}
+          editing={false}
+          editLabel=""
+          addLabel={tr('Create', 'তৈরি করুন')}
+          tr={tr}
+        />
       </form>
 
       <div className="bg-white border border-[#E2E8F0] rounded-xl divide-y divide-[#F1F5F9]">
-        {(coupons || catalog.coupons).map((cpn) => (
+        {coupons.length === 0 && (
+          <p className="p-4 text-sm text-[#64748B]">{tr('No coupons yet.', 'এখনো কোনো কুপন নেই।')}</p>
+        )}
+        {coupons.map((cpn) => (
           <div key={cpn.id} className="p-4 flex flex-wrap items-center justify-between gap-3">
             <div>
               <p className="text-sm font-semibold text-[#0F172A]">{cpn.code}</p>
@@ -2877,11 +3156,18 @@ export function CouponsPanel({
             <button
               type="button"
               onClick={async () => {
-                await api.adminDeleteCoupon(cpn.id);
-                if (onDataChanged) await onDataChanged();
-                await refreshCatalog();
+                if (!confirmAction(tr(`Delete coupon "${cpn.code}"?`, `"${cpn.code}" কুপন মুছে ফেলবেন?`))) return;
+                await runAdminAction(
+                  notify,
+                  async () => {
+                    await api.adminDeleteCoupon(cpn.id);
+                    await onDataChanged();
+                  },
+                  tr(`Coupon ${cpn.code} deleted.`, `${cpn.code} কুপন মুছে ফেলা হয়েছে।`)
+                );
               }}
               className="p-1.5 text-[#991B1B] hover:bg-[#FEE2E2] rounded-md cursor-pointer"
+              aria-label={tr(`Delete coupon ${cpn.code}`, `${cpn.code} কুপন মুছুন`)}
             >
               <Trash2 className="w-4 h-4" />
             </button>

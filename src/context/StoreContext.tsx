@@ -3,6 +3,8 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import { api } from '@/lib/api';
+import { useLanguage } from '@/context/LanguageContext';
+import { toBnDigits } from '@/lib/i18n';
 import { isFirebaseConfigured, subscribeToFirebaseAuth } from '@/lib/firebaseClient';
 import {
   calculateBoxCapacity,
@@ -28,6 +30,15 @@ export interface ToastItem {
   id: string;
   message: string;
   tone: 'default' | 'success' | 'error';
+  /** Optional bold first line, e.g. "Signed in". */
+  title?: string;
+  /** How long the toast stays, in ms. */
+  duration: number;
+}
+
+export interface ToastOptions {
+  title?: string;
+  duration?: number;
 }
 
 export interface BoxFullAlert {
@@ -94,7 +105,7 @@ interface StoreContextValue {
     productId: string,
     variantId: string,
     delta: number
-  ) => void;
+  ) => boolean;
   boxFullAlert: BoxFullAlert | null;
   dismissBoxFullAlert: () => void;
   setBoxItemQty: (
@@ -131,7 +142,7 @@ interface StoreContextValue {
 
   // Toasts
   toasts: ToastItem[];
-  notify: (message: string, tone?: ToastItem['tone']) => void;
+  notify: (message: string, tone?: ToastItem['tone'], options?: ToastOptions) => void;
   dismissToast: (id: string) => void;
 }
 
@@ -212,6 +223,12 @@ function pathnameToRoute(pathname: string): PageRoute {
 }
 
 export function StoreProvider({ children }: { children: React.ReactNode }) {
+  const { tr, num } = useLanguage();
+  // Effects that load data read the current language from here, so switching language does not re-run them
+  const trRef = useRef(tr);
+  useEffect(() => {
+    trRef.current = tr;
+  }, [tr]);
   const router = useRouter();
   const pathname = usePathname() || '/';
 
@@ -245,13 +262,21 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
 
   const dismissBoxFullAlert = useCallback(() => setBoxFullAlert(null), []);
 
-  const notify = useCallback((message: string, tone: ToastItem['tone'] = 'default') => {
-    const id = `t-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
-    setToasts((prev) => [...prev.slice(-3), { id, message, tone }]);
-    window.setTimeout(() => {
-      setToasts((prev) => prev.filter((t) => t.id !== id));
-    }, 3200);
-  }, []);
+  const notify = useCallback(
+    (message: string, tone: ToastItem['tone'] = 'default', options?: ToastOptions) => {
+      const id = `t-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+      // Errors stay longer so there is time to read what to do next
+      const duration = options?.duration ?? (tone === 'error' ? 6000 : 4000);
+      setToasts((prev) => [
+        ...prev.filter((t) => t.message !== message).slice(-2),
+        { id, message, tone, title: options?.title, duration },
+      ]);
+      window.setTimeout(() => {
+        setToasts((prev) => prev.filter((t) => t.id !== id));
+      }, duration);
+    },
+    []
+  );
 
   const dismissToast = useCallback((id: string) => {
     setToasts((prev) => prev.filter((t) => t.id !== id));
@@ -263,7 +288,11 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       setCatalog(data);
       setError(null);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unable to load catalog.');
+      setError(
+        err instanceof Error && err.message
+          ? err.message
+          : 'We couldn’t load the shop. Please check your internet connection and try again.'
+      );
     } finally {
       setLoading(false);
     }
@@ -352,8 +381,14 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const logout = useCallback(async () => {
     await api.logout().catch(() => undefined);
     setUser(null);
-    notify('You have been signed out.');
-  }, [notify]);
+    // Nothing from the previous person stays on a shared device
+    setLastOrderNumber(null);
+    setAppliedCoupon(null);
+    setBuilderConfig(createEmptyGiftBox());
+    notify(tr('See you again soon.', 'আবার দেখা হবে।'), 'success', {
+      title: tr('Signed out', 'সাইন আউট হয়েছে'),
+    });
+  }, [notify, tr]);
 
   const updateProfile = useCallback(
     async (payload: {
@@ -378,23 +413,30 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const saveBoxToAccount = useCallback(
     async (config: GiftBoxConfig) => {
       if (!user) {
-        notify('Please sign in to save custom gift boxes.', 'error');
+        notify(
+          tr('Sign in to save your gift box.', 'বক্সটি সেভ করতে সাইন ইন করুন।'),
+          'error'
+        );
         navigate('account');
         return;
       }
       const next = [config, ...(user.savedBoxes || []).filter((b) => b.id !== config.id)].slice(0, 15);
       await updateSavedBoxes(next);
-      notify('Custom gift box saved to your account.', 'success');
+      notify(
+        tr('You can find it in My Account.', 'মাই অ্যাকাউন্টে গিয়ে বক্সটি পাবেন।'),
+        'success',
+        { title: tr('Gift box saved', 'গিফট বক্স সেভ হয়েছে') }
+      );
     },
-    [user, notify, navigate, updateSavedBoxes]
+    [user, notify, navigate, updateSavedBoxes, tr]
   );
 
   // Builder helpers
   const resetBuilder = useCallback(() => {
     setBuilderConfig(createEmptyGiftBox(`box-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`));
     setBuilderStep(1);
-    notify('Started a fresh custom gift box.');
-  }, [notify]);
+    notify(tr('Started a new gift box.', 'নতুন করে বক্স সাজানো শুরু হলো।'));
+  }, [notify, tr]);
 
   const loadConfigIntoBuilder = useCallback(
     (config: GiftBoxConfig, step = 1) => {
@@ -433,6 +475,38 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         })
         .catch(() => undefined);
 
+      const itemName = result.productName ? `"${result.productName}"` : '';
+      const boxName = result.boxName ?? box?.name ?? '';
+      let bnMessage = 'এই জিনিসটি বক্সে যোগ করা যাচ্ছে না।';
+      switch (reason) {
+        case 'no-box':
+          bnMessage = 'আগে ধাপ ১ থেকে একটি গিফট বক্স বেছে নিন।';
+          break;
+        case 'box-unavailable':
+          bnMessage = `${boxName} বক্সটি এখন পাওয়া যাচ্ছে না। অন্য একটি বক্স বেছে নিন।`;
+          break;
+        case 'product-unavailable':
+          bnMessage = 'এই পণ্যটি এখন পাওয়া যাচ্ছে না।';
+          break;
+        case 'incompatible-box':
+        case 'dimension-exceeded':
+          bnMessage = `${itemName || 'এই জিনিসটি'} ${boxName} বক্সে আঁটবে না। একটি বড় বক্স বেছে নিন।`;
+          break;
+        case 'out-of-stock':
+          bnMessage = `${itemName || 'এই জিনিসটি'} আপনার চাওয়া পরিমাণে স্টকে নেই।`;
+          break;
+        case 'capacity-exceeded':
+          bnMessage =
+            result.requiredUnits !== undefined && result.availableUnits !== undefined
+              ? `বক্সে যথেষ্ট জায়গা নেই। এটির জন্য ${num(result.requiredUnits)} ইউনিট জায়গা লাগবে, খালি আছে ${num(result.availableUnits)} ইউনিট। কিছু সরিয়ে দিন বা বড় বক্স বেছে নিন।`
+              : 'বক্সে যথেষ্ট জায়গা নেই। কিছু সরিয়ে দিন বা বড় বক্স বেছে নিন।';
+          break;
+        case 'weight-exceeded':
+          bnMessage = `${boxName} বক্সের ওজনের সীমা পার হয়ে যাবে। পরিমাণ কমান বা বড় বক্স বেছে নিন।`;
+          break;
+      }
+      const message = tr(result.message || 'This item can’t be added to your box.', bnMessage);
+
       if (
         reason === 'capacity-exceeded' ||
         reason === 'weight-exceeded' ||
@@ -445,7 +519,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
           maxItems: summary.maxCapacityUnits,
           currentCount: summary.usedCapacityUnits,
           reason,
-          message: result.message || 'This item cannot fit in your selected gift box.',
+          message,
           requiredUnits: result.requiredUnits,
           availableUnits: result.availableUnits,
           requiredWeightGrams: result.requiredWeightGrams,
@@ -456,9 +530,9 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         });
       }
 
-      notify(result.message || 'Cannot add this item to the selected box.', 'error');
+      notify(message, 'error');
     },
-    [builderConfig, catalog, notify]
+    [builderConfig, catalog, notify, tr, num]
   );
 
   const setBoxItemQty = useCallback(
@@ -503,12 +577,12 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       productId: string,
       variantId: string,
       delta: number
-    ) => {
+    ): boolean => {
       if (delta > 0 && catalog) {
         const check = validateAddItem(builderConfig, catalog, bucket, productId, variantId, delta);
         if (!check.ok) {
           handleValidationFailure(bucket, productId, variantId, delta, check);
-          return;
+          return false;
         }
       }
       setBuilderConfig((prev) => {
@@ -525,6 +599,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         }
         return { ...prev, [bucket]: list };
       });
+      return true;
     },
     [builderConfig, catalog, handleValidationFailure]
   );
@@ -540,28 +615,46 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       // Preserve every selection, wrapping paper, ribbon, bow, and message card
       setBuilderConfig(nextConfig);
 
+      const switchedTitle = tr(`Switched to ${nextBox.name}`, `${nextBox.name} বক্স বেছে নেওয়া হয়েছে`);
       if (nextSummary.incompatibleItems.length > 0) {
+        const count = nextSummary.incompatibleItems.length;
         notify(
-          `Switched to ${nextBox.name}. ${nextSummary.incompatibleItems.length} item${
-            nextSummary.incompatibleItems.length === 1 ? ' needs' : 's need'
-          } review for this box size.`,
-          'error'
+          tr(
+            `${count} item${count === 1 ? ' doesn’t' : 's don’t'} fit this box. Remove ${
+              count === 1 ? 'it' : 'them'
+            } or pick a bigger box.`,
+            `${num(count)}টি জিনিস এই বক্সে আঁটছে না। সেগুলো সরিয়ে দিন বা বড় বক্স বেছে নিন।`
+          ),
+          'error',
+          { title: switchedTitle }
         );
       } else if (nextSummary.usedCapacityUnits > nextSummary.maxCapacityUnits) {
         notify(
-          `Switched to ${nextBox.name}. Your items exceed its capacity (${nextSummary.usedCapacityUnits}/${nextSummary.maxCapacityUnits} units) — please remove some items.`,
-          'error'
+          tr(
+            `Your items need more space than this box has (${nextSummary.usedCapacityUnits}/${nextSummary.maxCapacityUnits} units). Remove a few items.`,
+            `আপনার জিনিসগুলোর জন্য এই বক্সে জায়গা কম (${num(nextSummary.usedCapacityUnits)}/${num(nextSummary.maxCapacityUnits)} ইউনিট)। কয়েকটি জিনিস সরিয়ে দিন।`
+          ),
+          'error',
+          { title: switchedTitle }
         );
       } else if (nextSummary.usedWeightGrams > nextSummary.maxWeightGrams) {
         notify(
-          `Switched to ${nextBox.name}. Your items exceed its weight limit — please reduce quantities.`,
-          'error'
+          tr(
+            'Your items are too heavy for this box. Lower some quantities.',
+            'আপনার জিনিসগুলো এই বক্সের জন্য বেশি ভারী। কিছু জিনিসের পরিমাণ কমান।'
+          ),
+          'error',
+          { title: switchedTitle }
         );
       } else {
-        notify(`Switched to ${nextBox.name}. All your selections are preserved.`, 'success');
+        notify(
+          tr('Everything you picked is still in your box.', 'আগে বাছাই করা সবকিছু বক্সে রয়ে গেছে।'),
+          'success',
+          { title: switchedTitle }
+        );
       }
     },
-    [builderConfig, catalog, notify]
+    [builderConfig, catalog, notify, tr, num]
   );
 
   // Cart calculations
@@ -579,9 +672,12 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     async (code: string) => {
       const res = await api.validateCoupon(code, cartSubtotal);
       setAppliedCoupon(res.coupon);
-      notify(`Coupon ${res.coupon.code} applied.`, 'success');
+      notify(
+        tr(`Coupon ${res.coupon.code} applied.`, `${res.coupon.code} কুপনটি যোগ হয়েছে।`),
+        'success'
+      );
     },
-    [cartSubtotal, notify]
+    [cartSubtotal, notify, tr]
   );
 
   const clearCoupon = useCallback(() => setAppliedCoupon(null), []);
@@ -590,17 +686,24 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     (config: GiftBoxConfig, customTitle?: string) => {
       if (!catalog) return;
       if (!config.boxId) {
-        notify('Please select a gift box size first.', 'error');
+        notify(tr('Pick a gift box first.', 'আগে একটি গিফট বক্স বেছে নিন।'), 'error');
         return;
       }
       const validation = validateFullConfiguration(config, catalog);
       if (!validation.ok) {
-        notify(validation.errors[0] || 'Your gift box exceeds capacity or has incompatible items.', 'error');
+        notify(
+          tr(
+            validation.errors[0] || 'Some items don’t fit in this box.',
+            'বক্সে কিছু জিনিস আঁটছে না বা পাওয়া যাচ্ছে না। বক্সের জিনিসগুলো একবার দেখে নিন।'
+          ),
+          'error'
+        );
         return;
       }
       const box = catalog.boxes.find((b) => b.id === config.boxId);
       const breakdown = calculateGiftBoxPrice(config, catalog);
-      const title = customTitle || `Custom Gift Box (${box?.shortDimensions || 'Signature'})`;
+      const title =
+        customTitle || (box?.shortDimensions ? `Custom Gift Box (${box.shortDimensions})` : 'Custom Gift Box');
       const entry: CartEntry = {
         id: `cart-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
         type: 'custom-box',
@@ -610,9 +713,13 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         giftConfig: JSON.parse(JSON.stringify(config)),
       };
       setCart((prev) => [entry, ...prev]);
-      notify('Custom gift box added to your bag.', 'success');
+      notify(
+        tr('Your gift box is in your bag.', 'আপনার গিফট বক্সটি ব্যাগে যোগ হয়েছে।'),
+        'success',
+        { title: tr('Added to bag', 'ব্যাগে যোগ হয়েছে') }
+      );
     },
-    [catalog, notify]
+    [catalog, notify, tr]
   );
 
   const addReadyMadeToCart = useCallback(
@@ -634,9 +741,11 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
           ...prev,
         ];
       });
-      notify(`${box.name} added to bag.`, 'success');
+      notify(tr(`${box.name} is in your bag.`, `${box.name} ব্যাগে যোগ হয়েছে।`), 'success', {
+        title: tr('Added to bag', 'ব্যাগে যোগ হয়েছে'),
+      });
     },
-    [notify]
+    [notify, tr]
   );
 
   const addProductToCart = useCallback(
@@ -663,9 +772,11 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
           ...prev,
         ];
       });
-      notify(`${product.name} added to bag.`, 'success');
+      notify(tr(`${product.name} is in your bag.`, `${product.name} ব্যাগে যোগ হয়েছে।`), 'success', {
+        title: tr('Added to bag', 'ব্যাগে যোগ হয়েছে'),
+      });
     },
-    [notify]
+    [notify, tr]
   );
 
   const updateCartQty = useCallback((entryId: string, delta: number) => {
@@ -727,17 +838,27 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         cartLoadedFor.current = userId;
         const removed = saved.removed + (result === saved ? 0 : result.removed);
         if (removed > 0) {
+          const t = trRef.current;
           notify(
-            `${removed} item${removed === 1 ? ' was' : 's were'} removed from your bag because ${
-              removed === 1 ? 'it is' : 'they are'
-            } no longer available.`,
+            t(
+              `${removed} item${removed === 1 ? ' was' : 's were'} removed from your bag because ${
+                removed === 1 ? 'it is' : 'they are'
+              } no longer available.`,
+              `${toBnDigits(removed)}টি জিনিস এখন আর পাওয়া যাচ্ছে না, তাই ব্যাগ থেকে সরিয়ে দেওয়া হয়েছে।`
+            ),
             'error'
           );
         }
       } catch {
         if (cancelled) return;
         // Saving stays off so the saved cart is not overwritten with an incomplete one
-        notify('Could not load your saved bag. Please refresh the page.', 'error');
+        notify(
+          trRef.current(
+            'We couldn’t load your saved bag. Please refresh the page.',
+            'আপনার সেভ করা ব্যাগ লোড করা যায়নি। পেজটি রিফ্রেশ করুন।'
+          ),
+          'error'
+        );
       }
     })();
 
@@ -764,11 +885,23 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
             setCart(res.items);
           }
           if (res.removed > 0) {
-            notify('Some items in your bag are no longer available and were removed.', 'error');
+            notify(
+              trRef.current(
+                'Some items in your bag are no longer available, so we removed them.',
+                'ব্যাগের কিছু জিনিস এখন আর পাওয়া যাচ্ছে না, তাই সেগুলো সরিয়ে দেওয়া হয়েছে।'
+              ),
+              'error'
+            );
           }
         })
         .catch(() => {
-          notify('Could not save your bag. Please check your connection.', 'error');
+          notify(
+            trRef.current(
+              'We couldn’t save your bag. Please check your internet connection.',
+              'আপনার ব্যাগ সেভ করা যায়নি। ইন্টারনেট সংযোগ একবার দেখে নিন।'
+            ),
+            'error'
+          );
         });
     }, 500);
 
@@ -800,7 +933,10 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const toggleWishlist = useCallback(
     async (productId: string) => {
       if (!userId) {
-        notify('Please sign in to save items to your wishlist.', 'error');
+        notify(
+          tr('Sign in to save items to your wishlist.', 'উইশলিস্টে রাখতে সাইন ইন করুন।'),
+          'error'
+        );
         router.push('/account');
         return;
       }
@@ -810,15 +946,26 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       try {
         if (wasSaved) await api.removeFromWishlist(productId);
         else await api.addToWishlist(productId);
-        notify(wasSaved ? 'Removed from your wishlist.' : 'Saved to your wishlist.', 'success');
+        notify(
+          wasSaved
+            ? tr('Removed from your wishlist.', 'উইশলিস্ট থেকে সরানো হয়েছে।')
+            : tr('Saved to your wishlist.', 'উইশলিস্টে রাখা হয়েছে।'),
+          'success'
+        );
       } catch (err) {
         setWishlistIds((prev) =>
           wasSaved ? [productId, ...prev.filter((id) => id !== productId)] : prev.filter((id) => id !== productId)
         );
-        notify(err instanceof Error ? err.message : 'Could not update your wishlist.', 'error');
+        notify(
+          tr(
+            err instanceof Error && err.message ? err.message : 'We couldn’t update your wishlist. Please try again.',
+            'উইশলিস্ট আপডেট করা যায়নি। আবার চেষ্টা করুন।'
+          ),
+          'error'
+        );
       }
     },
-    [userId, wishlistIds, notify, router]
+    [userId, wishlistIds, notify, router, tr]
   );
 
   const value = useMemo<StoreContextValue>(

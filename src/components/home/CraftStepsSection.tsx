@@ -13,38 +13,38 @@ export const CraftStepsSection = memo(function CraftStepsSection() {
   const steps = [
     {
       icon: Gift,
-      num: '01',
-      title: tr('Select your box', 'বক্স নির্বাচন করুন'),
+      num: "01",
+      title: tr("Choose a box", "বক্স বেছে নিন"),
       desc: tr(
-        'Unique Kraft, White, and custom-sized gift boxes from compact jewelry boxes to grand hampers — priced transparently.',
-        'ছোট জুয়েলারি বক্স থেকে বড় হ্যাম্পার পর্যন্ত ক্রাফট, সাদা ও কাস্টম সাইজের গিফট বক্স বেছে নিন — একদম ন্যায্য দামে।'
+        "Each box shows its size and price. Pick one that fits what you want to put inside.",
+        "প্রতিটি বক্সের সাইজ আর দাম দেওয়া আছে। ভেতরে যা দিতে চান, সেই অনুযায়ী বক্স বেছে নিন।"
       ),
     },
     {
       icon: Layers,
-      num: '02',
-      title: tr('Wrap & finish', 'র‍্যাপিং ও রিবন'),
+      num: "02",
+      title: tr("Wrap it", "র‍্যাপিং করুন"),
       desc: tr(
-        'Wrap your box in 5 signature bow-and-heart papers, paired with satin, velvet, organza, or silk ribbons and hand-tied bows.',
-        '৫টি সিগনেচার র‍্যাপিং পেপারের সাথে সাটিন, ভেলভেট, অর্গানজা বা সিল্ক রিবন ও হাতে বাঁধা বো মিলিয়ে নিন।'
+        "Choose the wrapping paper, ribbon, ribbon colour and bow. The preview changes with every choice.",
+        "র‍্যাপিং পেপার, রিবন, রিবনের রঙ আর বো বেছে নিন। প্রতিটি পছন্দের সাথে প্রিভিউ বদলে যাবে।"
       ),
     },
     {
       icon: Ribbon,
-      num: '03',
-      title: tr('Fill with favorites', 'পছন্দের উপহার যোগ করুন'),
+      num: "03",
+      title: tr("Add gifts", "উপহার যোগ করুন"),
       desc: tr(
-        'Pick individual chocolates by size, earrings, wallets, beauty essentials, stationery, mugs, blooms, and party touches.',
-        'সাইজ অনুযায়ী চকলেট, ইয়াররিং, ওয়ালেট, বিউটি প্রোডাক্ট, স্টেশনারি, মগ, ফুল ও পার্টি সাজসজ্জা বেছে নিন।'
+        "Add items from the gift list. The builder shows how much space is left in your box.",
+        "গিফট তালিকা থেকে পছন্দের জিনিস যোগ করুন। বক্সে আর কতটা জায়গা বাকি, বিল্ডার সেটা দেখিয়ে দেবে।"
       ),
     },
     {
       icon: Heart,
-      num: '04',
-      title: tr('Personalize & send', 'বার্তা লিখে পাঠিয়ে দিন'),
+      num: "04",
+      title: tr("Write a card and order", "কার্ড লিখে অর্ডার করুন"),
       desc: tr(
-        'Preview a custom message card, add wax seals or crinkle filler, and schedule delivery anywhere in Bangladesh.',
-        'কাস্টম মেসেজ কার্ডে আপনার মনের কথা লিখুন, ওয়াক্স সিল বা ফিলার যোগ করুন এবং বাংলাদেশের যেকোনো জায়গায় পাঠান।'
+        "Write your message on a card, check the box once more and place the order. We deliver across Bangladesh.",
+        "কার্ডে নিজের কথা লিখুন, বক্সটি আরেকবার দেখে নিয়ে অর্ডার করুন। আমরা সারা বাংলাদেশে ডেলিভারি দিই।"
       ),
     },
   ];
@@ -53,10 +53,10 @@ export const CraftStepsSection = memo(function CraftStepsSection() {
     <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 border-t border-[#E7DDD5]">
       <SectionHeader
         as="h2"
-        eyebrow={tr('The Craft', 'কীভাবে সাজাবেন')}
+        eyebrow={tr('How it works', 'কীভাবে কাজ করে')}
         title={tr(
-          'Eight thoughtful steps, one unforgettable reveal.',
-          'আটটি সহজ ধাপে তৈরি হোক একটি স্মরণীয় উপহার।'
+          'Your gift box in four steps.',
+          'চারটি ধাপে তৈরি আপনার গিফট বক্স।'
         )}
         className="mb-10 max-w-2xl"
       />
@@ -78,14 +78,14 @@ export const CraftStepsSection = memo(function CraftStepsSection() {
         <div className="min-w-0">
           <h3 className="font-display text-xl sm:text-3xl font-semibold text-[#231F20]">
             {tr(
-              'Ready to compose something personal?',
-              'প্রিয়জনের জন্য দারুণ কিছু সাজাতে প্রস্তুত?'
+              'Ready to start your box?',
+              'বক্স সাজানো শুরু করবেন?'
             )}
           </h3>
           <p className="mt-2 text-sm text-[#6F6561]">
             {tr(
-              'Every price updates live as you build. Pay with Cash on Delivery when your order arrives.',
-              'বক্স সাজানোর সাথে সাথেই মোট দাম লাইভ দেখতে পাবেন। অর্ডার পৌঁছালে ক্যাশ অন ডেলিভারিতে মূল্য পরিশোধ করুন।'
+              'You see the total at every step. Payment is cash on delivery, so you pay only when the box reaches you.',
+              'প্রতিটি ধাপে মোট দাম দেখতে পাবেন। পেমেন্ট ক্যাশ অন ডেলিভারি, তাই বক্স হাতে পাওয়ার পরই টাকা দেবেন।'
             )}
           </p>
         </div>

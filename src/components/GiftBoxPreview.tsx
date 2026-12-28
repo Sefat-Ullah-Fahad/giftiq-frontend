@@ -103,7 +103,7 @@ export function GiftBoxPreview({ config, catalog, compact = false }: GiftBoxPrev
               <span className={`ml-0.5 px-1 rounded-full text-[0.5625rem] font-semibold tabular-nums ${
                 isFull ? 'bg-[#B86B77] text-white' : 'bg-[#E7DDD5] text-[#231F20]'
               }`}>
-                {totalItems}
+                {num(totalItems)}
               </span>
             )}
           </button>
@@ -141,7 +141,7 @@ export function GiftBoxPreview({ config, catalog, compact = false }: GiftBoxPrev
                   <div className="absolute inset-0 bg-gradient-to-t from-black/55 via-black/10 to-transparent" />
                   <div className="relative z-10 h-full w-full flex flex-col items-center justify-end p-2.5 text-center">
                     <span className="px-2 py-0.5 rounded bg-black/45 backdrop-blur-[2px] text-[0.625rem] font-medium text-white">
-                      {box.name} · {box.shortDimensions} in
+                      {box.name} · {box.shortDimensions} {tr('in', 'ইঞ্চি')}
                     </span>
                   </div>
                 </>
@@ -151,8 +151,8 @@ export function GiftBoxPreview({ config, catalog, compact = false }: GiftBoxPrev
               {!box && (
                 <div className="absolute inset-0 flex flex-col items-center justify-center p-3 text-center">
                   <Gift className="w-6 h-6 text-[#9C8B84] mb-1.5" strokeWidth={1.5} />
-                  <span className="font-display text-sm font-medium text-[#3B3330]">{tr('Choose a Box', 'একটি বক্স বাছুন')}</span>
-                  <span className="mt-0.5 text-[0.625rem] font-mono text-[#7C706B]">{tr('Start with Step 01', 'ধাপ ০১ থেকে শুরু করুন')}</span>
+                  <span className="font-display text-sm font-medium text-[#3B3330]">{tr('Choose a Box', 'বক্স বেছে নিন')}</span>
+                  <span className="mt-0.5 text-[0.625rem] font-mono text-[#7C706B]">{tr('Start at Step 1', 'ধাপ ১ থেকে শুরু করুন')}</span>
                 </div>
               )}
 
@@ -201,7 +201,7 @@ export function GiftBoxPreview({ config, catalog, compact = false }: GiftBoxPrev
                           />
                         </span>
                       )}
-                      {box.shortDimensions} in
+                      {box.shortDimensions} {tr('in', 'ইঞ্চি')}
                     </span>
                   )}
                 </>
@@ -285,7 +285,7 @@ export function GiftBoxPreview({ config, catalog, compact = false }: GiftBoxPrev
                   )}
                 </div>
                 <span className="text-[0.625rem] font-medium text-[#5A514D] whitespace-nowrap">
-                  See inside ({totalItems})
+                  {tr(`See inside (${totalItems})`, `ভেতরে দেখুন (${num(totalItems)})`)}
                 </span>
               </button>
             )}
@@ -316,11 +316,11 @@ export function GiftBoxPreview({ config, catalog, compact = false }: GiftBoxPrev
             <div className="relative z-10 rounded-md bg-[#FAF6F2]/94 border border-[#E7DDD5] p-2.5 min-h-[138px] flex flex-col justify-center">
               {selectedEntries.length === 0 ? (
                 <div className="text-center py-4 text-xs text-[#6F6561]">
-                  <p className="font-medium text-[#231F20]">{tr('Empty Box Interior', 'বক্সটি এখনো খালি')}</p>
+                  <p className="font-medium text-[#231F20]">{tr('Your box is empty', 'বক্সটি এখনো খালি')}</p>
                   <p className="mt-1">
                     {box
-                      ? tr(`This box fits up to ${box.maxItems} item${box.maxItems === 1 ? '' : 's'}. Pick chocolates or gifts to fill it.`, `এই বক্সে ${num(box.maxItems)}টি পর্যন্ত পণ্য ধরবে। চকলেট বা উপহার যোগ করুন।`)
-                      : tr('Select a box first, then add gifts in Steps 4–6.', 'প্রথমে একটি বক্স বাছুন, তারপর ধাপ ৪–৬-এ উপহার যোগ করুন।')}
+                      ? tr(`This box holds up to ${box.maxItems} item${box.maxItems === 1 ? '' : 's'}. Add chocolates or gifts to fill it.`, `এই বক্সে ${num(box.maxItems)}টি পর্যন্ত জিনিস রাখা যায়। চকলেট বা উপহার যোগ করুন।`)
+                      : tr('Pick a box first, then add gifts in Steps 4–6.', 'আগে একটি বক্স বেছে নিন, তারপর ধাপ ৪–৬-এ উপহার যোগ করুন।')}
                   </p>
                 </div>
               ) : (
@@ -328,7 +328,7 @@ export function GiftBoxPreview({ config, catalog, compact = false }: GiftBoxPrev
                   <div className="flex items-center justify-between text-[0.625rem] text-[#6F6561]">
                     <span className="font-medium text-[#231F20]">{tr(`Inside ${box ? box.name : 'your box'}`, `${box ? box.name : 'আপনার বক্স'}-এর ভেতরে`)}</span>
                     <span className={`font-semibold tabular-nums ${isFull ? 'text-[#A63D49]' : 'text-[#5A514D]'}`}>
-                      {num(totalItems)}/{maxItems ? num(maxItems) : '∞'} {tr('packed', 'ভরা')}
+                      {num(totalItems)}/{maxItems ? num(maxItems) : '∞'} {tr('added', 'টি রাখা হয়েছে')}
                     </span>
                   </div>
                   <div className="grid grid-cols-3 gap-1.5">
@@ -340,14 +340,14 @@ export function GiftBoxPreview({ config, catalog, compact = false }: GiftBoxPrev
                       >
                         <ProductArtwork product={product} className="w-full h-full" />
                         <span className="absolute bottom-0.5 right-0.5 text-[0.5625rem] font-mono font-bold text-[#231F20] bg-white/92 px-1 rounded shadow-xs">
-                          ×{quantity}
+                          ×{num(quantity)}
                         </span>
                       </div>
                     ))}
                   </div>
                   {selectedEntries.length > 9 && (
                     <p className="text-center text-[0.625rem] text-[#6F6561]">
-                      {tr(`+${selectedEntries.length - 9} more item(s) inside`, `ভেতরে আরও ${num(selectedEntries.length - 9)}টি পণ্য`)}
+                      {tr(`+${selectedEntries.length - 9} more inside`, `ভেতরে আরও ${num(selectedEntries.length - 9)}টি জিনিস`)}
                     </p>
                   )}
                   <ul className="space-y-0.5 pt-1 border-t border-[#E7DDD5]">
@@ -370,12 +370,12 @@ export function GiftBoxPreview({ config, catalog, compact = false }: GiftBoxPrev
             {
               key: 'box',
               label: tr('Box', 'বক্স'),
-              value: box ? `${box.name} (${box.shortDimensions} in)` : null,
+              value: box ? `${box.name} (${box.shortDimensions} ${tr('in', 'ইঞ্চি')})` : null,
               swatch: box ? boxColors.body : null,
             },
             {
               key: 'wrap',
-              label: tr('Wrapping', 'র‍্যাপিং'),
+              label: tr('Wrapping paper', 'র‍্যাপিং পেপার'),
               value: paper ? paper.name : null,
               swatch: paper ? paper.swatchPrimary : null,
             },
@@ -419,7 +419,7 @@ export function GiftBoxPreview({ config, catalog, compact = false }: GiftBoxPrev
                   />
                 )}
                 <span className={`truncate ${row.value ? 'font-medium text-[#231F20]' : 'text-[#A09790] italic'}`}>
-                  {row.value || tr('Not chosen', 'বাছা হয়নি')}
+                  {row.value || tr('Not chosen', 'বাছাই করা হয়নি')}
                 </span>
               </span>
             </li>
@@ -433,10 +433,10 @@ export function GiftBoxPreview({ config, catalog, compact = false }: GiftBoxPrev
               <span className="inline-flex items-center gap-1 font-medium text-[#5A514D]">
                 {isFull && <AlertCircle className="w-3 h-3 text-[#A63D49]" />}
                 {isFull
-                  ? tr('Box is full', 'বক্স পূর্ণ')
+                  ? tr('Box is full', 'বক্স ভরে গেছে')
                   : isAlmostFull
-                  ? tr('1 slot left in box', 'বক্সে আর ১টি জায়গা বাকি')
-                  : tr('Box capacity', 'বক্সের ধারণক্ষমতা')}
+                  ? tr('Room for 1 more item', 'আর ১টি জিনিসের জায়গা আছে')
+                  : tr('Space in box', 'বক্সে জায়গা')}
               </span>
               <span
                 className={`font-semibold tabular-nums ${

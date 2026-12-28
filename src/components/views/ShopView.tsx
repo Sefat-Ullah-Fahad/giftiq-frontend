@@ -105,8 +105,8 @@ export function ShopView({
             eyebrow={tr('Collections', 'কালেকশন')}
             title={tr('Gift Categories', 'গিফট ক্যাটাগরি')}
             description={tr(
-              'Browse every gift family available inside our custom gift box builder or order individually.',
-              'আমাদের কাস্টম গিফট বক্স বিল্ডারের সব ক্যাটাগরি ঘুরে দেখুন অথবা আলাদা করে অর্ডার করুন।'
+              'Pick a category to see its gifts. Add them to your own gift box, or buy them on their own.',
+              'একটি ক্যাটাগরি বেছে নিয়ে উপহারগুলো দেখুন। নিজের গিফট বক্সে যোগ করুন, অথবা আলাদা করে কিনুন।'
             )}
             as="h1"
           />
@@ -152,7 +152,7 @@ export function ShopView({
                 </div>
                 <div className="mx-6 my-6 pt-4 border-t border-[#F0E8E1] flex items-center justify-between text-xs font-medium text-[#231F20]">
                   <span className="tabular-nums">
-                    {tr(`${count} products`, `${num(count)} টি প্রোডাক্ট`)}
+                    {tr(`${count} product${count === 1 ? '' : 's'}`, `${num(count)}টি পণ্য`)}
                   </span>
                   <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-1" />
                 </div>
@@ -170,13 +170,13 @@ export function ShopView({
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
       <div className="pb-6 border-b border-[#E7DDD5]">
         <SectionHeader
-          eyebrow={tr('Giftiq Catalog', 'Giftiq ক্যাটালগ')}
+          eyebrow={tr('Giftiq Shop', 'Giftiq শপ')}
           title={
             activeCat === 'all'
-              ? tr('Shop All Gifts', 'সব গিফট দেখুন')
+              ? tr('All Gifts', 'সব উপহার')
               : activeCategoryObj
               ? categoryName(activeCategoryObj.slug, activeCategoryObj.name)
-              : tr('Shop Gifts', 'গিফট শপ')
+              : tr('Gifts', 'উপহার')
           }
           as="h1"
           action={
@@ -187,7 +187,7 @@ export function ShopView({
               rightIcon={<ArrowRight className="w-4 h-4" />}
               className="text-[#B86B77] hover:text-[#231F20] px-0 hover:bg-transparent"
             >
-              {tr('Build a custom box instead', 'কাস্টম গিফট বক্স সাজান')}
+              {tr('Or build your own gift box', 'অথবা নিজের মতো গিফট বক্স সাজান')}
             </Button>
           }
         />
@@ -204,20 +204,20 @@ export function ShopView({
               type="search"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder={tr('Search chocolates, jewelry…', 'চকলেট, জুয়েলারি খুঁজুন…')}
+              placeholder={tr('Search gifts…', 'উপহার খুঁজুন…')}
               className="pl-9 py-2.5"
             />
           </div>
           <Select
-            aria-label={tr('Sort products', 'সাজান')}
+            aria-label={tr('Sort products', 'কীভাবে সাজাবেন')}
             value={sortBy}
             onChange={(e) => setSortBy(e.target.value as typeof sortBy)}
             className="w-full min-[400px]:w-auto shrink-0 py-2.5"
           >
             <option value="featured">{tr('Featured', 'ফিচার্ড')}</option>
-            <option value="price-asc">{tr('Price: Low', 'দাম: কম থেকে বেশি')}</option>
-            <option value="price-desc">{tr('Price: High', 'দাম: বেশি থেকে কম')}</option>
-            <option value="name">{tr('A–Z', 'নাম অনুযায়ী')}</option>
+            <option value="price-asc">{tr('Price: Low to High', 'দাম: কম থেকে বেশি')}</option>
+            <option value="price-desc">{tr('Price: High to Low', 'দাম: বেশি থেকে কম')}</option>
+            <option value="name">{tr('Name: A–Z', 'নাম অনুযায়ী')}</option>
           </Select>
         </div>
       </div>
@@ -225,10 +225,10 @@ export function ShopView({
       {filteredProducts.length === 0 ? (
         <div className="rounded-2xl bg-white border border-[#E7DDD5]">
           <EmptyState
-            title={tr('No matching gifts found', 'কোনো গিফট পাওয়া যায়নি')}
+            title={tr('No gifts found', 'কোনো উপহার পাওয়া যায়নি')}
             description={tr(
-              'Try adjusting your search or exploring all categories.',
-              'অন্য কিছু লিখে খুঁজুন অথবা সব ক্যাটাগরি দেখুন।'
+              'Try a different word, or look through all categories.',
+              'অন্য কোনো শব্দ লিখে খুঁজুন, অথবা সব ক্যাটাগরি দেখুন।'
             )}
             actions={
               <Button
@@ -239,7 +239,7 @@ export function ShopView({
                   handleSelectCategory('all');
                 }}
               >
-                {tr('Reset Filters', 'ফিল্টার রিসেট করুন')}
+                {tr('Clear Filters', 'ফিল্টার মুছে দিন')}
               </Button>
             }
           />
@@ -261,10 +261,10 @@ export function ShopView({
             shownCount={visibleCount}
             totalCount={filteredProducts.length}
             pageSize={ITEMS_PER_PAGE}
-            itemLabel={tr('products', 'প্রোডাক্ট')}
+            itemLabel={tr('products', 'পণ্য')}
             allLabel={tr(
               `All Products (${filteredProducts.length})`,
-              `সব প্রোডাক্ট (${num(filteredProducts.length)})`
+              `সব পণ্য (${num(filteredProducts.length)})`
             )}
             onShowMore={() => setVisibleCount((prev) => prev + ITEMS_PER_PAGE)}
             onShowAll={() => setVisibleCount(filteredProducts.length)}

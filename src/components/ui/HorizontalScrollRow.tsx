@@ -2,6 +2,7 @@
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { useLanguage } from '@/context/LanguageContext';
 
 export interface HorizontalScrollRowProps {
   children: React.ReactNode;
@@ -30,6 +31,7 @@ export function HorizontalScrollRow({
   wrapOnSm = false,
   ariaLabel,
 }: HorizontalScrollRowProps) {
+  const { tr } = useLanguage();
   const scrollerRef = useRef<HTMLDivElement>(null);
   const dragState = useRef({
     active: false,
@@ -143,7 +145,7 @@ export function HorizontalScrollRow({
           />
           <button
             type="button"
-            aria-label="Scroll left"
+            aria-label={tr('Scroll left', 'বাঁয়ে সরান')}
             onClick={() => scrollByAmount(-1)}
             className={`absolute left-0 top-1/2 -translate-y-1/2 -mt-0.5 z-20 w-7 h-7 rounded-full bg-white/95 border border-[#DFD3C9] shadow-sm flex items-center justify-center text-[#231F20] hover:border-[#B86B77] hover:text-[#B86B77] cursor-pointer ${
               wrapOnSm ? 'sm:hidden' : ''
@@ -191,7 +193,7 @@ export function HorizontalScrollRow({
           />
           <button
             type="button"
-            aria-label="Scroll right"
+            aria-label={tr('Scroll right', 'ডানে সরান')}
             onClick={() => scrollByAmount(1)}
             className={`absolute right-0 top-1/2 -translate-y-1/2 -mt-0.5 z-20 w-7 h-7 rounded-full bg-white/95 border border-[#DFD3C9] shadow-sm flex items-center justify-center text-[#231F20] hover:border-[#B86B77] hover:text-[#B86B77] cursor-pointer ${
               wrapOnSm ? 'sm:hidden' : ''

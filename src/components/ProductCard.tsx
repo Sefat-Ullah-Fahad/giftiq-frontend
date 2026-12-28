@@ -4,7 +4,6 @@ import React, { memo, useState } from 'react';
 import { AlertCircle, Check, Plus, ShoppingBag } from 'lucide-react';
 import type { GiftBoxItem, Product } from '@/types';
 import { checkVariantBoxCompatibility, formatWeight, getVariantPhysicalSpecs } from '@/lib/capacityEngine';
-import { formatBDT } from '@/lib/format';
 import { ProductArtwork } from '@/components/VisualAsset';
 import { WishlistButton } from '@/components/WishlistButton';
 import { Button, PriceText, QuantityStepper } from '@/components/ui';
@@ -88,7 +87,7 @@ export const ProductCard = memo(function ProductCard({
         <div className="mt-1.5 sm:mt-2 min-h-[28px] sm:min-h-[32px]">
           {product.variants.length > 1 ? (
             <select
-              aria-label={`Select size for ${product.name}`}
+              aria-label={tr(`Choose an option for ${product.name}`, `${product.name}-এর সাইজ বা ধরন বেছে নিন`)}
               value={selectedVariant?.id || ''}
               onChange={(e) => setVariantId(e.target.value)}
               className="w-full text-xs sm:text-[0.8125rem] text-[#3C3532] bg-[#FAF6F2] border border-[#E7DDD5] rounded-md px-2 py-1.5 focus:border-[#B86B77]"
@@ -110,12 +109,12 @@ export const ProductCard = memo(function ProductCard({
           <p className="mt-1 text-xs text-[#6F6561] truncate tabular-nums">
             {specs.isInternalPackaging
               ? tr(
-                  `${specs.packingUnits} space unit${specs.packingUnits === 1 ? '' : 's'} · ${formatWeight(specs.weightGrams)}`,
+                  `${specs.packingUnits} unit${specs.packingUnits === 1 ? '' : 's'} of space · ${formatWeight(specs.weightGrams)}`,
                   `${num(specs.packingUnits)} ইউনিট · ${num(formatWeight(specs.weightGrams))}`
                 )
               : tr(
-                  `Outside finish · ${formatWeight(specs.weightGrams)}`,
-                  `বাইরের ফিনিশ · ${num(formatWeight(specs.weightGrams))}`
+                  `Goes outside the box · ${formatWeight(specs.weightGrams)}`,
+                  `বক্সের বাইরে থাকে · ${num(formatWeight(specs.weightGrams))}`
                 )}
           </p>
         )}
@@ -123,7 +122,7 @@ export const ProductCard = memo(function ProductCard({
         {mode === 'builder' && !compat.compatible && (
           <p className="mt-1 inline-flex items-start gap-1 text-xs font-medium text-[#9E3D47] leading-snug">
             <AlertCircle className="w-3.5 h-3.5 shrink-0 mt-0.5" />
-            <span>{tr('Needs a larger box', 'বড় বক্স প্রয়োজন')}</span>
+            <span>{tr('Needs a bigger box', 'বড় বক্স লাগবে')}</span>
           </p>
         )}
 
@@ -150,12 +149,12 @@ export const ProductCard = memo(function ProductCard({
                 className="px-2 min-[380px]:px-2.5 sm:px-3"
               >
                 <span className="sm:hidden">
-                  {compat.compatible ? tr('Add', 'যোগ') : tr('Upgrade', 'বড় বক্স')}
+                  {compat.compatible ? tr('Add', 'যোগ') : tr('Bigger box', 'বড় বক্স')}
                 </span>
                 <span className="hidden sm:inline">
                   {compat.compatible
                     ? tr('Add to Box', 'বক্সে যোগ করুন')
-                    : tr('Needs Larger Box', 'বড় বক্স প্রয়োজন')}
+                    : tr('Needs Bigger Box', 'বড় বক্স লাগবে')}
                 </span>
               </Button>
             )

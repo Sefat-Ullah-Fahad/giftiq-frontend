@@ -54,7 +54,7 @@ export function ProductReviews({ productId }: { productId: string }) {
       setSummary(await api.getProductReviews(productId));
       setLoadError(null);
     } catch (err) {
-      setLoadError(err instanceof Error ? err.message : 'Could not load reviews.');
+      setLoadError(err instanceof Error && err.message ? err.message : 'We couldn’t load reviews right now.');
     }
   }, [productId]);
 
@@ -91,7 +91,13 @@ export function ProductReviews({ productId }: { productId: string }) {
       setComment('');
       await loadReviews();
     } catch (err) {
-      notify(err instanceof Error ? err.message : tr('Could not save review.', 'রিভিউ সেভ করা যায়নি।'), 'error');
+      notify(
+        tr(
+          err instanceof Error && err.message ? err.message : 'We couldn’t save your review. Please try again.',
+          'রিভিউ সেভ করা যায়নি। আবার চেষ্টা করুন।'
+        ),
+        'error'
+      );
     } finally {
       setSubmitting(false);
     }
@@ -116,7 +122,9 @@ export function ProductReviews({ productId }: { productId: string }) {
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         <div className="lg:col-span-7 space-y-3">
-          {loadError && <p className="text-sm text-[#9E3D47]">{loadError}</p>}
+          {loadError && (
+            <p className="text-sm text-[#9E3D47]">{tr(loadError, 'এই মুহূর্তে রিভিউ লোড করা যায়নি।')}</p>
+          )}
           {summary && summary.reviews.length === 0 && !loadError && (
             <p className="text-sm text-[#6F6561] bg-white border border-[#E7DDD5] rounded-xl p-4">
               {tr('No reviews yet.', 'এখনো কোনো রিভিউ নেই।')}
@@ -138,16 +146,16 @@ export function ProductReviews({ productId }: { productId: string }) {
         <div className="lg:col-span-5 bg-white border border-[#E7DDD5] rounded-xl p-4 sm:p-5">
           {!user ? (
             <div className="space-y-3 text-sm text-[#6F6561]">
-              <p>{tr('Sign in to write a review.', 'রিভিউ লিখতে লগইন করুন।')}</p>
+              <p>{tr('Sign in to write a review.', 'রিভিউ লিখতে সাইন ইন করুন।')}</p>
               <Button variant="outline" size="sm" onClick={() => navigate('account')}>
-                {tr('Sign in', 'লগইন')}
+                {tr('Sign in', 'সাইন ইন')}
               </Button>
             </div>
           ) : !canReview ? (
             <p className="text-sm text-[#6F6561]">
               {tr(
-                'Only customers who have received this product can review it.',
-                'যারা এই প্রোডাক্টটি হাতে পেয়েছেন, শুধু তারাই রিভিউ দিতে পারবেন।'
+                'You can review this item once an order with it has been delivered to you.',
+                'এই পণ্যসহ আপনার কোনো অর্ডার ডেলিভারি হলে তারপর রিভিউ দিতে পারবেন।'
               )}
             </p>
           ) : (

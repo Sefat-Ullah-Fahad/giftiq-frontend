@@ -6,10 +6,10 @@ import { formatDimsCm, formatWeight, type CapacityStatus, type CapacitySummary }
 import { useLanguage } from '@/context/LanguageContext';
 
 const STATUS_BN: Record<CapacityStatus, { label: string; message: string }> = {
-  normal: { label: 'জায়গা আছে', message: 'বক্সে এখনো যথেষ্ট জায়গা আছে।' },
-  warning: { label: 'জায়গা কমে আসছে', message: 'বক্স ভরে আসছে, বুঝে পণ্য যোগ করুন।' },
-  'almost-full': { label: 'প্রায় পূর্ণ', message: 'বক্সে আর অল্প জায়গা বাকি।' },
-  full: { label: 'বক্স পূর্ণ', message: 'বক্সে আর জায়গা নেই। বড় বক্স বেছে নিন বা পণ্য কমান।' },
+  normal: { label: 'জায়গা আছে', message: 'বক্সে এখনো অনেক জায়গা আছে।' },
+  warning: { label: 'ভরে আসছে', message: 'বক্স ভরে আসছে।' },
+  'almost-full': { label: 'প্রায় ভরে গেছে', message: 'বক্সে আর অল্প একটু জায়গা বাকি।' },
+  full: { label: 'বক্স ভরে গেছে', message: 'বক্সে আর জায়গা নেই।' },
 };
 
 const STATUS_STYLES: Record<
@@ -90,8 +90,8 @@ export const CapacityMonitor = memo(function CapacityMonitor({
     return (
       <div className="rounded-xl border border-dashed border-[#D9CCC1] bg-[#FAF6F2] p-3 text-xs text-[#6F6561]">
         {tr(
-          'Pick a gift box in Step 01 to unlock live space and weight tracking.',
-          'জায়গা ও ওজন দেখতে ধাপ ০১-এ একটি গিফট বক্স বেছে নিন।'
+          'Pick a gift box in Step 1 to see how much space and weight it can take.',
+          'বক্সে কতটা জায়গা আর ওজন ধরবে তা দেখতে ধাপ ১-এ একটি গিফট বক্স বেছে নিন।'
         )}
       </div>
     );
@@ -139,7 +139,7 @@ export const CapacityMonitor = memo(function CapacityMonitor({
             {hasOverLimit && summary.incompatibleItems.length > 0
               ? tr(
                   `${summary.incompatibleItems.length} item${summary.incompatibleItems.length === 1 ? ' is' : 's are'} too large for this box.`,
-                  `${num(summary.incompatibleItems.length)}টি পণ্য এই বক্সের জন্য বড়।`
+                  `${num(summary.incompatibleItems.length)}টি জিনিস এই বক্সের জন্য বেশি বড়।`
                 )
               : lang === 'bn'
               ? STATUS_BN[summary.status].message
@@ -163,12 +163,12 @@ export const CapacityMonitor = memo(function CapacityMonitor({
         <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 text-[0.6875rem]">
           <span className="inline-flex items-center gap-1 font-medium text-[#3C3532]">
             <Package className="w-3 h-3 text-[#8A756E] shrink-0" />
-            {tr('Space used', 'ব্যবহৃত জায়গা')}
+            {tr('Space used', 'জায়গা ভরেছে')}
           </span>
           <span className="tabular-nums text-[#5A514D]">
             <strong>{num(summary.usedCapacityUnits)}</strong> / {num(summary.maxCapacityUnits)} {tr('units', 'ইউনিট')}{' '}
             <span className="text-[#8A7E79]">
-              ({tr(`${summary.remainingCapacityUnits} left`, `বাকি ${num(summary.remainingCapacityUnits)}`)})
+              ({tr(`${summary.remainingCapacityUnits} left`, `খালি ${num(summary.remainingCapacityUnits)}`)})
             </span>
           </span>
         </div>
@@ -185,7 +185,7 @@ export const CapacityMonitor = memo(function CapacityMonitor({
         <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 text-[0.6875rem]">
           <span className="inline-flex items-center gap-1 font-medium text-[#3C3532]">
             <Scale className="w-3 h-3 text-[#8A756E] shrink-0" />
-            {tr('Weight limit', 'ওজনের সীমা')}
+            {tr('Weight', 'ওজন')}
           </span>
           <span className="tabular-nums text-[#5A514D]">
             <strong>{formatWeight(summary.usedWeightGrams)}</strong> / {formatWeight(summary.maxWeightGrams)}{' '}
@@ -204,7 +204,7 @@ export const CapacityMonitor = memo(function CapacityMonitor({
 
       {!compact && (
         <p className="text-[0.625rem] text-[#7D726E] pt-0.5 tabular-nums">
-          {tr('Inside space', 'ভেতরের মাপ')}: {formatDimsCm(summary.boxSpecs.internalDimensions)}
+          {tr('Inside size', 'ভেতরের মাপ')}: {formatDimsCm(summary.boxSpecs.internalDimensions)}
         </p>
       )}
     </div>

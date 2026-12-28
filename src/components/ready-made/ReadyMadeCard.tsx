@@ -105,8 +105,10 @@ export const ReadyMadeCard = memo(function ReadyMadeCard({
         <p className="type-label text-[#6F6561]">
           {rm.occasion} ·{' '}
           {showContents
-            ? `${box?.shortDimensions || tr('Standard', 'স্ট্যান্ডার্ড')} in`
-            : tr(`${rm.items.length} curated gifts`, `${num(rm.items.length)} টি বাছাইকৃত গিফট`)}
+            ? box?.shortDimensions
+              ? `${box.shortDimensions} ${tr('in', 'ইঞ্চি')}`
+              : tr('Gift box', 'গিফট বক্স')
+            : tr(`${rm.items.length} gift${rm.items.length === 1 ? '' : 's'}`, `${num(rm.items.length)}টি উপহার`)}
         </p>
         <h3 className="mt-1 type-subheading text-[#231F20] break-words">
           {rm.name}
@@ -116,7 +118,7 @@ export const ReadyMadeCard = memo(function ReadyMadeCard({
         {showContents && (
           <div className="mt-4 pt-4 border-t border-[#F0E8E1] space-y-1">
             <p className="type-label font-semibold text-[#5A514D] mb-1.5">
-              {tr('Included Inside:', 'ভেতরে যা আছে:')}
+              {tr('What’s inside:', 'ভেতরে যা আছে:')}
             </p>
             {rm.items.map((sel) => {
               const { product, variant } = findProductAndVariant(catalog.products, sel.productId, sel.variantId);
@@ -145,7 +147,7 @@ export const ReadyMadeCard = memo(function ReadyMadeCard({
               className="py-2.5"
             >
               {customizeLabel === 'Edit'
-                ? tr('Edit', 'পরিবর্তন')
+                ? tr('Edit', 'বদলে নিন')
                 : customizeLabel === 'Customize'
                 ? tr('Customize', 'কাস্টমাইজ')
                 : customizeLabel}

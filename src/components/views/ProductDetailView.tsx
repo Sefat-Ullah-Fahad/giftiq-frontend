@@ -63,13 +63,20 @@ export function ProductDetailView({ slug }: { slug: string }) {
   const handleAddToBox = () => {
     if (!activeVariant) return;
     const isPackaging = product.category === 'packaging';
-    toggleBoxItem(isPackaging ? 'packagingExtras' : 'selectedProducts', product.id, activeVariant.id, qty);
     if (!builderConfig.boxId) {
-      notify(`${product.name} reserved — choose a gift box size to continue.`, 'success');
+      notify(
+        tr(
+          `Choose a gift box first, then add ${product.name} to it.`,
+          `আগে একটি গিফট বক্স বেছে নিন, তারপর ${product.name} যোগ করুন।`
+        )
+      );
       setBuilderStep(1);
       navigate('builder', { step: 1 });
     } else {
-      notify(`${product.name} added to your active gift box.`, 'success');
+      // If the item does not fit, the store shows the box-full dialog; stay on this page.
+      const added = toggleBoxItem(isPackaging ? 'packagingExtras' : 'selectedProducts', product.id, activeVariant.id, qty);
+      if (!added) return;
+      notify(tr('Added to your gift box.', 'আপনার গিফট বক্সে যোগ হয়েছে।'), 'success');
       const targetStep = BUILDER_STEPS.find((s) => s.category === product.category)?.num ?? 4;
       setBuilderStep(targetStep);
       navigate('builder', { step: targetStep });
@@ -101,7 +108,7 @@ export function ProductDetailView({ slug }: { slug: string }) {
         <div className="lg:col-span-6 lg:sticky lg:top-24 bg-white border border-[#E7DDD5] rounded-2xl p-6 sm:p-8 space-y-6">
           <div>
             <p className="type-label text-[#8A756E]">
-              {category?.name || product.category}
+              {category ? categoryName(category.slug, category.name) : product.category}
               {product.subcategory && (
                 <>
                   <span aria-hidden="true"> · </span>
@@ -129,7 +136,7 @@ export function ProductDetailView({ slug }: { slug: string }) {
           {product.variants.length > 0 && (
             <div>
               <p className="type-label font-semibold text-[#231F20] mb-2">
-                {tr('Select Size / Variant', 'সাইজ / ধরন নির্বাচন করুন')}
+                {tr('Choose an Option', 'সাইজ বা ধরন বেছে নিন')}
               </p>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                 {product.variants.map((v) => {
@@ -165,8 +172,8 @@ export function ProductDetailView({ slug }: { slug: string }) {
             />
             <span className="text-xs text-[#6F6561] tabular-nums">
               {activeVariant && activeVariant.stock > 0
-                ? tr(`${activeVariant.stock} in stock`, `${num(activeVariant.stock)} টি স্টকে আছে`)
-                : tr('Currently out of stock', 'বর্তমানে স্টক নেই')}
+                ? tr(`${activeVariant.stock} in stock`, `${num(activeVariant.stock)}টি স্টকে আছে`)
+                : tr('Out of stock right now', 'এখন স্টকে নেই')}
             </span>
           </div>
 
@@ -179,7 +186,7 @@ export function ProductDetailView({ slug }: { slug: string }) {
               onClick={handleAddToBox}
               leftIcon={<Gift className="w-4 h-4" />}
             >
-              {tr('Add to Custom Gift Box', 'কাস্টম গিফট বক্সে যোগ করুন')}
+              {tr('Add to Gift Box', 'গিফট বক্সে যোগ করুন')}
             </Button>
             <Button
               variant="outline"
@@ -191,26 +198,26 @@ export function ProductDetailView({ slug }: { slug: string }) {
               className="border-[#231F20] text-[#231F20] hover:bg-[#231F20] hover:text-white"
             >
               {tr(
-                `Buy Individually — ${price(totalLinePrice)}`,
-                `আলাদা করে কিনুন — ${price(totalLinePrice)}`
+                `Add to Bag · ${price(totalLinePrice)}`,
+                `ব্যাগে যোগ করুন · ${price(totalLinePrice)}`
               )}
             </Button>
           </div>
 
           <div className="pt-4 border-t border-[#F0E8E1] text-xs text-[#6F6561] space-y-1">
             <p className="break-words">
-              {tr('Box compatibility: Fits ', 'বক্স সামঞ্জস্যতা: ')}
+              {tr('Fits in: ', 'যে বক্সে আঁটবে: ')}
               {product.boxCompatibility.includes('all')
-                ? tr('all standard & hamper box sizes', 'সব স্ট্যান্ডার্ড ও হ্যাম্পার বক্সে ফিট হয়')
+                ? tr('any gift box with enough room', 'জায়গা থাকলে যেকোনো গিফট বক্সে')
                 : product.boxCompatibility
                     .map((id) => catalog.boxes.find((b) => b.id === id)?.name || id)
                     .join(', ')}
-              .
+              {tr('.', '।')}
             </p>
             <p>
               {tr(
-                `Delivery across Dhaka in ${catalog.delivery.estimatedInsideDhaka}.`,
-                `ঢাকা জুড়ে ডেলিভারি: ${catalog.delivery.estimatedInsideDhaka}।`
+                `Delivery all over Bangladesh. Inside Dhaka: ${catalog.delivery.estimatedInsideDhaka}. Outside Dhaka: ${catalog.delivery.estimatedOutsideDhaka}.`,
+                `সারা বাংলাদেশে ডেলিভারি। ঢাকার ভেতরে ${catalog.delivery.estimatedInsideDhaka}, ঢাকার বাইরে ${catalog.delivery.estimatedOutsideDhaka}।`
               )}
             </p>
           </div>
@@ -224,7 +231,7 @@ export function ProductDetailView({ slug }: { slug: string }) {
           <h2 className="font-display text-2xl font-semibold text-[#231F20] mb-5">
             {tr(
               `More in ${category?.name || ''}`,
-              `${category ? categoryName(category.slug, category.name) : ''} এর আরো আইটেম`
+              `${category ? categoryName(category.slug, category.name) : ''}-এর আরও পণ্য`
             )}
           </h2>
           <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-5 lg:gap-6">

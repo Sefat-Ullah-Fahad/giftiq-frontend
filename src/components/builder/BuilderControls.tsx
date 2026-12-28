@@ -48,7 +48,7 @@ export const BuilderStepRail = memo(function BuilderStepRail({
     <>
       {/* Mobile horizontal step strip */}
       <div className="lg:hidden min-w-0 w-full -mt-1 mb-1">
-        <HorizontalScrollRow activeKey={activeStep} ariaLabel={tr('Gift box builder steps', 'গিফট বক্স বিল্ডারের ধাপসমূহ')}>
+        <HorizontalScrollRow activeKey={activeStep} ariaLabel={tr('Gift box builder steps', 'গিফট বক্স সাজানোর ধাপ')}>
           {BUILDER_STEPS.map((st) => {
             const active = st.num === activeStep;
             const done = isCompleted(st.num);
@@ -91,7 +91,7 @@ export const BuilderStepRail = memo(function BuilderStepRail({
       {/* Desktop vertical stepper */}
       <aside className="hidden lg:block lg:col-span-2 sticky top-24">
         <nav
-          aria-label={tr('Gift box builder steps', 'গিফট বক্স বিল্ডারের ধাপসমূহ')}
+          aria-label={tr('Gift box builder steps', 'গিফট বক্স সাজানোর ধাপ')}
           className="bg-white border border-[#E7DDD5] rounded-2xl p-2"
         >
           <ol>
@@ -101,9 +101,9 @@ export const BuilderStepRail = memo(function BuilderStepRail({
               const locked = st.num > 1 && !hasBox;
               const isLast = idx === BUILDER_STEPS.length - 1;
               const status = done
-                ? tr('Done', 'সম্পন্ন')
+                ? tr('Done', 'হয়ে গেছে')
                 : st.required
-                ? tr('Required', 'আবশ্যিক')
+                ? tr('Required', 'আবশ্যক')
                 : tr('Optional', 'ঐচ্ছিক');
               return (
                 <li key={st.num} className="relative">
@@ -190,7 +190,7 @@ export const BuilderStepNav = memo(function BuilderStepNav({
         leftIcon={<ArrowLeft className="w-4 h-4" />}
         className="h-12 px-4 sm:px-5 rounded-xl"
       >
-        <span className="hidden min-[400px]:inline">{tr('Previous', 'পূর্ববর্তী')}</span>
+        <span className="hidden min-[400px]:inline">{tr('Previous', 'আগের ধাপ')}</span>
         <span className="min-[400px]:hidden">{tr('Back', 'পেছনে')}</span>
       </Button>
 
@@ -207,8 +207,8 @@ export const BuilderStepNav = memo(function BuilderStepNav({
           className="h-12 px-5 rounded-xl flex-1 sm:flex-none max-w-xs"
         >
           {nextDef
-            ? tr(`Next: ${nextDef.short}`, `পরবর্তী: ${stepShort(nextDef.num, nextDef.short)}`)
-            : tr('Next Step', 'পরবর্তী ধাপ')}
+            ? tr(`Next: ${nextDef.short}`, `এরপর: ${stepShort(nextDef.num, nextDef.short)}`)
+            : tr('Next Step', 'পরের ধাপ')}
         </Button>
       ) : (
         <Button
@@ -218,7 +218,7 @@ export const BuilderStepNav = memo(function BuilderStepNav({
           leftIcon={<ShoppingBag className="w-4 h-4" />}
           className="h-12 px-5 rounded-xl flex-1 sm:flex-none max-w-xs"
         >
-          {tr('Finish & Add to Bag', 'সম্পন্ন করে ব্যাগে যোগ করুন')}
+          {tr('Finish & Add to Bag', 'শেষ করে ব্যাগে যোগ করুন')}
         </Button>
       )}
     </div>
@@ -243,28 +243,28 @@ export const BoxFullModal = memo(function BoxFullModal({
   const { tr, num } = useLanguage();
   const title =
     alert?.reason === 'weight-exceeded'
-      ? tr('Weight Limit Reached', 'ওজন সীমা পূর্ণ হয়েছে')
+      ? tr('Weight Limit Reached', 'ওজনের সীমা পার হয়ে যাচ্ছে')
       : alert?.reason === 'incompatible-box' || alert?.reason === 'dimension-exceeded'
-      ? tr('Item Needs a Larger Box', 'এই পণ্যটির জন্য বড় বক্স প্রয়োজন')
-      : tr('Your Gift Box Is Full', 'আপনার গিফট বক্স পূর্ণ হয়ে গেছে');
+      ? tr('This Item Needs a Bigger Box', 'এটির জন্য বড় বক্স লাগবে')
+      : tr('Your Gift Box Is Full', 'বক্সে আর জায়গা নেই');
 
   const subtitle =
     alert?.reason === 'weight-exceeded' && alert.requiredWeightGrams !== undefined && alert.availableWeightGrams !== undefined
       ? tr(
           `Needs ${formatWeight(alert.requiredWeightGrams)} · ${formatWeight(alert.availableWeightGrams)} left`,
-          `প্রয়োজন ${formatWeight(alert.requiredWeightGrams)} · বাকি ${formatWeight(alert.availableWeightGrams)}`
+          `লাগবে ${formatWeight(alert.requiredWeightGrams)} · খালি আছে ${formatWeight(alert.availableWeightGrams)}`
         )
       : alert?.reason === 'capacity-exceeded' && alert.requiredUnits !== undefined && alert.availableUnits !== undefined
       ? tr(
           `Needs ${alert.requiredUnits} unit${alert.requiredUnits === 1 ? '' : 's'} · ${alert.availableUnits} left (${alert.currentCount}/${alert.maxItems})`,
-          `প্রয়োজন ${num(alert.requiredUnits)} ইউনিট · বাকি ${num(alert.availableUnits)} (${num(alert.currentCount)}/${num(alert.maxItems)})`
+          `লাগবে ${num(alert.requiredUnits)} ইউনিট · খালি আছে ${num(alert.availableUnits)} (${num(alert.currentCount)}/${num(alert.maxItems)})`
         )
       : alert?.productName
       ? `${alert.productName}${alert.variantLabel ? ` (${alert.variantLabel})` : ''}`
       : alert
       ? tr(
           `${alert.currentCount} / ${alert.maxItems} units used`,
-          `${num(alert.currentCount)} / ${num(alert.maxItems)} ইউনিট ব্যবহৃত`
+          `${num(alert.currentCount)} / ${num(alert.maxItems)} ইউনিট ভরা`
         )
       : '';
 
@@ -316,7 +316,7 @@ export const BoxFullModal = memo(function BoxFullModal({
               {upgradeOptions.length > 0 ? (
                 <div className="mt-4 space-y-2 max-h-64 overflow-y-auto pr-1">
                   <p className="text-[0.6875rem] font-semibold text-[#6F6561] uppercase tracking-wide">
-                    {tr('Upgrade to a Larger Box', 'বড় বক্সে আপগ্রেড করুন')}
+                    {tr('Switch to a Bigger Box', 'বড় বক্সে বদলে নিন')}
                   </p>
                   {upgradeOptions.map((opt) => (
                     <button
@@ -335,12 +335,12 @@ export const BoxFullModal = memo(function BoxFullModal({
                           <p className="text-sm font-semibold text-[#231F20] truncate">{opt.box.name}</p>
                           {opt.wouldFitPending && opt.allItemsCompatible && (
                             <span className="px-1.5 py-0.5 rounded bg-[#E9F2EE] text-[#1F5C41] text-[0.625rem] font-semibold">
-                              {tr('Fits All', 'সব ধরবে')}
+                              {tr('Fits Everything', 'সব আঁটবে')}
                             </span>
                           )}
                         </div>
                         <p className="text-[0.6875rem] text-[#6F6561] truncate tabular-nums">
-                          {formatDimsCm(opt.specs.internalDimensions)} · {num(opt.specs.maxCapacityUnits)} {tr('units', 'ইউনিট')} · {num(opt.specs.maxWeightKg)} kg
+                          {formatDimsCm(opt.specs.internalDimensions)} · {num(opt.specs.maxCapacityUnits)} {tr('units', 'ইউনিট')} · {num(opt.specs.maxWeightKg)} {tr('kg', 'কেজি')}
                         </p>
                       </div>
                       <span className="w-full sm:w-auto text-center px-3 py-1.5 rounded-lg bg-[#231F20] text-white text-xs font-semibold tabular-nums whitespace-nowrap shrink-0">
@@ -349,23 +349,23 @@ export const BoxFullModal = memo(function BoxFullModal({
                             +<PriceText amount={opt.additionalPrice} size="xs" className="text-white" />
                           </>
                         ) : (
-                          tr('Switch', 'বদলান')
+                          tr('Switch', 'বদলে নিন')
                         )}
                       </span>
                     </button>
                   ))}
                   <p className="text-[0.6875rem] text-[#7D726E] pt-0.5">
                     {tr(
-                      'All your selected gifts, wrapping paper, ribbon, bow, and message card will be preserved.',
-                      'আপনার নির্বাচিত সব উপহার, র‍্যাপিং পেপার, রিবন, বো ও মেসেজ কার্ড অক্ষুণ্ণ থাকবে।'
+                      'Your gifts, wrapping paper, ribbon, bow and message card stay as they are.',
+                      'আপনার বাছাই করা উপহার, র‍্যাপিং পেপার, রিবন, বো ও মেসেজ কার্ড যেমন আছে তেমনই থাকবে।'
                     )}
                   </p>
                 </div>
               ) : (
                 <p className="mt-3 text-xs text-[#7D726E] bg-[#FAF6F2] rounded-xl p-3 border border-[#E7DDD5]">
                   {tr(
-                    'You already have our largest gift box selected. Remove an item or reduce quantities to free up space.',
-                    'আপনি ইতিমধ্যে আমাদের সবচেয়ে বড় বক্সটি নির্বাচন করেছেন। জায়গা ফাঁকা করতে একটি পণ্য বাদ দিন বা পরিমাণ কমান।'
+                    'No bigger box is available right now. Remove an item or lower a quantity to make room.',
+                    'এখন এর চেয়ে বড় কোনো বক্স নেই। জায়গা করতে কোনো জিনিস সরিয়ে দিন বা পরিমাণ কমান।'
                   )}
                 </p>
               )}
@@ -373,7 +373,7 @@ export const BoxFullModal = memo(function BoxFullModal({
               <div className="mt-5 flex flex-col-reverse sm:flex-row sm:flex-wrap items-stretch sm:items-center justify-end gap-2">
                 {onReviewItems && (
                   <Button variant="outline" size="sm" onClick={onReviewItems} className="w-full sm:w-auto">
-                    {tr('Review & Remove Items', 'পণ্য দেখুন ও বাদ দিন')}
+                    {tr('Review & Remove Items', 'জিনিসগুলো দেখে সরান')}
                   </Button>
                 )}
                 {upgradeOptions.length > 0 && (
@@ -383,8 +383,8 @@ export const BoxFullModal = memo(function BoxFullModal({
                 )}
                 <Button variant="primary" size="sm" onClick={onDismiss} className="w-full sm:w-auto">
                   {upgradeOptions.length > 0
-                    ? tr('Keep Current', 'বর্তমানটাই রাখুন')
-                    : tr('Got it', 'বুঝেছি')}
+                    ? tr('Keep This Box', 'এই বক্সই রাখুন')
+                    : tr('Got it', 'ঠিক আছে')}
                 </Button>
               </div>
             </div>

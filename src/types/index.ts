@@ -341,6 +341,9 @@ export interface UserProfile {
   createdAt: string;
 }
 
+export type ContactTopic = 'order' | 'delivery' | 'custom' | 'payment' | 'account' | 'other';
+
+/** A support message from a customer, with the admin's reply once answered. */
 export interface ContactMessage {
   id: string;
   name: string;
@@ -350,6 +353,11 @@ export interface ContactMessage {
   message: string;
   createdAt: string;
   resolved: boolean;
+  userId: string | null;
+  topic: ContactTopic | string;
+  orderNumber: string;
+  reply: string | null;
+  repliedAt: string | null;
 }
 
 export interface CatalogSnapshot {

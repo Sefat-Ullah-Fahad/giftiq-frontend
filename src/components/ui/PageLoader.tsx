@@ -18,7 +18,7 @@ export const PageLoader = memo(function PageLoader({
   fullScreen?: boolean;
 }) {
   const { tr } = useLanguage();
-  const text = label ?? tr('Preparing your gifts…', 'আপনার উপহার প্রস্তুত হচ্ছে…');
+  const text = label ?? tr('Loading…', 'লোড হচ্ছে…');
 
   return (
     <div
@@ -92,9 +92,11 @@ export function CatalogPending({ label }: { label?: string }) {
   return (
     <div className="max-w-md mx-auto px-4 py-20 text-center space-y-4">
       <h1 className="font-display text-2xl font-semibold text-[#231F20]">
-        {tr('Could not load this page', 'পেজটি লোড করা যায়নি')}
+        {tr('We couldn’t load this page', 'পেজটি লোড করা যায়নি')}
       </h1>
-      <p className="text-sm text-[#6F6561]">{error}</p>
+      <p className="text-sm text-[#6F6561]">
+        {tr(error, 'এই মুহূর্তে তথ্য লোড করা যাচ্ছে না। ইন্টারনেট সংযোগ দেখে আবার চেষ্টা করুন।')}
+      </p>
       <Button onClick={() => void refreshCatalog()}>{tr('Try again', 'আবার চেষ্টা করুন')}</Button>
     </div>
   );

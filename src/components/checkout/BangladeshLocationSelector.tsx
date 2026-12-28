@@ -445,7 +445,10 @@ export function BangladeshLocationSelector({
   if (loadError) {
     return (
       <div className="p-3.5 rounded-xl bg-[#FDF2F3] border border-[#EBC7CC] text-xs text-[#9E3D47]">
-        {loadError}
+        {tr(
+          'Could not load the list of areas. Please refresh the page.',
+          'এলাকার তালিকা লোড হয়নি। দয়া করে পেজটি রিফ্রেশ করুন।'
+        )}
       </div>
     );
   }
@@ -473,7 +476,7 @@ export function BangladeshLocationSelector({
             <option value="">
               {!core
                 ? tr('Loading divisions…', 'বিভাগ লোড হচ্ছে…')
-                : tr('Select Division', 'বিভাগ নির্বাচন করুন')}
+                : tr('Select Division', 'বিভাগ বেছে নিন')}
             </option>
             {core?.divisions.map((div) => (
               <option key={div.id} value={div.id}>
@@ -485,7 +488,7 @@ export function BangladeshLocationSelector({
 
         <div className="min-w-0">
           <label className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 text-xs font-medium text-[#5A514D] mb-1">
-            <span>{tr('District / Zila *', 'জেলা *')}</span>
+            <span>{tr('District *', 'জেলা *')}</span>
             {districtsInDivision.length > 0 && (
               <span className="text-[0.625rem] text-[#8E817A] tabular-nums">
                 {num(districtsInDivision.length)} {tr('districts', 'টি জেলা')}
@@ -501,8 +504,8 @@ export function BangladeshLocationSelector({
           >
             <option value="">
               {!selectedDivision
-                ? tr('Select Division first', 'প্রথমে বিভাগ নির্বাচন করুন')
-                : tr('Select District', 'জেলা নির্বাচন করুন')}
+                ? tr('Select Division first', 'প্রথমে বিভাগ বেছে নিন')
+                : tr('Select District', 'জেলা বেছে নিন')}
             </option>
             {districtsInDivision.map((dist) => (
               <option key={dist.id} value={dist.id}>
@@ -568,7 +571,7 @@ export function BangladeshLocationSelector({
                 className="bg-white"
               >
                 <option value="">
-                  {tr('Select City Corporation', 'সিটি কর্পোরেশন নির্বাচন করুন')}
+                  {tr('Select City Corporation', 'সিটি কর্পোরেশন বেছে নিন')}
                 </option>
                 {cityCorpsInDistrict.map((cc) => (
                   <option key={cc.id} value={cc.id}>
@@ -598,7 +601,7 @@ export function BangladeshLocationSelector({
                   <button
                     type="button"
                     onClick={() => setAreaSearch('')}
-                    aria-label={tr('Clear area search', 'খোঁজা মুছে ফেলুন')}
+                    aria-label={tr('Clear area search', 'খোঁজ মুছুন')}
                     className="absolute right-2.5 p-1 text-[#8E817A] hover:text-[#231F20] cursor-pointer"
                   >
                     <X className="w-3.5 h-3.5" />
@@ -610,8 +613,8 @@ export function BangladeshLocationSelector({
                   {areaSearchMatches.length === 0 ? (
                     <p className="px-3.5 py-2.5 text-xs text-[#6F6561]">
                       {tr(
-                        'No exact match found. Select Ward below or write it in Exact Location.',
-                        'সরাসরি মিল পাওয়া যায়নি। নিচ থেকে ওয়ার্ড নির্বাচন করুন অথবা সঠিক ঠিকানায় লিখুন।'
+                        'No match found. Choose the ward below, or write the area in Full Address.',
+                        'মিল পাওয়া যায়নি। নিচ থেকে ওয়ার্ড বেছে নিন, অথবা পূর্ণ ঠিকানার ঘরে এলাকার নাম লিখুন।'
                       )}
                     </p>
                   ) : (
@@ -640,7 +643,7 @@ export function BangladeshLocationSelector({
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="min-w-0">
               <label className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 text-xs font-medium text-[#5A514D] mb-1">
-                <span>{tr('Thana / Police Station', 'থানা')}</span>
+                <span>{tr('Thana', 'থানা')}</span>
                 {selectedCityCorpDetail && (
                   <span className="text-[0.625rem] text-[#8E817A] tabular-nums">
                     {num(selectedCityCorpDetail.thanas.length)} {tr('thanas', 'টি থানা')}
@@ -653,7 +656,7 @@ export function BangladeshLocationSelector({
                 onChange={(e) => handleCcThanaSelect(e.target.value)}
                 className="bg-white"
               >
-                <option value="">{tr('All Thanas / Select Thana', 'সব থানা / থানা নির্বাচন করুন')}</option>
+                <option value="">{tr('All Thanas / Select Thana', 'সব থানা / থানা বেছে নিন')}</option>
                 {selectedCityCorpDetail?.thanas.map((t) => (
                   <option key={t} value={t}>
                     {t}
@@ -681,7 +684,7 @@ export function BangladeshLocationSelector({
                 <option value="">
                   {!selectedCityCorpDetail
                     ? tr('Loading wards…', 'ওয়ার্ড লোড হচ্ছে…')
-                    : tr('Select Ward', 'ওয়ার্ড নির্বাচন করুন')}
+                    : tr('Select Ward', 'ওয়ার্ড বেছে নিন')}
                 </option>
                 {visibleWards.map((w) => (
                   <option key={w.ward} value={String(w.ward)}>
@@ -717,10 +720,10 @@ export function BangladeshLocationSelector({
             >
               <option value="">
                 {!selectedWardObj
-                  ? tr('Select a Ward first', 'প্রথমে ওয়ার্ড নির্বাচন করুন')
+                  ? tr('Select a Ward first', 'প্রথমে ওয়ার্ড বেছে নিন')
                   : tr(
                       `Select Area in Ward ${selectedWardObj.ward}`,
-                      `ওয়ার্ড ${num(selectedWardObj.ward)}-এর এলাকা নির্বাচন করুন`
+                      `ওয়ার্ড ${num(selectedWardObj.ward)}-এর এলাকা বেছে নিন`
                     )}
               </option>
               {selectedWardObj?.areas.map(([en, bn], idx) => (
@@ -730,7 +733,7 @@ export function BangladeshLocationSelector({
               ))}
               {selectedWardObj && (
                 <option value={OTHER_AREA_VALUE}>
-                  {tr('Other Area (Type in Exact Location below)', 'অন্যান্য এলাকা (নিচে সঠিক ঠিকানায় লিখুন)')}
+                  {tr('Other area (write it in Full Address below)', 'অন্য এলাকা (নিচে পূর্ণ ঠিকানায় লিখুন)')}
                 </option>
               )}
             </Select>
@@ -745,8 +748,8 @@ export function BangladeshLocationSelector({
                   .join(' · ')}
                 {selectedWardObj.areas.length > 6
                   ? tr(
-                      ` · +${selectedWardObj.areas.length - 6} more`,
-                      ` · আরও +${num(selectedWardObj.areas.length - 6)}টি`
+                      ` · ${selectedWardObj.areas.length - 6} more`,
+                      ` · আরও ${num(selectedWardObj.areas.length - 6)}টি`
                     )
                   : ''}
               </p>
@@ -774,7 +777,7 @@ export function BangladeshLocationSelector({
               onChange={(e) => handleUpazilaSelect(e.target.value)}
               className="bg-white"
             >
-              <option value="">{tr('Select Thana / Upazila', 'থানা / উপজেলা নির্বাচন করুন')}</option>
+              <option value="">{tr('Select Thana / Upazila', 'থানা / উপজেলা বেছে নিন')}</option>
               {upazilasInDistrict.map((u) => (
                 <option key={u.id} value={u.id}>
                   {bilingual(u.name, u.bn)}
@@ -805,10 +808,10 @@ export function BangladeshLocationSelector({
             >
               <option value="">
                 {!selectedUpazila
-                  ? tr('Select Thana first', 'প্রথমে থানা নির্বাচন করুন')
+                  ? tr('Select Thana first', 'প্রথমে থানা বেছে নিন')
                   : !unionsMap
                   ? tr('Loading unions…', 'ইউনিয়ন লোড হচ্ছে…')
-                  : tr('Select Union', 'ইউনিয়ন নির্বাচন করুন')}
+                  : tr('Select Union', 'ইউনিয়ন বেছে নিন')}
               </option>
               {unionsInUpazila.map(([en, bn], idx) => (
                 <option key={`${en}-${idx}`} value={en}>
@@ -837,8 +840,8 @@ export function BangladeshLocationSelector({
             >
               <option value="">
                 {!delivery.union
-                  ? tr('Select Union first', 'প্রথমে ইউনিয়ন নির্বাচন করুন')
-                  : tr('Select Ward', 'ওয়ার্ড নির্বাচন করুন')}
+                  ? tr('Select Union first', 'প্রথমে ইউনিয়ন বেছে নিন')
+                  : tr('Select Ward', 'ওয়ার্ড বেছে নিন')}
               </option>
               {UNION_WARD_NUMBERS.map((wNum) => (
                 <option key={wNum} value={`Ward ${wNum}`}>
@@ -848,8 +851,8 @@ export function BangladeshLocationSelector({
             </Select>
             <p className="mt-1 text-[0.625rem] text-[#8E817A] leading-tight break-words">
               {tr(
-                'Union wards use 1–9; enter village/para in Exact Location.',
-                'ইউনিয়নের ওয়ার্ড ১–৯; সঠিক ঠিকানায় গ্রাম বা পাড়ার নাম লিখুন।'
+                'Union wards are numbered 1 to 9. Write the village or para in Full Address.',
+                'ইউনিয়নের ওয়ার্ড ১ থেকে ৯ পর্যন্ত। গ্রাম বা পাড়ার নাম পূর্ণ ঠিকানায় লিখুন।'
               )}
             </p>
           </div>
@@ -861,8 +864,8 @@ export function BangladeshLocationSelector({
         <div className="sm:col-span-8 min-w-0">
           <label className="block text-xs font-medium text-[#5A514D] mb-1">
             {tr(
-              'Exact Location (House, Road, Village, Landmark) *',
-              'সঠিক ঠিকানা (বাসা, রোড, গ্রাম, পরিচিত স্থান) *'
+              'Full Address (house, road, village, landmark) *',
+              'পূর্ণ ঠিকানা (বাসা, রোড, গ্রাম, পরিচিত জায়গা) *'
             )}
           </label>
           <Input
@@ -874,7 +877,7 @@ export function BangladeshLocationSelector({
             placeholder={
               effectiveAreaType === 'city-corporation'
                 ? tr('e.g. House 12, Road 5, Block C, Flat 4B', 'যেমন: বাসা ১২, রোড ৫, ব্লক সি, ফ্ল্যাট ৪বি')
-                : tr('e.g. Village Name, Bazar / Para, House / Landmark', 'যেমন: গ্রামের নাম, বাজার / পাড়া, বাড়ি')
+                : tr('e.g. village name, bazar / para, house or landmark', 'যেমন: গ্রামের নাম, বাজার / পাড়া, বাড়ি বা পরিচিত জায়গা')
             }
           />
         </div>
@@ -890,7 +893,7 @@ export function BangladeshLocationSelector({
             inputMode="numeric"
             value={delivery.postalCode}
             onChange={(e) => onChange({ postalCode: e.target.value })}
-            placeholder={tr('Optional (e.g. 1213)', 'ঐচ্ছিক (যেমন ১২১৩)')}
+            placeholder={tr('e.g. 1213', 'যেমন: 1213')}
           />
         </div>
       </div>

@@ -1,6 +1,6 @@
 'use client';
 
-import React, { memo, useCallback, useEffect, useMemo, useState } from 'react';
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
   BarChart3,
@@ -12,6 +12,7 @@ import {
   Search,
 } from 'lucide-react';
 import { api } from '@/lib/api';
+import { isValidImageUrl } from '@/lib/safeUrl';
 import {
   formatDimsCm,
   formatWeight,
@@ -40,16 +41,46 @@ export const CapacityManagementPanel = memo(function CapacityManagementPanel({
   const [productQuery, setProductQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('all');
 
-  // Local editable drafts so admins can tweak numbers smoothly before saving
-  const [boxDrafts, setBoxDrafts] = useState<Record<string, GiftBoxItem>>({});
-  const [productDrafts, setProductDrafts] = useState<Record<string, Product>>({});
+  // Local editable drafts so admins can tweak numbers smoothly before saving.
+  // Ids with unsaved edits are tracked so a catalog refresh (e.g. after saving a
+  // different card) doesn't wipe them.
+  const [boxDrafts, setBoxDraftsState] = useState<Record<string, GiftBoxItem>>({});
+  const [productDrafts, setProductDraftsState] = useState<Record<string, Product>>({});
   const [expandedProductId, setExpandedProductId] = useState<string | null>(null);
+  const dirtyBoxIds = useRef(new Set<string>());
+  const dirtyProductIds = useRef(new Set<string>());
+
+  const setBoxDrafts = useCallback(
+    (updater: (prev: Record<string, GiftBoxItem>) => Record<string, GiftBoxItem>) => {
+      setBoxDraftsState((prev) => {
+        const next = updater(prev);
+        for (const id of Object.keys(next)) {
+          if (next[id] !== prev[id]) dirtyBoxIds.current.add(id);
+        }
+        return next;
+      });
+    },
+    []
+  );
+
+  const setProductDrafts = useCallback(
+    (updater: (prev: Record<string, Product>) => Record<string, Product>) => {
+      setProductDraftsState((prev) => {
+        const next = updater(prev);
+        for (const id of Object.keys(next)) {
+          if (next[id] !== prev[id]) dirtyProductIds.current.add(id);
+        }
+        return next;
+      });
+    },
+    []
+  );
 
   useEffect(() => {
-    const nextBoxes: Record<string, GiftBoxItem> = {};
+    const builtBoxes: Record<string, GiftBoxItem> = {};
     for (const b of catalog.boxes) {
       const specs = getBoxPhysicalSpecs(b);
-      nextBoxes[b.id] = {
+      builtBoxes[b.id] = {
         ...b,
         internalDimensions: { ...specs.internalDimensions },
         maxWeightKg: specs.maxWeightKg,
@@ -57,7 +88,13 @@ export const CapacityManagementPanel = memo(function CapacityManagementPanel({
         boxType: specs.boxType,
       };
     }
-    setBoxDrafts(nextBoxes);
+    setBoxDraftsState((prev) => {
+      const merged: Record<string, GiftBoxItem> = {};
+      for (const id of Object.keys(builtBoxes)) {
+        merged[id] = dirtyBoxIds.current.has(id) && prev[id] ? prev[id] : builtBoxes[id];
+      }
+      return merged;
+    });
 
     const nextProds: Record<string, Product> = {};
     for (const p of catalog.products) {
@@ -78,7 +115,13 @@ export const CapacityManagementPanel = memo(function CapacityManagementPanel({
         }),
       };
     }
-    setProductDrafts(nextProds);
+    setProductDraftsState((prev) => {
+      const merged: Record<string, Product> = {};
+      for (const id of Object.keys(nextProds)) {
+        merged[id] = dirtyProductIds.current.has(id) && prev[id] ? prev[id] : nextProds[id];
+      }
+      return merged;
+    });
   }, [catalog]);
 
   const loadReport = useCallback(async () => {
@@ -118,6 +161,8 @@ export const CapacityManagementPanel = memo(function CapacityManagementPanel({
         maxCapacityUnits: Math.max(1, Math.round(Number(draft.maxCapacityUnits) || 1)),
         isAvailable: draft.isAvailable,
       });
+      // Saved: let the refreshed catalog replace this draft.
+      dirtyBoxIds.current.delete(boxId);
       await onCatalogUpdated();
       notify(`Saved physical specs for ${draft.name}.`, 'success');
     } catch (err) {
@@ -197,12 +242,14 @@ export const CapacityManagementPanel = memo(function CapacityManagementPanel({
             height: Math.max(0.1, Number(v.dimensionsCm?.height) || 1),
           },
           weightGrams: Math.max(0, Math.round(Number(v.weightGrams) || 0)),
-          packingUnits: draft.isInternalPackaging ? Math.max(0, Math.round(Number(v.packingUnits) || 0)) : 0,
+          // 0.5 steps are allowed, so don't round.
+          packingUnits: draft.isInternalPackaging ? Math.max(0, Number(v.packingUnits) || 0) : 0,
           rotationAllowed: Boolean(v.rotationAllowed),
           compatibleBoxIds:
             v.compatibleBoxIds && v.compatibleBoxIds.length > 0 ? v.compatibleBoxIds : ['all'],
         })),
       });
+      dirtyProductIds.current.delete(productId);
       await onCatalogUpdated();
       notify(`Saved packing specs & compatibility for ${draft.name}.`, 'success');
     } catch (err) {
@@ -274,11 +321,18 @@ export const CapacityManagementPanel = memo(function CapacityManagementPanel({
                   className="bg-white border border-[#E7DDD5] rounded-2xl p-4 space-y-3"
                 >
                   <div className="flex items-start gap-3">
-                    <img
-                      src={box.image}
-                      alt={box.name}
-                      className="w-14 h-14 rounded-xl object-cover border border-[#EFE7DF] shrink-0"
-                    />
+                    {isValidImageUrl(box.image) ? (
+                      <img
+                        src={box.image.trim()}
+                        alt={box.name}
+                        referrerPolicy="no-referrer"
+                        className="w-14 h-14 rounded-xl object-cover border border-[#EFE7DF] shrink-0"
+                      />
+                    ) : (
+                      <div className="w-14 h-14 rounded-xl border border-[#EFE7DF] bg-[#FAF6F2] flex items-center justify-center shrink-0">
+                        <Box className="w-5 h-5 text-[#B8ACA6]" />
+                      </div>
+                    )}
                     <div className="min-w-0 flex-1">
                       <input
                         value={draft.name}
@@ -762,13 +816,7 @@ export const CapacityManagementPanel = memo(function CapacityManagementPanel({
 
           {report && (
             <>
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                <div className="bg-white border border-[#E7DDD5] rounded-2xl p-4">
-                  <p className="text-xs text-[#6F6561]">Average Capacity Usage</p>
-                  <p className="mt-1 font-display text-3xl font-semibold text-[#231F20] tabular-nums">
-                    {report.avgCapacityUsagePercent}%
-                  </p>
-                </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="bg-white border border-[#E7DDD5] rounded-2xl p-4">
                   <p className="text-xs text-[#6F6561]">Average Products / Box</p>
                   <p className="mt-1 font-display text-3xl font-semibold text-[#231F20] tabular-nums">

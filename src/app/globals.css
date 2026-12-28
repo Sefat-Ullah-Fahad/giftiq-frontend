@@ -54,28 +54,28 @@ html[lang="bn"] {
    Unlayered on purpose: it must win over the `html { font-size: 16px }` base rule below. */
 @media (min-width: 1280px) {
   html {
-    font-size: 17.5px;
+    font-size: 16.5px;
   }
   :root {
-    --text-hero-size: clamp(3rem, 3.7vw, 4.5rem);
-    --text-section-size: clamp(2rem, 2.5vw, 2.5rem);
-    --text-subheading-size: clamp(1.4rem, 1.7vw, 1.75rem);
+    --text-hero-size: clamp(2.75rem, 3.1vw, 3.5rem);
+    --text-section-size: clamp(1.875rem, 2.1vw, 2.125rem);
+    --text-subheading-size: clamp(1.3rem, 1.4vw, 1.5rem);
   }
   html[lang="bn"] {
-    --text-hero-size: clamp(2.75rem, 3.3vw, 4rem);
-    --text-section-size: clamp(1.85rem, 2.3vw, 2.25rem);
+    --text-hero-size: clamp(2.5rem, 2.8vw, 3.25rem);
+    --text-section-size: clamp(1.75rem, 1.9vw, 2rem);
   }
 }
 
 @media (min-width: 1536px) {
   html {
-    font-size: 18.5px;
+    font-size: 17px;
   }
 }
 
 @media (min-width: 1920px) {
   html {
-    font-size: 19px;
+    font-size: 17.5px;
   }
 }
 
@@ -257,13 +257,6 @@ html[lang="bn"] {
     line-height: 1.48;
   }
 
-  .type-product-price {
-    font-family: var(--font-active);
-    font-size: clamp(1rem, 1.25vw, 1.25rem); /* 16–20px responsive, 18–20px on tablet/desktop */
-    font-weight: 600;
-    line-height: 1.3;
-    font-variant-numeric: tabular-nums;
-  }
 
   .type-label {
     font-family: var(--font-active);
@@ -327,13 +320,6 @@ html[lang="bn"] {
   background: #C9B9AC;
 }
 
-.no-scrollbar {
-  -ms-overflow-style: none;
-  scrollbar-width: none;
-}
-.no-scrollbar::-webkit-scrollbar {
-  display: none;
-}
 
 .touch-scroll-x {
   overflow-x: auto;

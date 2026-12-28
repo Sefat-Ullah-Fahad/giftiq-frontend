@@ -1,4 +1,4 @@
-const MAX_DATA_URL_LENGTH = 260_000; // ~195 KB base64 ceiling for fast local & DB storage
+const MAX_DATA_URL_LENGTH = 260_000; // ~195 KB base64 ceiling before the photo is uploaded
 const ALLOWED_IMAGE_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/gif']);
 
 export function isValidAvatarUrl(raw?: string | null): boolean {
@@ -10,7 +10,7 @@ export function isValidAvatarUrl(raw?: string | null): boolean {
   }
   try {
     const parsed = new URL(value);
-    return parsed.protocol === 'https:' || parsed.protocol === 'http:';
+    return parsed.protocol === 'https:';
   } catch {
     return false;
   }

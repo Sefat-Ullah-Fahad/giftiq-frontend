@@ -5,7 +5,6 @@ import Link from 'next/link';
 import {
   Bell,
   Box,
-  Check,
   ExternalLink,
   FolderTree,
   Gift,
@@ -35,26 +34,33 @@ import {
   BoxesPanel,
   CardDesignsPanel,
   CategoriesPanel,
+  confirmAction,
   CouponsPanel,
   PapersPanel,
   ProductsPanel,
   ReadyMadePanel,
   RibbonsPanel,
+  runAdminAction,
 } from '@/components/admin/AdminCatalogPanels';
 import { LanguageToggle } from '@/components/LanguageToggle';
 import { OrderDetailCard } from '@/components/orders/OrderDetailCard';
 import { useStore } from '@/context/StoreContext';
 import { useLanguage } from '@/context/LanguageContext';
 import { api } from '@/lib/api';
+import { friendlyAuthError } from '@/lib/authErrors';
+import { SupportInbox } from '@/components/admin/SupportInbox';
 import { CatalogPending } from '@/components/ui';
 import { isValidImageUrl } from '@/lib/safeUrl';
+import { isSyntheticPhoneEmail } from '@/lib/avatar';
 import { formatBDT, formatDate } from '@/lib/format';
 import type {
   ContactMessage,
   Coupon,
+  DeliverySettings,
   Order,
   OrderStatus,
   Product,
+  SiteSettings,
   UserProfile,
 } from '@/types';
 
@@ -62,6 +68,7 @@ type AdminTab =
   | 'overview'
   | 'orders'
   | 'users'
+  | 'messages'
   | 'products'
   | 'ready-made'
   | 'boxes'
@@ -109,7 +116,8 @@ function SidebarCategoryIcon({ src, alt }: { src?: string; alt: string }) {
 }
 
 export function AdminView() {
-  const { user, catalog, login, loginWithGoogle, logout, refreshCatalog, navigate, notify } = useStore();
+  const { user, authReady, catalog, login, loginWithGoogle, logout, refreshCatalog, navigate, notify } =
+    useStore();
   const { tr, num, statusLabel } = useLanguage();
 
   const [tab, setTab] = useState<AdminTab>('overview');
@@ -149,13 +157,28 @@ export function AdminView() {
 
   const [deliveryDraft, setDeliveryDraft] = useState(catalog?.delivery);
   const [settingsDraft, setSettingsDraft] = useState(catalog?.settings);
+  // Unsaved-edit flags so background catalog refreshes don't overwrite the forms.
+  const [deliveryDirty, setDeliveryDirty] = useState(false);
+  const [settingsDirty, setSettingsDirty] = useState(false);
+  const [savingDelivery, setSavingDelivery] = useState(false);
+  const [savingSettings, setSavingSettings] = useState(false);
+  const [updatingOrderId, setUpdatingOrderId] = useState<string | null>(null);
 
   useEffect(() => {
-    if (catalog) {
-      setDeliveryDraft(catalog.delivery);
-      setSettingsDraft(catalog.settings);
-    }
-  }, [catalog]);
+    if (!catalog) return;
+    if (!deliveryDirty) setDeliveryDraft(catalog.delivery);
+    if (!settingsDirty) setSettingsDraft(catalog.settings);
+  }, [catalog, deliveryDirty, settingsDirty]);
+
+  const patchDelivery = (patch: Partial<DeliverySettings>) => {
+    setDeliveryDraft((prev) => (prev ? { ...prev, ...patch } : prev));
+    setDeliveryDirty(true);
+  };
+
+  const patchSettings = (patch: Partial<SiteSettings>) => {
+    setSettingsDraft((prev) => (prev ? { ...prev, ...patch } : prev));
+    setSettingsDirty(true);
+  };
 
   const loadAdminData = useCallback(async () => {
     if (!user || user.role !== 'admin') return;
@@ -175,13 +198,37 @@ export function AdminView() {
     loadAdminData();
   }, [loadAdminData]);
 
-  // Live order notification sync: poll the backend every 20s
+  // Live order notifications: every 20s ask the backend a tiny "anything new?" question
+  // (one small query) and reload the full overview + orders only when the answer changed.
+  const lastPulseRef = useRef<string | null>(null);
   useEffect(() => {
     if (!user || user.role !== 'admin') return;
-    const intervalId = window.setInterval(() => {
-      loadAdminData();
-    }, 20_000);
-    return () => window.clearInterval(intervalId);
+    let stopped = false;
+    const check = async () => {
+      if (document.hidden) return; // don't poll while the tab is in the background
+      try {
+        const { signature } = await api.adminPulse();
+        if (stopped) return;
+        if (lastPulseRef.current !== null && lastPulseRef.current !== signature) {
+          void loadAdminData();
+        }
+        lastPulseRef.current = signature;
+      } catch {
+        // A failed check is retried on the next tick; the full data stays on screen.
+      }
+    };
+    void check();
+    const intervalId = window.setInterval(() => void check(), 20_000);
+    // Coming back to the tab: check right away instead of waiting for the next tick
+    const onVisible = () => {
+      if (!document.hidden) void check();
+    };
+    document.addEventListener('visibilitychange', onVisible);
+    return () => {
+      stopped = true;
+      window.clearInterval(intervalId);
+      document.removeEventListener('visibilitychange', onVisible);
+    };
   }, [user, loadAdminData]);
 
   useEffect(() => {
@@ -200,6 +247,10 @@ export function AdminView() {
     [orders]
   );
   const newOrderCount = pendingOrdersList.length;
+  const openMessageCount = useMemo(
+    () => (overview?.messages ?? []).filter((m) => !m.resolved).length,
+    [overview?.messages]
+  );
 
   const orderCountByUserId = useMemo(() => {
     const map = new Map<string, number>();
@@ -287,10 +338,10 @@ export function AdminView() {
           )
         );
       } else {
-        notify(tr('Signed in to Admin Console.', 'অ্যাডমিন ড্যাশবোর্ডে লগইন হয়েছে।'), 'success');
+        notify(tr('Welcome to the Admin Console.', 'অ্যাডমিন ড্যাশবোর্ডে স্বাগতম।'), 'success', { title: tr('Signed in', 'সাইন ইন হয়েছে') });
       }
     } catch (err) {
-      setLoginErr(err instanceof Error ? err.message : 'Unable to sign in.');
+      setLoginErr(friendlyAuthError(err, { mode: 'login', method: 'email' }, tr).message);
     } finally {
       setLoggingIn(false);
     }
@@ -302,10 +353,10 @@ export function AdminView() {
     try {
       const logged = await loginWithGoogle();
       if (logged.role === 'admin') {
-        notify(tr('Signed in to Admin Console.', 'অ্যাডমিন ড্যাশবোর্ডে লগইন হয়েছে।'), 'success');
+        notify(tr('Welcome to the Admin Console.', 'অ্যাডমিন ড্যাশবোর্ডে স্বাগতম।'), 'success', { title: tr('Signed in', 'সাইন ইন হয়েছে') });
       }
     } catch (err) {
-      setLoginErr(err instanceof Error ? err.message : tr('Google sign-in failed.', 'গুগল সাইন ইন সম্পন্ন করা যায়নি।'));
+      setLoginErr(friendlyAuthError(err, { mode: 'login', method: 'google' }, tr).message);
     } finally {
       setLoggingIn(false);
     }
@@ -317,16 +368,99 @@ export function AdminView() {
   };
 
   const handleOrderStatus = async (orderId: string, status: OrderStatus) => {
-    const updated = await api.adminUpdateOrder(orderId, status);
-    await loadAdminData();
-    if (selectedOrder?.id === orderId) {
-      setSelectedOrder(updated);
+    if (updatingOrderId) return;
+    const current = orders.find((o) => o.id === orderId);
+    if (current?.status === status) return;
+    if (
+      status === 'Cancelled' &&
+      !confirmAction(
+        tr(
+          `Cancel order ${current?.orderNumber ?? ''}? The customer will see it as cancelled.`,
+          `অর্ডার ${current?.orderNumber ?? ''} বাতিল করবেন? কাস্টমার এটি বাতিল হিসেবে দেখবেন।`
+        )
+      )
+    ) {
+      return;
     }
-    notify(tr(`Order marked as ${status}.`, `অর্ডার স্ট্যাটাস আপডেট হয়েছে: ${statusLabel(status)}।`), 'success');
+    setUpdatingOrderId(orderId);
+    await runAdminAction(
+      notify,
+      async () => {
+        const updated = await api.adminUpdateOrder(orderId, status);
+        await loadAdminData();
+        setSelectedOrder((prev) => (prev?.id === orderId ? updated : prev));
+      },
+      tr(`Order marked as ${status}.`, `অর্ডার স্ট্যাটাস আপডেট হয়েছে: ${statusLabel(status)}।`)
+    );
+    setUpdatingOrderId(null);
+  };
+
+  const handleSaveDelivery = async () => {
+    if (!deliveryDraft || savingDelivery) return;
+    setSavingDelivery(true);
+    const ok = await runAdminAction(
+      notify,
+      async () => {
+        await api.adminUpdateDelivery({
+          insideDhakaCharge: Math.max(0, Number(deliveryDraft.insideDhakaCharge) || 0),
+          outsideDhakaCharge: Math.max(0, Number(deliveryDraft.outsideDhakaCharge) || 0),
+          freeDeliveryThreshold: Math.max(0, Number(deliveryDraft.freeDeliveryThreshold) || 0),
+          estimatedInsideDhaka: (deliveryDraft.estimatedInsideDhaka || '').trim(),
+          estimatedOutsideDhaka: (deliveryDraft.estimatedOutsideDhaka || '').trim(),
+        });
+        await refreshCatalog();
+      },
+      tr('Delivery settings saved.', 'ডেলিভারি সেটিংস সেভ হয়েছে।')
+    );
+    // Clearing the flag after the refresh lets the effect re-sync from the saved catalog.
+    if (ok) setDeliveryDirty(false);
+    setSavingDelivery(false);
+  };
+
+  const handleSaveSettings = async () => {
+    if (!settingsDraft || savingSettings) return;
+    if (!settingsDraft.storeName.trim()) {
+      notify(tr('Store name is required.', 'স্টোরের নাম দেওয়া বাধ্যতামূলক।'), 'error');
+      return;
+    }
+    setSavingSettings(true);
+    const ok = await runAdminAction(
+      notify,
+      async () => {
+        await api.adminUpdateSettings({
+          storeName: settingsDraft.storeName.trim(),
+          tagline: (settingsDraft.tagline || '').trim(),
+          contactPhone: (settingsDraft.contactPhone || '').trim(),
+          contactEmail: (settingsDraft.contactEmail || '').trim(),
+          address: (settingsDraft.address || '').trim(),
+          announcementBar: (settingsDraft.announcementBar || '').trim(),
+          showAnnouncement: Boolean(settingsDraft.showAnnouncement),
+          basicCardPrice: Math.max(0, Number(settingsDraft.basicCardPrice) || 0),
+          premiumCardPrice: Math.max(0, Number(settingsDraft.premiumCardPrice) || 0),
+          customCardPrice: Math.max(0, Number(settingsDraft.customCardPrice) || 0),
+        });
+        await refreshCatalog();
+      },
+      tr('Store settings saved.', 'স্টোর সেটিংস সেভ হয়েছে।')
+    );
+    if (ok) setSettingsDirty(false);
+    setSavingSettings(false);
   };
 
   const handleToggleUserRole = async (target: UserProfile) => {
     const nextRole = target.role === 'admin' ? 'customer' : 'admin';
+    const confirmed = confirmAction(
+      nextRole === 'admin'
+        ? tr(
+            `Give ${target.name} full admin access?`,
+            `${target.name}-কে সম্পূর্ণ অ্যাডমিন অ্যাক্সেস দেবেন?`
+          )
+        : tr(
+            `Remove admin access from ${target.name}?`,
+            `${target.name}-এর অ্যাডমিন অ্যাক্সেস সরিয়ে দেবেন?`
+          )
+    );
+    if (!confirmed) return;
     try {
       await api.adminSetUserRole(target.id, nextRole);
       await loadAdminData();
@@ -340,6 +474,9 @@ export function AdminView() {
       notify(err instanceof Error ? err.message : 'Could not update role.', 'error');
     }
   };
+
+  // Wait for the session check so signed-in admins don't see the login form flash.
+  if (!authReady) return <CatalogPending />;
 
   // ==================== ADMIN LOGIN GATE ====================
   if (!user || user.role !== 'admin') {
@@ -376,8 +513,8 @@ export function AdminView() {
             <div className="space-y-4">
               <div className="p-3.5 rounded-lg bg-[#FEF3C7] border border-[#FCD34D] text-[0.8125rem] text-[#78350F] leading-relaxed">
                 {tr(
-                  `You are signed in as ${user.email.endsWith('@phone.giftiq.app') ? user.phone : user.email}, which does not have admin access.`,
-                  `আপনি ${user.email.endsWith('@phone.giftiq.app') ? user.phone : user.email} দিয়ে লগইন করে আছেন, এই অ্যাকাউন্টে অ্যাডমিন অ্যাক্সেস নেই।`
+                  `You are signed in as ${isSyntheticPhoneEmail(user.email) ? user.phone : user.email}, which does not have admin access.`,
+                  `আপনি ${isSyntheticPhoneEmail(user.email) ? user.phone : user.email} দিয়ে লগইন করে আছেন, এই অ্যাকাউন্টে অ্যাডমিন অ্যাক্সেস নেই।`
                 )}
               </div>
               <button
@@ -479,6 +616,12 @@ export function AdminView() {
           label: tr('Orders', 'অর্ডার'),
           icon: ShoppingBag,
           badge: newOrderCount > 0 ? newOrderCount : undefined,
+        },
+        {
+          id: 'messages',
+          label: tr('Support Messages', 'সাপোর্ট বার্তা'),
+          icon: MessageSquare,
+          badge: openMessageCount > 0 ? openMessageCount : undefined,
         },
         { id: 'users', label: tr('Users & Roles', 'ইউজার ও রোল'), icon: Users },
       ],
@@ -772,7 +915,7 @@ export function AdminView() {
                           type="button"
                           onClick={() => {
                             setSelectedOrder(ord);
-                            setTab('orders');
+                            selectTab('orders');
                             setNotifOpen(false);
                           }}
                           className="w-full px-4 py-3 text-left hover:bg-[#F8FAFC] transition-colors cursor-pointer"
@@ -863,7 +1006,7 @@ export function AdminView() {
                     </h2>
                     <button
                       type="button"
-                      onClick={() => setTab('orders')}
+                      onClick={() => selectTab('orders')}
                       className="text-xs font-medium text-[#475569] hover:text-[#0F172A] cursor-pointer"
                     >
                       {tr('View all', 'সব দেখুন')} →
@@ -885,7 +1028,7 @@ export function AdminView() {
                             key={ord.id}
                             onClick={() => {
                               setSelectedOrder(ord);
-                              setTab('orders');
+                              selectTab('orders');
                             }}
                             className="hover:bg-[#F8FAFC] cursor-pointer"
                           >
@@ -918,7 +1061,8 @@ export function AdminView() {
                   </div>
                 </div>
 
-                <div className="xl:col-span-4 bg-white border border-[#E2E8F0] rounded-xl p-5 space-y-3">
+                <div className="xl:col-span-4 space-y-5">
+                <div className="bg-white border border-[#E2E8F0] rounded-xl p-5 space-y-3">
                   <h2 className="text-sm font-semibold text-[#0F172A]">
                     {tr('Quick Actions', 'দ্রুত অ্যাকশন')}
                   </h2>
@@ -933,13 +1077,45 @@ export function AdminView() {
                       <button
                         key={a.label}
                         type="button"
-                        onClick={() => setTab(a.target)}
+                        onClick={() => selectTab(a.target)}
                         className="w-full text-left px-3.5 py-2.5 rounded-lg border border-[#E2E8F0] hover:border-[#0F172A] hover:bg-[#F8FAFC] text-sm font-medium text-[#0F172A] transition-colors cursor-pointer"
                       >
                         {a.label}
                       </button>
                     ))}
                   </div>
+                </div>
+
+                {overview.lowStockProducts.length > 0 && (
+                  <div className="bg-white border border-[#E2E8F0] rounded-xl p-5 space-y-3">
+                    <div className="flex items-center justify-between gap-2">
+                      <h2 className="text-sm font-semibold text-[#0F172A]">
+                        {tr('Low / Out of Stock', 'স্টক কম / শেষ')}
+                      </h2>
+                      <button
+                        type="button"
+                        onClick={() => selectTab('products')}
+                        className="text-xs font-medium text-[#475569] hover:text-[#0F172A] cursor-pointer"
+                      >
+                        {tr('Manage', 'পরিচালনা')} →
+                      </button>
+                    </div>
+                    <ul className="divide-y divide-[#F1F5F9]">
+                      {overview.lowStockProducts.slice(0, 8).map((p) => (
+                        <li key={p.id} className="py-2 flex items-center justify-between gap-3 text-xs">
+                          <span className="font-medium text-[#0F172A] truncate">{p.name}</span>
+                          <span
+                            className={`shrink-0 font-semibold tabular-nums ${
+                              p.stock > 0 ? 'text-[#D97706]' : 'text-[#DC2626]'
+                            }`}
+                          >
+                            {p.stock > 0 ? tr(`${p.stock} left`, `${num(p.stock)}টি বাকি`) : tr('Out', 'শেষ')}
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
                 </div>
               </div>
             </div>
@@ -951,7 +1127,7 @@ export function AdminView() {
               {/* Filter & Search Toolbar */}
               <div className="bg-white border border-[#E2E8F0] rounded-xl p-3 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
                 <div className="flex flex-wrap items-center gap-1.5">
-                  {(['all', 'Pending', 'Confirmed', 'Preparing Gift', 'Shipped', 'Delivered', 'Cancelled'] as const).map(
+                  {(['all', ...ORDER_STATUSES] as const).map(
                     (f) => {
                       const count =
                         f === 'all' ? orders.length : orders.filter((o) => o.status === f).length;
@@ -1049,11 +1225,13 @@ export function AdminView() {
                                 <td className="py-3 px-3.5 align-top">
                                   <select
                                     value={ord.status}
+                                    disabled={updatingOrderId !== null}
                                     onClick={(e) => e.stopPropagation()}
                                     onChange={(e) =>
-                                      handleOrderStatus(ord.id, e.target.value as OrderStatus)
+                                      void handleOrderStatus(ord.id, e.target.value as OrderStatus)
                                     }
-                                    className="text-xs border border-[#CBD5E1] rounded-md px-2 py-1 bg-white text-[#0F172A]"
+                                    aria-label={tr(`Status for ${ord.orderNumber}`, `${ord.orderNumber}-এর স্ট্যাটাস`)}
+                                    className="text-xs border border-[#CBD5E1] rounded-md px-2 py-1 bg-white text-[#0F172A] disabled:opacity-60"
                                   >
                                     {ORDER_STATUSES.map((s) => (
                                       <option key={s} value={s}>
@@ -1090,8 +1268,9 @@ export function AdminView() {
                           {selectedOrder.status === 'Pending' && (
                             <button
                               type="button"
-                              onClick={() => handleOrderStatus(selectedOrder.id, 'Confirmed')}
-                              className="flex-1 py-2.5 px-4 rounded-lg bg-[#166534] hover:bg-[#14532D] text-white text-sm font-semibold cursor-pointer transition-colors"
+                              disabled={updatingOrderId !== null}
+                              onClick={() => void handleOrderStatus(selectedOrder.id, 'Confirmed')}
+                              className="flex-1 py-2.5 px-4 rounded-lg bg-[#166534] hover:bg-[#14532D] text-white text-sm font-semibold cursor-pointer transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
                             >
                               {tr('Confirm Order', 'অর্ডার কনফার্ম করুন')}
                             </button>
@@ -1100,10 +1279,11 @@ export function AdminView() {
                             <span className="font-medium">{tr('Update status:', 'স্ট্যাটাস:')}</span>
                             <select
                               value={selectedOrder.status}
+                              disabled={updatingOrderId !== null}
                               onChange={(e) =>
-                                handleOrderStatus(selectedOrder.id, e.target.value as OrderStatus)
+                                void handleOrderStatus(selectedOrder.id, e.target.value as OrderStatus)
                               }
-                              className="text-xs font-medium border border-[#CBD5E1] rounded-lg px-2.5 py-2 bg-white text-[#0F172A]"
+                              className="text-xs font-medium border border-[#CBD5E1] rounded-lg px-2.5 py-2 bg-white text-[#0F172A] disabled:opacity-60"
                             >
                               {ORDER_STATUSES.map((s) => (
                                 <option key={s} value={s}>
@@ -1163,7 +1343,7 @@ export function AdminView() {
                     <tbody className="divide-y divide-[#F1F5F9]">
                       {filteredUsers.map((u) => {
                         const isSelf = u.id === user.id;
-                        const cleanEmail = u.email.endsWith('@phone.giftiq.local') ? '' : u.email;
+                        const cleanEmail = isSyntheticPhoneEmail(u.email) ? '' : u.email;
                         return (
                           <tr key={u.id} className="hover:bg-[#F8FAFC]">
                             <td className="py-3 px-4">
@@ -1225,42 +1405,11 @@ export function AdminView() {
                 </div>
               </div>
 
-              <div className="bg-white border border-[#E2E8F0] rounded-xl p-5">
-                <h2 className="text-sm font-semibold text-[#0F172A] mb-3 flex items-center gap-2">
-                  <MessageSquare className="w-4 h-4 text-[#475569]" />
-                  <span>{tr('Contact Inquiries', 'যোগাযোগের বার্তা')}</span>
-                </h2>
-                {overview.messages.length === 0 ? (
-                  <p className="text-sm text-[#64748B]">
-                    {tr('No contact messages yet.', 'এখনো কোনো বার্তা আসেনি।')}
-                  </p>
-                ) : (
-                  <div className="divide-y divide-[#F1F5F9]">
-                    {overview.messages.map((m) => (
-                      <div key={m.id} className="py-3 flex items-start justify-between gap-4">
-                        <div className="text-xs space-y-1">
-                          <p className="font-semibold text-[#0F172A]">
-                            {m.name} ({m.email}) — {m.subject}
-                          </p>
-                          <p className="text-[#475569]">{m.message}</p>
-                        </div>
-                        <button
-                          type="button"
-                          onClick={async () => {
-                            await api.adminResolveMessage(m.id, !m.resolved);
-                            await loadAdminData();
-                          }}
-                          className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium bg-[#F8FAFC] border border-[#CBD5E1] rounded-md cursor-pointer shrink-0"
-                        >
-                          <Check className="w-3 h-3" />
-                          <span>{m.resolved ? tr('Done', 'সম্পন্ন') : tr('Resolve', 'সমাধান')}</span>
-                        </button>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
             </div>
+          )}
+
+          {tab === 'messages' && overview && (
+            <SupportInbox messages={overview.messages} onChanged={loadAdminData} notify={notify} tr={tr} />
           )}
 
           {/* ============ FULL CATALOG CRUD PANELS ============ */}
@@ -1326,9 +1475,7 @@ export function AdminView() {
           )}
           {tab === 'coupons' && (
             <CouponsPanel
-              catalog={catalog}
-              coupons={overview?.coupons || catalog.coupons}
-              refreshCatalog={refreshCatalog}
+              coupons={overview?.coupons ?? []}
               onDataChanged={loadAdminData}
               notify={notify}
               tr={tr}
@@ -1356,13 +1503,9 @@ export function AdminView() {
                     </label>
                     <input
                       type="number"
+                      min={0}
                       value={deliveryDraft.insideDhakaCharge}
-                      onChange={(e) =>
-                        setDeliveryDraft({
-                          ...deliveryDraft,
-                          insideDhakaCharge: Number(e.target.value),
-                        })
-                      }
+                      onChange={(e) => patchDelivery({ insideDhakaCharge: Number(e.target.value) })}
                       className="w-full px-3 py-2 text-sm border border-[#CBD5E1] rounded-lg tabular-nums"
                     />
                   </div>
@@ -1372,13 +1515,9 @@ export function AdminView() {
                     </label>
                     <input
                       type="number"
+                      min={0}
                       value={deliveryDraft.outsideDhakaCharge}
-                      onChange={(e) =>
-                        setDeliveryDraft({
-                          ...deliveryDraft,
-                          outsideDhakaCharge: Number(e.target.value),
-                        })
-                      }
+                      onChange={(e) => patchDelivery({ outsideDhakaCharge: Number(e.target.value) })}
                       className="w-full px-3 py-2 text-sm border border-[#CBD5E1] rounded-lg tabular-nums"
                     />
                   </div>
@@ -1389,26 +1528,47 @@ export function AdminView() {
                   </label>
                   <input
                     type="number"
+                    min={0}
                     value={deliveryDraft.freeDeliveryThreshold}
-                    onChange={(e) =>
-                      setDeliveryDraft({
-                        ...deliveryDraft,
-                        freeDeliveryThreshold: Number(e.target.value),
-                      })
-                    }
+                    onChange={(e) => patchDelivery({ freeDeliveryThreshold: Number(e.target.value) })}
                     className="w-full px-3 py-2 text-sm border border-[#CBD5E1] rounded-lg tabular-nums"
                   />
                 </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-xs font-medium text-[#475569] mb-1">
+                      {tr('Estimated time — Inside Dhaka', 'আনুমানিক সময় — ঢাকার ভেতরে')}
+                    </label>
+                    <input
+                      value={deliveryDraft.estimatedInsideDhaka ?? ''}
+                      maxLength={120}
+                      onChange={(e) => patchDelivery({ estimatedInsideDhaka: e.target.value })}
+                      placeholder={tr('e.g. 1–2 days', 'যেমন: ১–২ দিন')}
+                      className="w-full px-3 py-2 text-sm border border-[#CBD5E1] rounded-lg"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-medium text-[#475569] mb-1">
+                      {tr('Estimated time — Outside Dhaka', 'আনুমানিক সময় — ঢাকার বাইরে')}
+                    </label>
+                    <input
+                      value={deliveryDraft.estimatedOutsideDhaka ?? ''}
+                      maxLength={120}
+                      onChange={(e) => patchDelivery({ estimatedOutsideDhaka: e.target.value })}
+                      placeholder={tr('e.g. 3–5 days', 'যেমন: ৩–৫ দিন')}
+                      className="w-full px-3 py-2 text-sm border border-[#CBD5E1] rounded-lg"
+                    />
+                  </div>
+                </div>
                 <button
                   type="button"
-                  onClick={async () => {
-                    await api.adminUpdateDelivery(deliveryDraft);
-                    await refreshCatalog();
-                    notify(tr('Delivery settings saved.', 'ডেলিভারি সেটিংস সেভ হয়েছে।'), 'success');
-                  }}
-                  className="px-5 py-2.5 text-sm font-medium text-white bg-[#0F172A] hover:bg-[#1E293B] rounded-lg cursor-pointer"
+                  disabled={savingDelivery}
+                  onClick={() => void handleSaveDelivery()}
+                  className="px-5 py-2.5 text-sm font-medium text-white bg-[#0F172A] hover:bg-[#1E293B] rounded-lg cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
                 >
-                  {tr('Save Delivery Settings', 'সেভ করুন')}
+                  {savingDelivery
+                    ? tr('Saving…', 'সেভ হচ্ছে…')
+                    : tr('Save Delivery Settings', 'সেভ করুন')}
                 </button>
               </div>
 
@@ -1422,9 +1582,57 @@ export function AdminView() {
                   </label>
                   <input
                     value={settingsDraft.storeName}
-                    onChange={(e) =>
-                      setSettingsDraft({ ...settingsDraft, storeName: e.target.value })
-                    }
+                    maxLength={120}
+                    onChange={(e) => patchSettings({ storeName: e.target.value })}
+                    className="w-full px-3 py-2 text-sm border border-[#CBD5E1] rounded-lg"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-[#475569] mb-1">
+                    {tr('Tagline', 'ট্যাগলাইন')}
+                  </label>
+                  <input
+                    value={settingsDraft.tagline ?? ''}
+                    maxLength={240}
+                    onChange={(e) => patchSettings({ tagline: e.target.value })}
+                    placeholder={tr('e.g. Every Gift, Your Way.', 'যেমন: প্রতিটি উপহার, আপনার মতো করে।')}
+                    className="w-full px-3 py-2 text-sm border border-[#CBD5E1] rounded-lg"
+                  />
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-xs font-medium text-[#475569] mb-1">
+                      {tr('Contact Phone', 'যোগাযোগের ফোন')}
+                    </label>
+                    <input
+                      type="tel"
+                      value={settingsDraft.contactPhone ?? ''}
+                      maxLength={40}
+                      onChange={(e) => patchSettings({ contactPhone: e.target.value })}
+                      className="w-full px-3 py-2 text-sm border border-[#CBD5E1] rounded-lg tabular-nums"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-medium text-[#475569] mb-1">
+                      {tr('Contact Email', 'যোগাযোগের ইমেইল')}
+                    </label>
+                    <input
+                      type="email"
+                      value={settingsDraft.contactEmail ?? ''}
+                      maxLength={160}
+                      onChange={(e) => patchSettings({ contactEmail: e.target.value })}
+                      className="w-full px-3 py-2 text-sm border border-[#CBD5E1] rounded-lg"
+                    />
+                  </div>
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-[#475569] mb-1">
+                    {tr('Address', 'ঠিকানা')}
+                  </label>
+                  <input
+                    value={settingsDraft.address ?? ''}
+                    maxLength={300}
+                    onChange={(e) => patchSettings({ address: e.target.value })}
                     className="w-full px-3 py-2 text-sm border border-[#CBD5E1] rounded-lg"
                   />
                 </div>
@@ -1434,26 +1642,30 @@ export function AdminView() {
                   </label>
                   <input
                     value={settingsDraft.announcementBar}
-                    onChange={(e) =>
-                      setSettingsDraft({ ...settingsDraft, announcementBar: e.target.value })
-                    }
+                    maxLength={240}
+                    onChange={(e) => patchSettings({ announcementBar: e.target.value })}
                     className="w-full px-3 py-2 text-sm border border-[#CBD5E1] rounded-lg"
                   />
+                  <label className="mt-2 inline-flex items-center gap-2 text-xs font-medium text-[#334155] cursor-pointer select-none">
+                    <input
+                      type="checkbox"
+                      checked={Boolean(settingsDraft.showAnnouncement)}
+                      onChange={(e) => patchSettings({ showAnnouncement: e.target.checked })}
+                      className="rounded border-[#CBD5E1]"
+                    />
+                    <span>{tr('Show announcement bar on the store', 'স্টোরে অ্যানাউন্সমেন্ট বার দেখান')}</span>
+                  </label>
                 </div>
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   <div>
                     <label className="block text-xs font-medium text-[#475569] mb-1">
                       {tr('Basic Card (৳)', 'বেসিক কার্ড (৳)')}
                     </label>
                     <input
                       type="number"
+                      min={0}
                       value={settingsDraft.basicCardPrice}
-                      onChange={(e) =>
-                        setSettingsDraft({
-                          ...settingsDraft,
-                          basicCardPrice: Number(e.target.value),
-                        })
-                      }
+                      onChange={(e) => patchSettings({ basicCardPrice: Number(e.target.value) })}
                       className="w-full px-3 py-2 text-sm border border-[#CBD5E1] rounded-lg tabular-nums"
                     />
                   </div>
@@ -1463,27 +1675,34 @@ export function AdminView() {
                     </label>
                     <input
                       type="number"
+                      min={0}
                       value={settingsDraft.premiumCardPrice}
-                      onChange={(e) =>
-                        setSettingsDraft({
-                          ...settingsDraft,
-                          premiumCardPrice: Number(e.target.value),
-                        })
-                      }
+                      onChange={(e) => patchSettings({ premiumCardPrice: Number(e.target.value) })}
+                      className="w-full px-3 py-2 text-sm border border-[#CBD5E1] rounded-lg tabular-nums"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-medium text-[#475569] mb-1">
+                      {tr('Custom Card (৳)', 'কাস্টম কার্ড (৳)')}
+                    </label>
+                    <input
+                      type="number"
+                      min={0}
+                      value={settingsDraft.customCardPrice ?? 0}
+                      onChange={(e) => patchSettings({ customCardPrice: Number(e.target.value) })}
                       className="w-full px-3 py-2 text-sm border border-[#CBD5E1] rounded-lg tabular-nums"
                     />
                   </div>
                 </div>
                 <button
                   type="button"
-                  onClick={async () => {
-                    await api.adminUpdateSettings(settingsDraft);
-                    await refreshCatalog();
-                    notify(tr('Store settings saved.', 'স্টোর সেটিংস সেভ হয়েছে।'), 'success');
-                  }}
-                  className="px-5 py-2.5 text-sm font-medium text-white bg-[#0F172A] hover:bg-[#1E293B] rounded-lg cursor-pointer"
+                  disabled={savingSettings}
+                  onClick={() => void handleSaveSettings()}
+                  className="px-5 py-2.5 text-sm font-medium text-white bg-[#0F172A] hover:bg-[#1E293B] rounded-lg cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
                 >
-                  {tr('Save Store Settings', 'সেভ করুন')}
+                  {savingSettings
+                    ? tr('Saving…', 'সেভ হচ্ছে…')
+                    : tr('Save Store Settings', 'সেভ করুন')}
                 </button>
               </div>
             </div>

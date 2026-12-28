@@ -21,15 +21,15 @@ export const MobileBottomNav = memo(function MobileBottomNav() {
     icon: React.ComponentType<{ className?: string; strokeWidth?: number }>;
   }> = [
     { label: tr('Home', 'হোম'), route: 'home', icon: Home },
-    { label: tr('Build', 'তৈরি'), route: 'builder', icon: Gift },
+    { label: tr('Build', 'সাজান'), route: 'builder', icon: Gift },
     { label: tr('Shop', 'শপ'), route: 'shop', icon: Store },
-    { label: tr('Ready', 'রেডি'), route: 'ready-made', icon: PackageCheck },
+    { label: tr('Ready-Made', 'রেডি-মেড'), route: 'ready-made', icon: PackageCheck },
     { label: tr('Bag', 'ব্যাগ'), route: 'cart', icon: ShoppingBag },
   ];
 
   return (
     <nav
-      aria-label={tr('Mobile quick navigation', 'মোবাইল কুইক নেভিগেশন')}
+      aria-label={tr('Quick menu', 'দ্রুত মেনু')}
       className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-[#FCF9F6]/98 backdrop-blur-md border-t border-[#E7DDD5] shadow-[0_-4px_20px_rgba(35,31,32,0.06)] pb-safe"
     >
       <div className="grid grid-cols-5 h-15">

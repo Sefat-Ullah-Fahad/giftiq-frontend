@@ -27,7 +27,7 @@ export const Header = memo(function Header() {
 
   const settings = catalog?.settings;
   const navLinks: Array<{ label: string; route: PageRoute }> = [
-    { label: tr('Builder', 'বিল্ডার'), route: 'builder' },
+    { label: tr('Build a Box', 'বক্স সাজান'), route: 'builder' },
     { label: tr('Shop Gifts', 'গিফট শপ'), route: 'shop' },
     { label: tr('Ready-Made', 'রেডি-মেড'), route: 'ready-made' },
     { label: tr('About Us', 'আমাদের সম্পর্কে'), route: 'about' },
@@ -102,7 +102,7 @@ export const Header = memo(function Header() {
           <Link
             href="/"
             onClick={closeMobile}
-            aria-label="Giftiq Home"
+            aria-label={tr('Giftiq home', 'Giftiq হোম')}
             className="inline-flex items-center shrink-0 min-w-0"
           >
             <BrandMark size="md" hideWordmarkOnMobile />
@@ -139,8 +139,8 @@ export const Header = memo(function Header() {
               href="/cart"
               onClick={closeMobile}
               aria-label={tr(
-                `Shopping bag, ${cartCount} items`,
-                `শপিং ব্যাগ, ${num(cartCount)} টি আইটেম`
+                `Shopping bag, ${cartCount} item${cartCount === 1 ? '' : 's'}`,
+                `শপিং ব্যাগ, ${num(cartCount)}টি আইটেম`
               )}
               className="relative inline-flex items-center gap-1 px-1.5 sm:px-2 py-2 text-sm font-medium text-[#231F20] hover:text-[#B86B77] transition-colors whitespace-nowrap shrink-0"
             >
@@ -184,7 +184,7 @@ export const Header = memo(function Header() {
                         className="flex items-center gap-2.5 px-4 py-2 text-sm text-[#231F20] hover:bg-[#FAF6F2] transition-colors"
                       >
                         <User className="w-4 h-4 text-[#6F6561]" />
-                        <span>{tr('My Profile & Orders', 'প্রোফাইল ও অর্ডার')}</span>
+                        <span>{tr('My Account & Orders', 'মাই অ্যাকাউন্ট ও অর্ডার')}</span>
                       </Link>
 
                       {user.role === 'admin' && (
@@ -214,7 +214,7 @@ export const Header = memo(function Header() {
                         className="w-full flex items-center gap-2.5 px-4 py-2 text-sm text-[#9E3D47] hover:bg-[#FDF2F3] transition-colors cursor-pointer"
                       >
                         <LogOut className="w-4 h-4" />
-                        <span>{tr('Logout', 'লগআউট')}</span>
+                        <span>{tr('Sign Out', 'সাইন আউট')}</span>
                       </button>
                     </div>
                   </div>
@@ -227,21 +227,21 @@ export const Header = memo(function Header() {
                   onClick={closeMobile}
                   className="px-2.5 sm:px-3.5 py-1.5 sm:py-2 rounded-lg text-sm font-medium leading-[1.4] text-[#231F20] border border-[#DFD3C8] hover:border-[#B86B77] hover:bg-white transition-colors whitespace-nowrap shrink-0"
                 >
-                  {tr('Login', 'লগইন')}
+                  {tr('Sign In', 'সাইন ইন')}
                 </Link>
                 <Link
                   href="/account?mode=register"
                   onClick={closeMobile}
                   className="hidden sm:inline-flex items-center px-3.5 py-2 rounded-lg text-sm font-semibold leading-[1.4] text-white bg-[#231F20] hover:bg-[#B86B77] transition-colors whitespace-nowrap shrink-0"
                 >
-                  {tr('Register', 'রেজিস্টার')}
+                  {tr('Create Account', 'অ্যাকাউন্ট খুলুন')}
                 </Link>
               </div>
             )}
 
             <div className="flex lg:hidden shrink-0">
               <IconButton
-                label={tr('Toggle navigation menu', 'মেনু খুলুন বা বন্ধ করুন')}
+                label={tr('Open or close menu', 'মেনু খুলুন বা বন্ধ করুন')}
                 size="md"
                 aria-expanded={mobileOpen}
                 aria-controls="mobile-side-drawer"
@@ -276,14 +276,14 @@ export const Header = memo(function Header() {
               id="mobile-side-drawer"
               role="dialog"
               aria-modal="true"
-              aria-label={tr('Navigation menu', 'নেভিগেশন মেনু')}
+              aria-label={tr('Menu', 'মেনু')}
               className={`absolute top-0 right-0 h-dvh w-[84vw] max-w-[340px] bg-[#FCF9F6] border-l border-[#E7DDD5] shadow-2xl flex flex-col transform transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
                 mobileOpen ? 'translate-x-0' : 'translate-x-full'
               }`}
             >
               {/* Drawer Header */}
               <div className="h-14 sm:h-16 px-4 flex items-center justify-between border-b border-[#E7DDD5] bg-white shrink-0">
-                <Link href="/" onClick={closeMobile} aria-label="Giftiq Home">
+                <Link href="/" onClick={closeMobile} aria-label={tr('Giftiq home', 'Giftiq হোম')}>
                   <BrandMark size="sm" />
                 </Link>
                 <IconButton
@@ -319,14 +319,14 @@ export const Header = memo(function Header() {
                       onClick={closeMobile}
                       className="py-2.5 text-center rounded-xl text-sm font-medium leading-[1.4] text-[#231F20] bg-white border border-[#DFD3C8] hover:border-[#B86B77] transition-colors"
                     >
-                      {tr('Login', 'লগইন')}
+                      {tr('Sign In', 'সাইন ইন')}
                     </Link>
                     <Link
                       href="/account?mode=register"
                       onClick={closeMobile}
                       className="py-2.5 text-center rounded-xl text-sm font-semibold leading-[1.4] text-white bg-[#231F20] hover:bg-[#B86B77] transition-colors"
                     >
-                      {tr('Register', 'রেজিস্টার')}
+                      {tr('Create Account', 'অ্যাকাউন্ট খুলুন')}
                     </Link>
                   </div>
                 )}
@@ -335,7 +335,7 @@ export const Header = memo(function Header() {
                   {[
                     ...navLinks,
                     {
-                      label: tr('Contact & Support', 'যোগাযোগ ও সাপোর্ট'),
+                      label: tr('Contact Us', 'যোগাযোগ করুন'),
                       route: 'contact' as PageRoute,
                     },
                   ].map((item) => (
@@ -362,7 +362,7 @@ export const Header = memo(function Header() {
                       className="flex items-center gap-2.5 w-full px-3.5 py-3 rounded-xl text-[0.9375rem] font-medium text-[#231F20] hover:bg-[#F4EDE7] transition-colors"
                     >
                       <User className="w-4 h-4 text-[#6F6561]" />
-                      <span>{tr('My Profile & Orders', 'প্রোফাইল ও অর্ডার')}</span>
+                      <span>{tr('My Account & Orders', 'মাই অ্যাকাউন্ট ও অর্ডার')}</span>
                     </Link>
                     {user.role === 'admin' && (
                       <Link
@@ -384,7 +384,7 @@ export const Header = memo(function Header() {
                       className="flex items-center gap-2.5 w-full px-3.5 py-3 rounded-xl text-[0.9375rem] font-medium text-[#9E3D47] hover:bg-[#FDF2F3] transition-colors cursor-pointer"
                     >
                       <LogOut className="w-4 h-4" />
-                      <span>{tr('Logout', 'লগআউট')}</span>
+                      <span>{tr('Sign Out', 'সাইন আউট')}</span>
                     </button>
                   </div>
                 )}
@@ -401,7 +401,7 @@ export const Header = memo(function Header() {
                     navigate('builder', { step: 1 });
                   }}
                 >
-                  {tr('Build Your Gift Box', 'আপনার গিফট বক্স তৈরি করুন')}
+                  {tr('Build Your Gift Box', 'নিজের মতো গিফট বক্স সাজান')}
                 </Button>
               </div>
             </aside>

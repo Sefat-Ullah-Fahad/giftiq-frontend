@@ -18,13 +18,13 @@ const STATUS_FLOW: OrderStatus[] = [
 ];
 
 const STATUS_BN: Record<OrderStatus, string> = {
-  Pending: 'অপেক্ষমাণ',
-  Confirmed: 'নিশ্চিত',
-  'Preparing Gift': 'উপহার প্রস্তুত হচ্ছে',
-  Packaging: 'প্যাকেজিং',
+  Pending: 'অপেক্ষায় আছে',
+  Confirmed: 'কনফার্ম হয়েছে',
+  'Preparing Gift': 'উপহার সাজানো হচ্ছে',
+  Packaging: 'প্যাক করা হচ্ছে',
   Shipped: 'পাঠানো হয়েছে',
-  Delivered: 'ডেলিভারি সম্পন্ন',
-  Cancelled: 'বাতিল',
+  Delivered: 'ডেলিভারি হয়েছে',
+  Cancelled: 'বাতিল হয়েছে',
 };
 
 function formatDateTime(iso: string): string {
@@ -53,7 +53,7 @@ export function TrackOrderView() {
       setResult(await api.trackOrder(orderNumber, phone));
     } catch (err) {
       setError(
-        err instanceof Error ? err.message : tr('Could not find the order.', 'অর্ডারটি খুঁজে পাওয়া যায়নি।')
+        err instanceof Error ? err.message : tr('We could not find this order. Check the order number and mobile number.', 'অর্ডারটি পাওয়া যায়নি। অর্ডার নম্বর ও মোবাইল নম্বর আবার দেখুন।')
       );
     } finally {
       setLoading(false);
@@ -74,8 +74,8 @@ export function TrackOrderView() {
         </h1>
         <p className="mt-2 text-sm text-[#6F6561]">
           {tr(
-            'Enter your order number and the sender or recipient phone number used at checkout.',
-            'অর্ডার নম্বর এবং চেকআউটে দেওয়া প্রেরক বা প্রাপকের ফোন নম্বর দিন।'
+            'Enter your order number and the sender or recipient mobile number given at checkout.',
+            'অর্ডার নম্বর আর চেকআউটে দেওয়া প্রেরক বা প্রাপকের মোবাইল নম্বর লিখুন।'
           )}
         </p>
       </div>
@@ -96,7 +96,7 @@ export function TrackOrderView() {
         />
         <Input
           id="track-phone"
-          label={tr('Phone number', 'ফোন নম্বর')}
+          label={tr('Mobile number', 'মোবাইল নম্বর')}
           placeholder="01XXXXXXXXX"
           inputMode="tel"
           value={phone}
@@ -134,7 +134,7 @@ export function TrackOrderView() {
               cancelled ? 'bg-[#FDF2F3] text-[#9E3D47]' : 'bg-[#F4EDE7] text-[#231F20]'
             }`}
           >
-            {tr('Current status:', 'বর্তমান অবস্থা:')} {statusLabel(result.status)}
+            {tr('Status:', 'অর্ডারের অবস্থা:')} {statusLabel(result.status)}
           </div>
 
           {(result.courier || result.trackingNumber) && (
@@ -179,7 +179,7 @@ export function TrackOrderView() {
           {result.history.length > 0 && (
             <div>
               <p className="text-xs uppercase tracking-wider text-[#8A756E] mb-2">
-                {tr('Timeline', 'টাইমলাইন')}
+                {tr('Updates', 'আপডেট')}
               </p>
               <ul className="space-y-2">
                 {result.history.map((h, i) => (

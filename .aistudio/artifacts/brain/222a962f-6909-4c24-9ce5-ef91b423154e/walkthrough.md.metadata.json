@@ -1,5 +1,0 @@
-{
-  "summary":  "Security audit summary and verification report covering authentication, order pricing/ownership, input validation, rate limiting, security headers, URL sanitization, and dependency checks across frontend and standalone Express backend.",
-  "updatedAt":  "2026-12-26T15:03:16.581202413Z",
-  "userFacing":  true
-}

@@ -14,7 +14,7 @@ export default function NotFound() {
       <p className="mt-2 text-sm text-[#6F6561]">
         {tr(
           "The page you are looking for doesn't exist or may have moved.",
-          'আপনি যে পেজটি খুঁজছেন সেটি পাওয়া যায়নি অথবা সরানো হয়েছে।'
+          'আপনি যে পেজটি খুঁজছেন, সেটি নেই অথবা অন্য জায়গায় সরানো হয়েছে।'
         )}
       </p>
       <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
@@ -28,7 +28,7 @@ export default function NotFound() {
           href="/builder"
           className="px-5 py-3 text-sm font-medium text-[#231F20] bg-white border border-[#E7DDD5] hover:border-[#B86B77] rounded-lg transition-colors"
         >
-          {tr('Open Builder', 'বিল্ডার খুলুন')}
+          {tr('Build a gift box', 'গিফট বক্স সাজান')}
         </Link>
       </div>
     </div>

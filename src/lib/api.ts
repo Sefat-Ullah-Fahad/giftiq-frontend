@@ -49,6 +49,8 @@ async function apiRequest<T>(
     method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
     body?: unknown;
     auth?: boolean;
+    /** 'no-cache' lets the browser reuse its copy when the server answers 304 (ETag). */
+    cache?: RequestCache;
   } = {}
 ): Promise<T> {
   const baseUrl = requireApiBaseUrl();
@@ -70,7 +72,7 @@ async function apiRequest<T>(
     method: options.method || 'GET',
     headers,
     body: options.body !== undefined ? JSON.stringify(options.body) : undefined,
-    cache: 'no-store',
+    cache: options.cache ?? 'no-store',
   });
 
   const data = await res.json().catch(() => null);
@@ -83,6 +85,10 @@ async function apiRequest<T>(
   }
   return data as T;
 }
+
+export type ReadyMadePayload = Omit<Partial<ReadyMadeBox>, 'originalPrice'> & {
+  originalPrice?: number | null;
+};
 
 export type UploadFolder =
   | 'avatars'
@@ -167,6 +173,32 @@ function assertUploadableImage(file: Blob) {
 }
 
 // Uploads a compressed data-URL avatar to the backend (Cloudinary) and saves it on the user.
+/**
+ * Saves the signed-in Firebase user in our database. If that fails, sign out again so the
+ * site never sits in a half-signed-in state (signed in to Firebase, unknown to the backend).
+ */
+async function syncOrSignOut(body: Record<string, unknown>): Promise<{ user: UserProfile }> {
+  try {
+    return await apiRequest<{ user: UserProfile }>('/api/auth/sync', { method: 'POST', body, auth: true });
+  } catch (err) {
+    await firebaseSignOut().catch(() => undefined);
+    throw err;
+  }
+}
+
+/** Same as syncOrSignOut for a brand-new account: remove it so the customer can simply try again. */
+async function syncOrUndoSignup(
+  fbUser: { delete: () => Promise<void> },
+  body: Record<string, unknown>
+): Promise<{ user: UserProfile }> {
+  try {
+    return await apiRequest<{ user: UserProfile }>('/api/auth/sync', { method: 'POST', body, auth: true });
+  } catch (err) {
+    await fbUser.delete().catch(() => firebaseSignOut().catch(() => undefined));
+    throw err;
+  }
+}
+
 // The backend only stores image URLs, so data: URLs must go through POST /api/auth/avatar.
 async function uploadAvatarDataUrl(dataUrl: string): Promise<{ user: UserProfile }> {
   const blob = await (await fetch(dataUrl)).blob();
@@ -188,7 +220,7 @@ export const api = {
   },
 
   getCatalog: (): Promise<CatalogSnapshot> =>
-    apiRequest<CatalogSnapshot>('/api/catalog'),
+    apiRequest<CatalogSnapshot>('/api/catalog', { cache: 'no-cache' }),
 
   validateCoupon: (code: string, subtotal: number): Promise<{ coupon: Coupon; discount: number }> =>
     apiRequest<{ coupon: Coupon; discount: number }>('/api/coupons/validate', {
@@ -277,17 +309,23 @@ export const api = {
       body: { orderNumber: orderNumber.trim(), phone: phone.trim() },
     }),
 
+  /** Send a support message (signed-in customers only). */
   submitContact: (payload: {
-    name: string;
-    email: string;
-    phone: string;
+    topic: string;
     subject: string;
+    orderNumber?: string;
+    phone?: string;
     message: string;
-  }): Promise<{ ok: boolean; message: string }> =>
-    apiRequest<{ ok: boolean; message: string }>('/api/contact', {
+  }): Promise<{ ok: boolean; message: ContactMessage }> =>
+    apiRequest<{ ok: boolean; message: ContactMessage }>('/api/contact', {
       method: 'POST',
       body: payload,
+      auth: true,
     }),
+
+  /** The signed-in customer's support messages and our replies. */
+  myMessages: (): Promise<{ messages: ContactMessage[] }> =>
+    apiRequest<{ messages: ContactMessage[] }>('/api/contact/mine', { auth: true }),
 
   // Auth (Firebase login, then the backend syncs the user into PostgreSQL)
   me: async (): Promise<{ user: UserProfile | null }> => {
@@ -301,20 +339,12 @@ export const api = {
     const isPhone = !clean.includes('@') && clean.replace(/\D/g, '').length >= 10;
     const targetEmail = isPhone ? phoneToSyntheticEmail(clean) : clean;
     await firebaseSignInWithEmail(targetEmail, password);
-    return apiRequest<{ user: UserProfile }>('/api/auth/sync', {
-      method: 'POST',
-      body: { authProvider: isPhone ? 'phone' : 'email' },
-      auth: true,
-    });
+    return syncOrSignOut({ authProvider: isPhone ? 'phone' : 'email' });
   },
 
   loginWithPhone: async (phone: string, password: string): Promise<{ user: UserProfile }> => {
     await firebaseSignInWithEmail(phoneToSyntheticEmail(phone), password);
-    return apiRequest<{ user: UserProfile }>('/api/auth/sync', {
-      method: 'POST',
-      body: { phone, authProvider: 'phone' },
-      auth: true,
-    });
+    return syncOrSignOut({ phone, authProvider: 'phone' });
   },
 
   // Phone accounts always sign in to Firebase with the phone-based login email, so the
@@ -325,11 +355,15 @@ export const api = {
     password: string;
     email?: string;
   }): Promise<{ user: UserProfile }> => {
-    await firebaseRegisterWithEmail(phoneToSyntheticEmail(payload.phone), payload.password, payload.name);
-    const synced = await apiRequest<{ user: UserProfile }>('/api/auth/sync', {
-      method: 'POST',
-      body: { name: payload.name, phone: payload.phone, authProvider: 'phone' },
-      auth: true,
+    const fbUser = await firebaseRegisterWithEmail(
+      phoneToSyntheticEmail(payload.phone),
+      payload.password,
+      payload.name
+    );
+    const synced = await syncOrUndoSignup(fbUser, {
+      name: payload.name,
+      phone: payload.phone,
+      authProvider: 'phone',
     });
     const contactEmail = payload.email?.trim();
     if (!contactEmail) return synced;
@@ -339,9 +373,8 @@ export const api = {
         body: { email: contactEmail },
         auth: true,
       });
-    } catch (err) {
+    } catch {
       // The account exists already; the email can be added later from the profile page.
-      console.warn('[auth] Could not save the contact email:', err);
       return synced;
     }
   },
@@ -349,14 +382,10 @@ export const api = {
   loginWithGoogle: async (): Promise<{ user: UserProfile }> => {
     const fbUser = await firebaseSignInWithGoogle();
     await fbUser.getIdToken(true);
-    return apiRequest<{ user: UserProfile }>('/api/auth/sync', {
-      method: 'POST',
-      body: {
-        name: fbUser.displayName || undefined,
-        avatarUrl: fbUser.photoURL || undefined,
-        authProvider: 'google',
-      },
-      auth: true,
+    return syncOrSignOut({
+      name: fbUser.displayName || undefined,
+      avatarUrl: fbUser.photoURL || undefined,
+      authProvider: 'google',
     });
   },
 
@@ -368,11 +397,7 @@ export const api = {
   }): Promise<{ user: UserProfile }> => {
     const fbUser = await firebaseRegisterWithEmail(payload.email, payload.password, payload.name);
     await fbUser.getIdToken(true);
-    return apiRequest<{ user: UserProfile }>('/api/auth/sync', {
-      method: 'POST',
-      body: { name: payload.name, phone: payload.phone, authProvider: 'email' },
-      auth: true,
-    });
+    return syncOrUndoSignup(fbUser, { name: payload.name, phone: payload.phone, authProvider: 'email' });
   },
 
   logout: async (): Promise<{ ok: boolean }> => {
@@ -417,6 +442,12 @@ export const api = {
   },
 
   // Admin
+  /** Tiny change check used by the dashboard's background polling. */
+  adminPulse: (): Promise<{ pendingOrders: number; openMessages: number; signature: string }> =>
+    apiRequest<{ pendingOrders: number; openMessages: number; signature: string }>('/api/admin/pulse', {
+      auth: true,
+    }),
+
   adminOverview: () =>
     apiRequest<{
           stats: {
@@ -513,10 +544,11 @@ export const api = {
           auth: true,
         }),
 
-  adminCreateReadyMade: (box: Partial<ReadyMadeBox>): Promise<ReadyMadeBox> =>
+  adminCreateReadyMade: (box: ReadyMadePayload): Promise<ReadyMadeBox> =>
     apiRequest<ReadyMadeBox>('/api/admin/ready-made', { method: 'POST', body: box, auth: true }),
 
-  adminUpdateReadyMade: (id: string, box: Partial<ReadyMadeBox>): Promise<ReadyMadeBox> =>
+  // originalPrice: null clears a previously set "was" price
+  adminUpdateReadyMade: (id: string, box: ReadyMadePayload): Promise<ReadyMadeBox> =>
     apiRequest<ReadyMadeBox>(`/api/admin/ready-made/${encodeURIComponent(id)}`, {
           method: 'PUT',
           body: box,
@@ -589,6 +621,14 @@ export const api = {
           body: { resolved },
           auth: true,
         }),
+
+  /** Reply to a support message; the reply shows on the customer's profile and marks it resolved. */
+  adminReplyMessage: (id: string, reply: string): Promise<ContactMessage> =>
+    apiRequest<ContactMessage>(`/api/admin/messages/${encodeURIComponent(id)}`, {
+      method: 'PATCH',
+      body: { reply },
+      auth: true,
+    }),
 
   adminCapacityReport: (): Promise<CapacityReport> =>
     apiRequest<CapacityReport>('/api/admin/capacity-report', { auth: true }),

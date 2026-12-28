@@ -157,7 +157,7 @@ export function OrderDetailCard({
                 {item.title}
               </p>
               <p className={`text-[0.6875rem] sm:text-xs ${muted}`}>
-                {tr('Single Item', 'একক পণ্য')}
+                {tr('Single Gift', 'আলাদা গিফট')}
                 {found.variant?.label ? ` · ${found.variant.label}` : ''}
                 {found.product?.company || found.product?.brand
                   ? ` · ${found.product?.company || found.product?.brand}`
@@ -240,7 +240,7 @@ export function OrderDetailCard({
               {rm.items.length > 0 && (
                 <div className="pt-1 space-y-0.5">
                   <p className={`text-[0.6875rem] font-semibold ${muted}`}>
-                    {tr('Included items:', 'ভেতরে থাকা আইটেম:')}
+                    {tr("What's inside:", 'ভেতরে যা আছে:')}
                   </p>
                   {rm.items.map((sp, i) => {
                     const { product, variant: v } = findProductAndVariant(
@@ -343,7 +343,7 @@ export function OrderDetailCard({
             {cfg.selectedProducts.length > 0 && (
               <div className="space-y-0.5">
                 <p className={`text-[0.6875rem] font-semibold ${muted}`}>
-                  {tr('Gifts inside:', 'বক্সের ভেতরের উপহার:')}
+                  {tr('Gifts inside:', 'বক্সের ভেতরে:')}
                 </p>
                 <div className="space-y-0.5 pl-0.5">
                   {cfg.selectedProducts.map((sp, i) => {
@@ -448,16 +448,16 @@ export function OrderDetailCard({
           </div>
 
           <p className={`text-xs ${muted} flex flex-wrap items-center gap-x-2 gap-y-0.5`}>
-            <span>{tr('Placed:', 'অর্ডারের সময়:')} {formatDate(order.createdAt)}</span>
+            <span>{tr('Ordered on:', 'অর্ডারের তারিখ:')} {formatDate(order.createdAt)}</span>
             <span>·</span>
             <span className="tabular-nums">
-              {num(totalUnitQty)} {tr(totalUnitQty === 1 ? 'unit' : 'units', 'টি আইটেম')}
+              {num(totalUnitQty)} {tr(totalUnitQty === 1 ? 'item' : 'items', 'টি আইটেম')}
             </span>
           </p>
         </div>
 
         <div className="text-right shrink-0">
-          <p className={`text-[0.6875rem] ${muted}`}>{tr('Grand Total', 'সর্বমোট')}</p>
+          <p className={`text-[0.6875rem] ${muted}`}>{tr('Total', 'মোট')}</p>
           <p className={`text-base sm:text-lg font-bold tabular-nums ${heading}`}>
             {formatBDT(order.grandTotal)}
           </p>
@@ -522,8 +522,12 @@ export function OrderDetailCard({
               <Clock className="w-3.5 h-3.5 shrink-0 mt-0.5" />
               <span>
                 {tr(
-                  'Pending confirmation — orders are usually confirmed within 2–4 hours.',
-                  'কনফার্মেশনের অপেক্ষায় — সাধারণত ২–৪ ঘণ্টার মধ্যে অর্ডার কনফার্ম করা হয়।'
+                  isAdmin
+                    ? 'Waiting for confirmation.'
+                    : 'Waiting for confirmation. You can cancel this order while it is Pending.',
+                  isAdmin
+                    ? 'নিশ্চিত হওয়ার অপেক্ষায়।'
+                    : 'নিশ্চিত হওয়ার অপেক্ষায়। “অপেক্ষায় আছে” অবস্থায় থাকা পর্যন্ত অর্ডারটি বাতিল করতে পারবেন।'
                 )}
               </span>
             </p>
@@ -534,7 +538,7 @@ export function OrderDetailCard({
       {/* Items Section */}
       <section className="space-y-2">
         <h3 className={`text-xs font-semibold uppercase tracking-wide ${muted}`}>
-          {tr('Ordered Items', 'অর্ডারকৃত পণ্যসমূহ')} ({num(order.items.length)})
+          {tr('Items in this order', 'অর্ডারের আইটেম')} ({num(order.items.length)})
         </h3>
         <div className="space-y-2">{order.items.map(renderItem)}</div>
       </section>
@@ -560,14 +564,14 @@ export function OrderDetailCard({
               ? tr('Inside Dhaka', 'ঢাকার ভেতরে')
               : tr('Outside Dhaka', 'ঢাকার বাইরে')}
             {order.delivery.postalCode
-              ? ` · ${tr('Postal', 'পোস্ট কোড')}: ${order.delivery.postalCode}`
+              ? ` · ${tr('Postal code', 'পোস্ট কোড')}: ${order.delivery.postalCode}`
               : ''}
           </p>
           {order.delivery.deliveryDate && (
             <p className={`flex items-center gap-1.5 ${body} pt-0.5 tabular-nums`}>
               <Calendar className="w-3 h-3 shrink-0 opacity-75" />
               <span>
-                {tr('Requested date:', 'পছন্দের তারিখ:')} {order.delivery.deliveryDate}
+                {tr('Preferred date:', 'পছন্দের তারিখ:')} {order.delivery.deliveryDate}
               </span>
             </p>
           )}
@@ -577,7 +581,7 @@ export function OrderDetailCard({
           <div className="space-y-1">
             <p className={`text-[0.6875rem] font-semibold uppercase tracking-wide ${muted} flex items-center gap-1`}>
               <User className="w-3.5 h-3.5" />
-              <span>{tr('Ordered By (Sender)', 'প্রেরক / অর্ডারকারী')}</span>
+              <span>{tr('Sender (ordered by)', 'প্রেরক (যিনি অর্ডার করেছেন)')}</span>
             </p>
             <p className={`text-sm font-semibold ${heading}`}>{order.delivery.senderName}</p>
             <a
@@ -622,7 +626,7 @@ export function OrderDetailCard({
           <span className={`text-xs font-semibold ${heading}`}>
             {getPaymentLabel(order.paymentMethod, tr)}
             {order.paymentReference ? (
-              <span className={`font-mono font-normal ${muted}`}> · Ref: {order.paymentReference}</span>
+              <span className={`font-mono font-normal ${muted}`}> · {tr('Ref', 'রেফারেন্স')}: {order.paymentReference}</span>
             ) : null}
           </span>
         </div>
@@ -654,7 +658,7 @@ export function OrderDetailCard({
             </div>
           )}
           <div className={`pt-2 mt-1 border-t ${divider} flex items-center justify-between gap-2`}>
-            <dt className={`font-semibold ${heading}`}>{tr('Grand Total', 'সর্বমোট')}</dt>
+            <dt className={`font-semibold ${heading}`}>{tr('Total', 'মোট')}</dt>
             <dd className={`text-base font-bold tabular-nums ${heading}`}>
               {formatBDT(order.grandTotal)}
             </dd>

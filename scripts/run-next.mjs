@@ -7,7 +7,8 @@ const nextBin = require.resolve('next/dist/bin/next');
 const [, , mode = 'dev', ...rawArgs] = process.argv;
 
 let port = '3000';
-let hostname = '0.0.0.0';
+// Local only by default; pass --host 0.0.0.0 to test from a phone on the same Wi-Fi.
+let hostname = 'localhost';
 const passthrough = [];
 
 for (let i = 0; i < rawArgs.length; i++) {
@@ -17,9 +18,9 @@ for (let i = 0; i < rawArgs.length; i++) {
       hostname = rawArgs[++i];
     }
   } else if (arg.startsWith('--host=')) {
-    hostname = arg.slice('--host='.length) || '0.0.0.0';
+    hostname = arg.slice('--host='.length) || 'localhost';
   } else if (arg.startsWith('--hostname=')) {
-    hostname = arg.slice('--hostname='.length) || '0.0.0.0';
+    hostname = arg.slice('--hostname='.length) || 'localhost';
   } else if (arg === '--port' || arg === '-p') {
     if (i + 1 < rawArgs.length && !rawArgs[i + 1].startsWith('-')) {
       port = rawArgs[++i];

@@ -75,11 +75,11 @@ export function ReadyMadeView() {
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
       <div className="pb-6 border-b border-[#E7DDD5] space-y-5">
         <SectionHeader
-          eyebrow={tr('Curated Sets', 'বাছাইকৃত সেট')}
+          eyebrow={tr('Gift Sets', 'গিফট সেট')}
           title={tr('Ready-Made Gift Boxes', 'রেডি-মেড গিফট বক্স')}
           description={tr(
-            'Professionally composed editions ready to order immediately, or open any set inside the Gift Box Builder to swap ribbons, paper, or items.',
-            'সরাসরি অর্ডারের জন্য তৈরি সুন্দর গিফট বক্স — অথবা বিল্ডারে খুলে রিবন, পেপার বা ভেতরের যেকোনো আইটেম পরিবর্তন করে নিন।'
+            'Order any box as it is, or open it in the builder to change the box, paper, ribbon or gifts.',
+            'যেকোনো বক্স যেমন আছে তেমনই অর্ডার করুন, অথবা বিল্ডারে খুলে বক্স, পেপার, রিবন বা উপহার বদলে নিন।'
           )}
           as="h1"
         />
