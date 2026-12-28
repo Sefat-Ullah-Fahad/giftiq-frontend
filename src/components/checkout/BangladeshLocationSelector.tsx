@@ -458,7 +458,7 @@ export function BangladeshLocationSelector({
           <label className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 text-xs font-medium text-[#5A514D] mb-1">
             <span>{tr('Division *', 'বিভাগ *')}</span>
             {core && (
-              <span className="text-[10px] text-[#8E817A] tabular-nums">
+              <span className="text-[0.625rem] text-[#8E817A] tabular-nums">
                 {num(core.divisions.length)} {tr('divisions', 'টি বিভাগ')}
               </span>
             )}
@@ -487,7 +487,7 @@ export function BangladeshLocationSelector({
           <label className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 text-xs font-medium text-[#5A514D] mb-1">
             <span>{tr('District / Zila *', 'জেলা *')}</span>
             {districtsInDivision.length > 0 && (
-              <span className="text-[10px] text-[#8E817A] tabular-nums">
+              <span className="text-[0.625rem] text-[#8E817A] tabular-nums">
                 {num(districtsInDivision.length)} {tr('districts', 'টি জেলা')}
               </span>
             )}
@@ -556,7 +556,7 @@ export function BangladeshLocationSelector({
               <label className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 text-xs font-medium text-[#5A514D] mb-1">
                 <span>{tr('City Corporation *', 'সিটি কর্পোরেশন *')}</span>
                 {selectedCityCorpSummary && (
-                  <span className="text-[10px] text-[#8E817A] tabular-nums">
+                  <span className="text-[0.625rem] text-[#8E817A] tabular-nums">
                     {num(selectedCityCorpSummary.wardCount)} {tr('wards', 'টি ওয়ার্ড')}
                   </span>
                 )}
@@ -625,7 +625,7 @@ export function BangladeshLocationSelector({
                         <span className="text-xs font-medium text-[#231F20] min-w-0 break-words">
                           {bilingual(m.areaEn, m.areaBn)}
                         </span>
-                        <span className="text-[10px] font-semibold text-[#B86B77] bg-[#F7ECEE] px-2 py-0.5 rounded-md shrink-0 tabular-nums">
+                        <span className="text-[0.625rem] font-semibold text-[#B86B77] bg-[#F7ECEE] px-2 py-0.5 rounded-md shrink-0 tabular-nums">
                           {tr(`Ward ${m.ward}`, `ওয়ার্ড ${num(m.ward)}`)}
                         </span>
                       </button>
@@ -642,7 +642,7 @@ export function BangladeshLocationSelector({
               <label className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 text-xs font-medium text-[#5A514D] mb-1">
                 <span>{tr('Thana / Police Station', 'থানা')}</span>
                 {selectedCityCorpDetail && (
-                  <span className="text-[10px] text-[#8E817A] tabular-nums">
+                  <span className="text-[0.625rem] text-[#8E817A] tabular-nums">
                     {num(selectedCityCorpDetail.thanas.length)} {tr('thanas', 'টি থানা')}
                   </span>
                 )}
@@ -666,7 +666,7 @@ export function BangladeshLocationSelector({
               <label className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 text-xs font-medium text-[#5A514D] mb-1">
                 <span>{tr('Ward *', 'ওয়ার্ড *')}</span>
                 {visibleWards.length > 0 && (
-                  <span className="text-[10px] text-[#8E817A] tabular-nums">
+                  <span className="text-[0.625rem] text-[#8E817A] tabular-nums">
                     {num(visibleWards.length)} {tr('wards', 'টি ওয়ার্ড')}
                   </span>
                 )}
@@ -697,7 +697,7 @@ export function BangladeshLocationSelector({
             <label className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 text-xs font-medium text-[#5A514D] mb-1">
               <span>{tr('Area / Place Name *', 'এলাকা / মহল্লা *')}</span>
               {selectedWardObj && (
-                <span className="text-[10px] text-[#8E817A] tabular-nums shrink-0">
+                <span className="text-[0.625rem] text-[#8E817A] tabular-nums shrink-0">
                   {num(selectedWardObj.areas.length)} {tr('places', 'টি স্থান')}
                 </span>
               )}
@@ -735,7 +735,7 @@ export function BangladeshLocationSelector({
               )}
             </Select>
             {selectedWardObj && (
-              <p className="mt-1.5 text-[11px] text-[#6F6561] leading-snug break-words">
+              <p className="mt-1.5 text-[0.6875rem] text-[#6F6561] leading-snug break-words">
                 <span className="font-medium text-[#5A514D]">
                   {tr(`Ward ${selectedWardObj.ward}:`, `ওয়ার্ড ${num(selectedWardObj.ward)}:`)}
                 </span>{' '}
@@ -762,7 +762,7 @@ export function BangladeshLocationSelector({
             <label className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 text-xs font-medium text-[#5A514D] mb-1">
               <span>{tr('Thana / Upazila *', 'থানা / উপজেলা *')}</span>
               {upazilasInDistrict.length > 0 && (
-                <span className="text-[10px] text-[#8E817A] tabular-nums shrink-0">
+                <span className="text-[0.625rem] text-[#8E817A] tabular-nums shrink-0">
                   {num(upazilasInDistrict.length)}
                 </span>
               )}
@@ -787,7 +787,7 @@ export function BangladeshLocationSelector({
             <label className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 text-xs font-medium text-[#5A514D] mb-1">
               <span>{tr('Union / Pourashava *', 'ইউনিয়ন / পৌরসভা *')}</span>
               {selectedUpazila && unionsMap && (
-                <span className="text-[10px] text-[#8E817A] tabular-nums shrink-0">
+                <span className="text-[0.625rem] text-[#8E817A] tabular-nums shrink-0">
                   {num(unionsInUpazila.length)} {tr('unions', 'টি ইউনিয়ন')}
                 </span>
               )}
@@ -826,7 +826,7 @@ export function BangladeshLocationSelector({
           <div className="min-w-0">
             <label className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 text-xs font-medium text-[#5A514D] mb-1">
               <span>{tr('Ward *', 'ওয়ার্ড *')}</span>
-              <span className="text-[10px] text-[#8E817A] tabular-nums shrink-0">{tr('1–9', '১–৯')}</span>
+              <span className="text-[0.625rem] text-[#8E817A] tabular-nums shrink-0">{tr('1–9', '১–৯')}</span>
             </label>
             <Select
               required
@@ -846,7 +846,7 @@ export function BangladeshLocationSelector({
                 </option>
               ))}
             </Select>
-            <p className="mt-1 text-[10px] text-[#8E817A] leading-tight break-words">
+            <p className="mt-1 text-[0.625rem] text-[#8E817A] leading-tight break-words">
               {tr(
                 'Union wards use 1–9; enter village/para in Exact Location.',
                 'ইউনিয়নের ওয়ার্ড ১–৯; সঠিক ঠিকানায় গ্রাম বা পাড়ার নাম লিখুন।'

@@ -110,7 +110,7 @@ export const Header = memo(function Header() {
 
           <nav
             aria-label={tr('Primary navigation', 'প্রধান মেনু')}
-            className="hidden lg:flex items-center lg:gap-5 xl:gap-7 text-sm xl:text-[15px] font-medium text-[#5A514D] min-w-0"
+            className="hidden lg:flex items-center lg:gap-5 xl:gap-7 text-sm xl:text-[0.9375rem] font-medium text-[#5A514D] min-w-0"
           >
             {navLinks.map((item) => {
               const active =
@@ -343,7 +343,7 @@ export const Header = memo(function Header() {
                       key={item.route}
                       href={routeToHref(item.route)}
                       onClick={closeMobile}
-                      className={`block w-full text-left px-3.5 py-3 rounded-xl text-[15px] font-medium transition-colors ${
+                      className={`block w-full text-left px-3.5 py-3 rounded-xl text-[0.9375rem] font-medium transition-colors ${
                         route === item.route
                           ? 'bg-[#F7ECEE] text-[#231F20]'
                           : 'text-[#5A514D] hover:bg-[#F4EDE7]'
@@ -359,7 +359,7 @@ export const Header = memo(function Header() {
                     <Link
                       href="/account"
                       onClick={closeMobile}
-                      className="flex items-center gap-2.5 w-full px-3.5 py-3 rounded-xl text-[15px] font-medium text-[#231F20] hover:bg-[#F4EDE7] transition-colors"
+                      className="flex items-center gap-2.5 w-full px-3.5 py-3 rounded-xl text-[0.9375rem] font-medium text-[#231F20] hover:bg-[#F4EDE7] transition-colors"
                     >
                       <User className="w-4 h-4 text-[#6F6561]" />
                       <span>{tr('My Profile & Orders', 'প্রোফাইল ও অর্ডার')}</span>
@@ -368,7 +368,7 @@ export const Header = memo(function Header() {
                       <Link
                         href="/admin"
                         onClick={closeMobile}
-                        className="flex items-center gap-2.5 w-full px-3.5 py-3 rounded-xl text-[15px] font-medium text-[#231F20] hover:bg-[#F4EDE7] transition-colors"
+                        className="flex items-center gap-2.5 w-full px-3.5 py-3 rounded-xl text-[0.9375rem] font-medium text-[#231F20] hover:bg-[#F4EDE7] transition-colors"
                       >
                         <LayoutDashboard className="w-4 h-4 text-[#6F6561]" />
                         <span>{tr('Dashboard', 'ড্যাশবোর্ড')}</span>
@@ -381,7 +381,7 @@ export const Header = memo(function Header() {
                         await logout();
                         navigate('home');
                       }}
-                      className="flex items-center gap-2.5 w-full px-3.5 py-3 rounded-xl text-[15px] font-medium text-[#9E3D47] hover:bg-[#FDF2F3] transition-colors cursor-pointer"
+                      className="flex items-center gap-2.5 w-full px-3.5 py-3 rounded-xl text-[0.9375rem] font-medium text-[#9E3D47] hover:bg-[#FDF2F3] transition-colors cursor-pointer"
                     >
                       <LogOut className="w-4 h-4" />
                       <span>{tr('Logout', 'লগআউট')}</span>

@@ -3,7 +3,7 @@
 import { Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { ShopView } from '@/components/views/ShopView';
-import { LoadingSpinner } from '@/components/ui';
+import { PageLoader } from '@/components/ui';
 
 function ShopRouteContent() {
   const searchParams = useSearchParams();
@@ -13,7 +13,7 @@ function ShopRouteContent() {
 
 export default function ShopPage() {
   return (
-    <Suspense fallback={<LoadingSpinner label="Loading gifts…" />}>
+    <Suspense fallback={<PageLoader />}>
       <ShopRouteContent />
     </Suspense>
   );

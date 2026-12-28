@@ -7,7 +7,7 @@ import { useLanguage } from '@/context/LanguageContext';
 import { findProductAndVariant } from '@/lib/format';
 import { DEFAULT_COUPON } from '@/lib/i18n';
 import { GiftBoxPreview } from '@/components/GiftBoxPreview';
-import { Button, Card, EmptyState, IconButton, Input, PriceText, QuantityStepper } from '@/components/ui';
+import { Button, Card, CatalogPending, EmptyState, IconButton, Input, PriceText, QuantityStepper } from '@/components/ui';
 
 export function CartView() {
   const {
@@ -29,7 +29,7 @@ export function CartView() {
   const [applying, setApplying] = useState(false);
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
 
-  if (!catalog) return null;
+  if (!catalog) return <CatalogPending />;
 
   const handleApplyCoupon = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -112,7 +112,7 @@ export function CartView() {
                   <div className="flex-1 min-w-0">
                     <div className="flex items-start justify-between gap-4">
                       <div className="min-w-0">
-                        <p className="text-[11px] text-[#8A756E]">
+                        <p className="text-[0.6875rem] text-[#8A756E]">
                           {entry.type === 'custom-box'
                             ? tr('Custom Gift Box', 'কাস্টম গিফট বক্স')
                             : entry.type === 'ready-made'
@@ -266,7 +266,7 @@ export function CartView() {
             {tr('Proceed to Checkout', 'চেকআউট করুন')}
           </Button>
 
-          {catalog.delivery.freeDeliveryThreshold > 0 && (<p className="text-[11px] text-[#6F6561] text-center">
+          {catalog.delivery.freeDeliveryThreshold > 0 && (<p className="text-[0.6875rem] text-[#6F6561] text-center">
             {tr(
               `Free Dhaka delivery on orders above ${price(catalog.delivery.freeDeliveryThreshold)}.`,
               `${price(catalog.delivery.freeDeliveryThreshold)}-এর বেশি অর্ডারে ঢাকা জুড়ে ফ্রি ডেলিভারি।`
@@ -279,7 +279,7 @@ export function CartView() {
       <div className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/98 backdrop-blur-md border-t border-[#E7DDD5] shadow-[0_-6px_24px_rgba(35,31,32,0.08)] px-4 py-3 pb-safe">
         <div className="flex items-center justify-between gap-3">
           <div>
-            <p className="text-[11px] text-[#6F6561]">{tr('Estimated total', 'আনুমানিক মোট')}</p>
+            <p className="text-[0.6875rem] text-[#6F6561]">{tr('Estimated total', 'আনুমানিক মোট')}</p>
             <PriceText amount={estimatedTotal} size="lg" className="font-bold leading-tight" />
           </div>
           <Button

@@ -156,14 +156,14 @@ export function OrderDetailCard({
               <p className={`text-xs sm:text-sm font-semibold ${heading} break-words`}>
                 {item.title}
               </p>
-              <p className={`text-[11px] sm:text-xs ${muted}`}>
+              <p className={`text-[0.6875rem] sm:text-xs ${muted}`}>
                 {tr('Single Item', 'একক পণ্য')}
                 {found.variant?.label ? ` · ${found.variant.label}` : ''}
                 {found.product?.company || found.product?.brand
                   ? ` · ${found.product?.company || found.product?.brand}`
                   : ''}
               </p>
-              <p className={`text-[11px] sm:text-xs ${muted} tabular-nums`}>
+              <p className={`text-[0.6875rem] sm:text-xs ${muted} tabular-nums`}>
                 {num(item.quantity)} × {formatBDT(item.unitPrice)}
               </p>
             </div>
@@ -197,11 +197,11 @@ export function OrderDetailCard({
                 <p className={`text-xs sm:text-sm font-semibold ${heading} break-words`}>
                   {item.title}
                 </p>
-                <p className={`text-[11px] sm:text-xs ${muted}`}>
+                <p className={`text-[0.6875rem] sm:text-xs ${muted}`}>
                   {tr('Ready-Made Gift Box', 'রেডি-মেড গিফট বক্স')}
                   {rm?.occasion ? ` · ${rm.occasion}` : ''}
                 </p>
-                <p className={`text-[11px] sm:text-xs ${muted} tabular-nums`}>
+                <p className={`text-[0.6875rem] sm:text-xs ${muted} tabular-nums`}>
                   {num(item.quantity)} × {formatBDT(item.unitPrice)}
                 </p>
               </div>
@@ -239,7 +239,7 @@ export function OrderDetailCard({
 
               {rm.items.length > 0 && (
                 <div className="pt-1 space-y-0.5">
-                  <p className={`text-[11px] font-semibold ${muted}`}>
+                  <p className={`text-[0.6875rem] font-semibold ${muted}`}>
                     {tr('Included items:', 'ভেতরে থাকা আইটেম:')}
                   </p>
                   {rm.items.map((sp, i) => {
@@ -294,11 +294,11 @@ export function OrderDetailCard({
               <p className={`text-xs sm:text-sm font-semibold ${heading} break-words`}>
                 {item.title}
               </p>
-              <p className={`text-[11px] sm:text-xs ${muted}`}>
+              <p className={`text-[0.6875rem] sm:text-xs ${muted}`}>
                 {tr('Custom Gift Box', 'কাস্টম গিফট বক্স')}
                 {cfg ? ` · ${num(cfg.selectedProducts.length)} ${tr('gifts', 'টি গিফট')}` : ''}
               </p>
-              <p className={`text-[11px] sm:text-xs ${muted} tabular-nums`}>
+              <p className={`text-[0.6875rem] sm:text-xs ${muted} tabular-nums`}>
                 {num(item.quantity)} × {formatBDT(item.unitPrice)}
               </p>
             </div>
@@ -342,7 +342,7 @@ export function OrderDetailCard({
 
             {cfg.selectedProducts.length > 0 && (
               <div className="space-y-0.5">
-                <p className={`text-[11px] font-semibold ${muted}`}>
+                <p className={`text-[0.6875rem] font-semibold ${muted}`}>
                   {tr('Gifts inside:', 'বক্সের ভেতরের উপহার:')}
                 </p>
                 <div className="space-y-0.5 pl-0.5">
@@ -366,7 +366,7 @@ export function OrderDetailCard({
 
             {cfg.packagingExtras && cfg.packagingExtras.length > 0 && (
               <div className="space-y-0.5">
-                <p className={`text-[11px] font-semibold ${muted}`}>
+                <p className={`text-[0.6875rem] font-semibold ${muted}`}>
                   {tr('Packaging extras:', 'অতিরিক্ত প্যাকেজিং:')}
                 </p>
                 {cfg.packagingExtras.map((sp, i) => {
@@ -388,7 +388,7 @@ export function OrderDetailCard({
 
             {(cfg.messageCard?.message || cfg.messageCard?.toName || cfg.messageCard?.fromName) && (
               <div className={`p-2.5 rounded-lg bg-white border ${divider} space-y-1`}>
-                <p className={`text-[11px] font-semibold ${muted} flex items-center gap-1`}>
+                <p className={`text-[0.6875rem] font-semibold ${muted} flex items-center gap-1`}>
                   <Mail className="w-3 h-3" />
                   <span>
                     {tr('Message Card', 'মেসেজ কার্ড')}
@@ -431,14 +431,14 @@ export function OrderDetailCard({
             <button
               type="button"
               onClick={handleCopyOrderNo}
-              className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-medium border ${divider} bg-white ${muted} hover:${heading} cursor-pointer transition-colors`}
+              className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[0.6875rem] font-medium border ${divider} bg-white ${muted} hover:${heading} cursor-pointer transition-colors`}
               aria-label={tr('Copy order number', 'অর্ডার নম্বর কপি করুন')}
             >
               {copied ? <Check className="w-3 h-3 text-[#166534]" /> : <Copy className="w-3 h-3" />}
               <span>{copied ? tr('Copied', 'কপি হয়েছে') : tr('Copy', 'কপি')}</span>
             </button>
             <span
-              className={`text-[11px] font-semibold px-2.5 py-0.5 rounded-md border ${getStatusTone(
+              className={`text-[0.6875rem] font-semibold px-2.5 py-0.5 rounded-md border ${getStatusTone(
                 order.status,
                 isAdmin
               )}`}
@@ -457,7 +457,7 @@ export function OrderDetailCard({
         </div>
 
         <div className="text-right shrink-0">
-          <p className={`text-[11px] ${muted}`}>{tr('Grand Total', 'সর্বমোট')}</p>
+          <p className={`text-[0.6875rem] ${muted}`}>{tr('Grand Total', 'সর্বমোট')}</p>
           <p className={`text-base sm:text-lg font-bold tabular-nums ${heading}`}>
             {formatBDT(order.grandTotal)}
           </p>
@@ -480,7 +480,7 @@ export function OrderDetailCard({
         </div>
       ) : (
         <div className={`p-3 rounded-xl border ${surface} space-y-2`}>
-          <p className={`text-[11px] font-semibold ${muted} flex items-center gap-1.5`}>
+          <p className={`text-[0.6875rem] font-semibold ${muted} flex items-center gap-1.5`}>
             <Truck className="w-3.5 h-3.5" />
             <span>{tr('Order Progress', 'অর্ডারের অগ্রগতি')}</span>
           </p>
@@ -502,7 +502,7 @@ export function OrderDetailCard({
                     }`}
                   />
                   <p
-                    className={`text-[10px] leading-tight truncate ${
+                    className={`text-[0.625rem] leading-tight truncate ${
                       isCurrent
                         ? `font-semibold ${heading}`
                         : reached
@@ -518,7 +518,7 @@ export function OrderDetailCard({
             })}
           </div>
           {order.status === 'Pending' && (
-            <p className="flex items-start gap-1.5 text-[11px] text-[#7D4B12] pt-1">
+            <p className="flex items-start gap-1.5 text-[0.6875rem] text-[#7D4B12] pt-1">
               <Clock className="w-3.5 h-3.5 shrink-0 mt-0.5" />
               <span>
                 {tr(
@@ -542,7 +542,7 @@ export function OrderDetailCard({
       {/* Delivery & People Info */}
       <section className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <div className={`p-3 rounded-xl border ${surface} space-y-1.5 text-xs`}>
-          <p className={`text-[11px] font-semibold uppercase tracking-wide ${muted} flex items-center gap-1`}>
+          <p className={`text-[0.6875rem] font-semibold uppercase tracking-wide ${muted} flex items-center gap-1`}>
             <MapPin className="w-3.5 h-3.5" />
             <span>{tr('Recipient & Delivery', 'প্রাপক ও ডেলিভারি')}</span>
           </p>
@@ -575,7 +575,7 @@ export function OrderDetailCard({
 
         <div className={`p-3 rounded-xl border ${surface} space-y-2 text-xs`}>
           <div className="space-y-1">
-            <p className={`text-[11px] font-semibold uppercase tracking-wide ${muted} flex items-center gap-1`}>
+            <p className={`text-[0.6875rem] font-semibold uppercase tracking-wide ${muted} flex items-center gap-1`}>
               <User className="w-3.5 h-3.5" />
               <span>{tr('Ordered By (Sender)', 'প্রেরক / অর্ডারকারী')}</span>
             </p>
@@ -591,7 +591,7 @@ export function OrderDetailCard({
 
           {order.delivery.instructions && (
             <div className={`pt-2 border-t ${divider} space-y-0.5`}>
-              <p className={`text-[11px] font-semibold ${muted} flex items-center gap-1`}>
+              <p className={`text-[0.6875rem] font-semibold ${muted} flex items-center gap-1`}>
                 <StickyNote className="w-3 h-3" />
                 <span>{tr('Delivery Note', 'ডেলিভারি নোট')}</span>
               </p>
@@ -603,7 +603,7 @@ export function OrderDetailCard({
 
           {order.notes && (
             <div className={`pt-2 border-t ${divider} space-y-0.5`}>
-              <p className={`text-[11px] font-semibold ${muted}`}>
+              <p className={`text-[0.6875rem] font-semibold ${muted}`}>
                 {tr('Order Note', 'অর্ডার নোট')}
               </p>
               <p className={`${body} leading-relaxed break-words`}>{order.notes}</p>

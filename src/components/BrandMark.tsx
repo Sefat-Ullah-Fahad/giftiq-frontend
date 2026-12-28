@@ -22,7 +22,7 @@ export const BrandMark = memo(function BrandMark({
   size = 'md',
   showWordmark = true,
   hideWordmarkOnMobile = false,
-  wordmarkClassName = 'text-base sm:text-[17px] lg:text-[19px]',
+  wordmarkClassName = 'text-base sm:text-[1.0625rem] lg:text-[1.1875rem]',
   className = '',
 }: BrandMarkProps) {
   const wordmarkVisibility = hideWordmarkOnMobile ? 'hidden sm:inline-flex' : 'inline-flex';

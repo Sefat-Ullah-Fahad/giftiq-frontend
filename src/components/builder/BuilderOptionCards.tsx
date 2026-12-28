@@ -43,7 +43,7 @@ export const WrapPaperCard = memo(function WrapPaperCard({
           />
         )}
         {paper.price === 0 && (
-          <span className="absolute top-2 left-2 px-2 py-0.5 text-[10px] font-semibold bg-white/95 text-[#231F20] rounded shadow-xs">
+          <span className="absolute top-2 left-2 px-2 py-0.5 text-[0.625rem] font-semibold bg-white/95 text-[#231F20] rounded shadow-xs">
             Free
           </span>
         )}
@@ -54,7 +54,7 @@ export const WrapPaperCard = memo(function WrapPaperCard({
         )}
       </div>
       <div className="p-2.5 sm:p-3.5 flex flex-col flex-1 min-w-0">
-        <p className="text-[10px] sm:text-[11px] text-[#6F6561] truncate">{paper.color}</p>
+        <p className="text-[0.625rem] sm:text-[0.6875rem] text-[#6F6561] truncate">{paper.color}</p>
         <h3 className="text-xs sm:text-sm font-semibold text-[#231F20] mt-0.5 break-words">{paper.name}</h3>
         <div className="mt-auto pt-2">
           <PriceText amount={paper.price} size="sm" freeLabel="Complimentary" />
@@ -133,7 +133,7 @@ export const RibbonColorSwatch = memo(function RibbonColorSwatch({
       >
         {selected && <Check className="w-4 h-4" style={{ color: light ? '#231F20' : '#FFFFFF' }} />}
       </span>
-      <span className="text-[11px] font-medium text-[#231F20] text-center leading-tight break-words">
+      <span className="text-[0.6875rem] font-medium text-[#231F20] text-center leading-tight break-words">
         {color.name}
       </span>
     </button>
@@ -181,7 +181,7 @@ export const BowStyleCard = memo(function BowStyleCard({
         )}
         {selectedRibbonColor && (
           <span
-            className="absolute bottom-2 left-2 max-w-[calc(100%-1rem)] inline-flex items-center gap-1 px-2 py-0.5 rounded bg-white/90 text-[10px] font-medium text-[#231F20] shadow-xs"
+            className="absolute bottom-2 left-2 max-w-[calc(100%-1rem)] inline-flex items-center gap-1 px-2 py-0.5 rounded bg-white/90 text-[0.625rem] font-medium text-[#231F20] shadow-xs"
             title={`Crafted in ${selectedRibbonColor.name}`}
           >
             <span
@@ -194,7 +194,7 @@ export const BowStyleCard = memo(function BowStyleCard({
       </div>
       <div className="p-2.5 sm:p-3.5 flex flex-col flex-1 items-center min-w-0">
         <p className="text-xs sm:text-sm font-semibold text-[#231F20] break-words">{bow.name}</p>
-        <p className="mt-0.5 text-[10px] sm:text-[11px] text-[#6F6561] flex-1 break-words">{bow.description}</p>
+        <p className="mt-0.5 text-[0.625rem] sm:text-[0.6875rem] text-[#6F6561] flex-1 break-words">{bow.description}</p>
         <div className="mt-2">
           <PriceText amount={bow.price} size="sm" />
         </div>

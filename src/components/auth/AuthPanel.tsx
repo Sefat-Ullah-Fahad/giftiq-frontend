@@ -1,11 +1,12 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
-import { Mail, Phone, ShieldCheck } from 'lucide-react';
+import React, { useEffect, useId, useState } from 'react';
+import { motion } from 'framer-motion';
+import { AlertCircle, Eye, EyeOff, Gift, Lock, Mail, Phone, ShieldCheck, User } from 'lucide-react';
 import { useStore } from '@/context/StoreContext';
 import { useLanguage } from '@/context/LanguageContext';
 import type { UserProfile } from '@/types';
-import { Button, Input } from '@/components/ui';
+import { Button } from '@/components/ui';
 
 interface AuthPanelProps {
   title?: string;
@@ -16,6 +17,62 @@ interface AuthPanelProps {
   className?: string;
 }
 
+/** A labelled input with a leading icon and an optional trailing control. */
+function AuthField({
+  label,
+  icon: Icon,
+  hint,
+  trailing,
+  ...inputProps
+}: React.InputHTMLAttributes<HTMLInputElement> & {
+  label: string;
+  icon: React.ComponentType<{ className?: string }>;
+  hint?: string;
+  trailing?: React.ReactNode;
+}) {
+  const id = useId();
+  return (
+    <div className="min-w-0">
+      <label htmlFor={id} className="block text-[0.8125rem] font-medium text-[#4A423F] mb-1.5">
+        {label}
+      </label>
+      <div className="relative">
+        <Icon className="w-[18px] h-[18px] text-[#A0938D] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+        <input
+          id={id}
+          {...inputProps}
+          className={`w-full min-w-0 h-12 pl-11 ${trailing ? 'pr-12' : 'pr-4'} text-[0.9375rem] bg-[#FDFBF9] border border-[#E2D7CE] rounded-xl text-[#231F20] placeholder:text-[#B3A8A2] transition-colors hover:border-[#D2C3B8] focus:bg-white focus:border-[#B86B77] focus:outline-none focus:ring-4 focus:ring-[#B86B77]/10`}
+        />
+        {trailing && <div className="absolute right-1.5 top-1/2 -translate-y-1/2">{trailing}</div>}
+      </div>
+      {hint && <p className="mt-1 text-[0.71875rem] text-[#8A7E79]">{hint}</p>}
+    </div>
+  );
+}
+
+function GoogleIcon() {
+  return (
+    <svg className="w-[18px] h-[18px] shrink-0" viewBox="0 0 24 24" aria-hidden="true">
+      <path
+        fill="#4285F4"
+        d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
+      />
+      <path
+        fill="#34A853"
+        d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"
+      />
+      <path
+        fill="#FBBC05"
+        d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"
+      />
+      <path
+        fill="#EA4335"
+        d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"
+      />
+    </svg>
+  );
+}
+
 export function AuthPanel({
   title,
   subtitle,
@@ -24,40 +81,33 @@ export function AuthPanel({
   onSuccess,
   className = '',
 }: AuthPanelProps) {
-  const { login, loginWithPhone, registerWithPhone, loginWithGoogle, register, notify } =
-    useStore();
+  const { login, loginWithPhone, registerWithPhone, loginWithGoogle, register, notify } = useStore();
   const { tr } = useLanguage();
+  const switchId = useId();
 
   const [mode, setMode] = useState<'login' | 'register'>(initialMode);
   const [method, setMethod] = useState<'email' | 'phone'>('email');
+  const [showPassword, setShowPassword] = useState(false);
 
   useEffect(() => {
     setMode(initialMode);
   }, [initialMode]);
 
-  const [emailForm, setEmailForm] = useState({
-    name: '',
-    email: '',
-    phone: '',
-    password: '',
-  });
-  const [phoneForm, setPhoneForm] = useState({
-    name: '',
-    phone: '',
-    email: '',
-    password: '',
-  });
+  const [emailForm, setEmailForm] = useState({ name: '', email: '', phone: '', password: '' });
+  const [phoneForm, setPhoneForm] = useState({ name: '', phone: '', email: '', password: '' });
 
   const [error, setError] = useState<string | null>(null);
-  const [submitting, setSubmitting] = useState(false);
+  const [submitting, setSubmitting] = useState<'form' | 'google' | null>(null);
+
+  const switchMode = (next: 'login' | 'register') => {
+    setMode(next);
+    setError(null);
+  };
 
   const finishAuth = (loggedUser: UserProfile, isNew: boolean) => {
     notify(
       isNew
-        ? tr(
-            `Account created for ${loggedUser.name}.`,
-            `${loggedUser.name}-এর অ্যাকাউন্ট তৈরি হয়েছে।`
-          )
+        ? tr(`Account created for ${loggedUser.name}.`, `${loggedUser.name}-এর অ্যাকাউন্ট তৈরি হয়েছে।`)
         : tr(`Welcome back, ${loggedUser.name}.`, `স্বাগতম, ${loggedUser.name}।`),
       'success'
     );
@@ -66,331 +116,315 @@ export function AuthPanel({
 
   const handleGoogleSignIn = async () => {
     setError(null);
-    setSubmitting(true);
+    setSubmitting('google');
     try {
       const logged = await loginWithGoogle();
       finishAuth(logged, false);
     } catch (err) {
-      setError(
-        err instanceof Error
-          ? err.message
-          : tr('Google sign-in failed.', 'গুগল সাইন ইন সম্পন্ন করা যায়নি।')
-      );
+      setError(err instanceof Error ? err.message : tr('Google sign-in failed.', 'গুগল সাইন ইন সম্পন্ন করা যায়নি।'));
     } finally {
-      setSubmitting(false);
+      setSubmitting(null);
     }
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
-    setSubmitting(true);
+    setSubmitting('form');
     try {
       if (method === 'email') {
         if (mode === 'login') {
-          const logged = await login(emailForm.email, emailForm.password);
-          finishAuth(logged, false);
+          finishAuth(await login(emailForm.email, emailForm.password), false);
         } else {
-          const created = await register(emailForm);
-          finishAuth(created, true);
+          finishAuth(await register(emailForm), true);
         }
+      } else if (mode === 'login') {
+        finishAuth(await loginWithPhone(phoneForm.phone, phoneForm.password), false);
       } else {
-        if (mode === 'login') {
-          const logged = await loginWithPhone(phoneForm.phone, phoneForm.password);
-          finishAuth(logged, false);
-        } else {
-          const created = await registerWithPhone({
-            name: phoneForm.name,
-            phone: phoneForm.phone,
-            password: phoneForm.password,
-            email: phoneForm.email || undefined,
-          });
-          finishAuth(created, true);
-        }
+        const created = await registerWithPhone({
+          name: phoneForm.name,
+          phone: phoneForm.phone,
+          password: phoneForm.password,
+          email: phoneForm.email || undefined,
+        });
+        finishAuth(created, true);
       }
     } catch (err) {
-      setError(
-        err instanceof Error
-          ? err.message
-          : tr('Authentication failed.', 'লগইন সম্পন্ন করা যায়নি।')
-      );
+      setError(err instanceof Error ? err.message : tr('Authentication failed.', 'লগইন সম্পন্ন করা যায়নি।'));
     } finally {
-      setSubmitting(false);
+      setSubmitting(null);
     }
   };
 
+  const isLogin = mode === 'login';
+  const busy = submitting !== null;
+  const passwordToggle = (
+    <button
+      type="button"
+      onClick={() => setShowPassword((v) => !v)}
+      aria-label={showPassword ? tr('Hide password', 'পাসওয়ার্ড লুকান') : tr('Show password', 'পাসওয়ার্ড দেখান')}
+      aria-pressed={showPassword}
+      className="w-9 h-9 inline-flex items-center justify-center rounded-lg text-[#8A7E79] hover:text-[#231F20] hover:bg-[#F4EDE7] transition-colors cursor-pointer"
+    >
+      {showPassword ? <EyeOff className="w-[18px] h-[18px]" /> : <Eye className="w-[18px] h-[18px]" />}
+    </button>
+  );
+
+  const segmentClass = (active: boolean) =>
+    `relative z-10 flex items-center justify-center gap-1.5 h-10 rounded-[10px] text-[0.8125rem] font-semibold transition-colors cursor-pointer ${
+      active ? 'text-[#231F20]' : 'text-[#7D726E] hover:text-[#231F20]'
+    }`;
+
   return (
     <div
-      className={`bg-white border border-[#E7DDD5] rounded-2xl p-4 sm:p-6 space-y-4 ${className}`}
+      className={`bg-white border border-[#E7DDD5] rounded-3xl p-5 sm:p-8 shadow-[0_24px_60px_-36px_rgba(35,31,32,0.35)] ${className}`}
     >
+      {/* Heading */}
       <div className="text-center">
-        <h2 className="font-display text-2xl sm:text-3xl font-semibold text-[#231F20]">
-          {title ||
-            (mode === 'login'
-              ? tr('Sign In', 'সাইন ইন')
-              : tr('Create Account', 'অ্যাকাউন্ট তৈরি করুন'))}
+        <span className="mx-auto mb-4 w-12 h-12 rounded-2xl bg-[#F7ECEE] text-[#B86B77] flex items-center justify-center">
+          <Gift className="w-6 h-6" />
+        </span>
+        <h2 className="font-display text-[1.625rem] sm:text-[1.875rem] font-semibold text-[#231F20] text-balance">
+          {title || (isLogin ? tr('Welcome back', 'আবার স্বাগতম') : tr('Create your account', 'আপনার অ্যাকাউন্ট তৈরি করুন'))}
         </h2>
-        <p className="mt-1.5 text-xs sm:text-sm text-[#6F6561]">
+        <p className="mt-2 text-sm text-[#6F6561] leading-relaxed text-balance">
           {subtitle ||
-            tr(
-              'Sign in with Google, mobile number, or Gmail to place orders and view order status.',
-              'অর্ডার করতে ও অর্ডারের অবস্থা দেখতে গুগল, মোবাইল নম্বর অথবা জিমেইল দিয়ে সাইন ইন করুন।'
-            )}
+            (isLogin
+              ? tr(
+                  'Sign in to place orders, track deliveries and keep your saved boxes.',
+                  'অর্ডার করতে, ডেলিভারি ট্র্যাক করতে ও সেভ করা বক্স দেখতে সাইন ইন করুন।'
+                )
+              : tr(
+                  'It takes less than a minute. Your bag and saved boxes stay with your account.',
+                  'এক মিনিটেরও কম সময় লাগবে। আপনার ব্যাগ ও সেভ করা বক্স অ্যাকাউন্টে থেকে যাবে।'
+                ))}
         </p>
       </div>
 
       {notice && (
-        <div className="flex items-start gap-2.5 p-3 rounded-xl bg-[#FBF4F5] border border-[#EBC7CC] text-xs text-[#6E3B43] leading-relaxed">
+        <div className="mt-5 flex items-start gap-2.5 p-3.5 rounded-xl bg-[#FBF4F5] border border-[#EBC7CC] text-[0.8125rem] text-[#6E3B43] leading-relaxed">
           <ShieldCheck className="w-4 h-4 text-[#B86B77] shrink-0 mt-0.5" />
           <span>{notice}</span>
         </div>
       )}
 
-      {/* Continue with Google */}
-      <div className="space-y-2.5">
-        <button
-          type="button"
-          onClick={() => void handleGoogleSignIn()}
-          disabled={submitting}
-          className="w-full flex items-center justify-center gap-2.5 py-2.5 px-4 rounded-xl border border-[#D9CCC1] bg-white hover:bg-[#FAF6F2] text-sm font-medium text-[#231F20] transition-colors cursor-pointer disabled:opacity-60"
-        >
-          <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
-            <path
-              fill="#4285F4"
-              d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
-            />
-            <path
-              fill="#34A853"
-              d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"
-            />
-            <path
-              fill="#FBBC05"
-              d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"
-            />
-            <path
-              fill="#EA4335"
-              d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"
-            />
-          </svg>
-          <span>{tr('Continue with Google', 'গুগল দিয়ে চালিয়ে যান')}</span>
-        </button>
+      {/* Sign in / Create account */}
+      <div role="tablist" aria-label={tr('Account mode', 'অ্যাকাউন্ট মোড')} className="mt-6 grid grid-cols-2 p-1 rounded-xl bg-[#F4EDE7]">
+        {(['login', 'register'] as const).map((m) => (
+          <button
+            key={m}
+            type="button"
+            role="tab"
+            aria-selected={mode === m}
+            onClick={() => switchMode(m)}
+            className={segmentClass(mode === m)}
+          >
+            {mode === m && (
+              <motion.span
+                layoutId={`${switchId}-mode`}
+                className="absolute inset-0 -z-10 rounded-[10px] bg-white shadow-[0_1px_3px_rgba(35,31,32,0.12)]"
+                transition={{ type: 'spring', stiffness: 500, damping: 38 }}
+              />
+            )}
+            {m === 'login' ? tr('Sign In', 'সাইন ইন') : tr('Create Account', 'অ্যাকাউন্ট তৈরি')}
+          </button>
+        ))}
       </div>
 
-      {/* Divider */}
-      <div className="flex items-center gap-3">
-        <div className="h-px flex-1 bg-[#E7DDD5]" />
-        <span className="text-[11px] uppercase tracking-wider text-[#8A7E79]">
-          {tr('or', 'অথবা')}
+      {/* Google */}
+      <button
+        type="button"
+        onClick={() => void handleGoogleSignIn()}
+        disabled={busy}
+        className="mt-5 w-full h-12 flex items-center justify-center gap-3 px-4 rounded-xl border border-[#DCCFC5] bg-white hover:bg-[#FAF6F2] hover:border-[#CDBDB1] text-[0.9375rem] font-medium text-[#231F20] transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
+      >
+        {submitting === 'google' ? (
+          <span className="w-[18px] h-[18px] rounded-full border-2 border-[#E7DDD5] border-t-[#B86B77] animate-spin" />
+        ) : (
+          <GoogleIcon />
+        )}
+        <span>{tr('Continue with Google', 'গুগল দিয়ে চালিয়ে যান')}</span>
+      </button>
+
+      <div className="my-5 flex items-center gap-3">
+        <div className="h-px flex-1 bg-[#EAE0D6]" />
+        <span className="text-xs text-[#8A7E79]">
+          {isLogin ? tr('or sign in with', 'অথবা সাইন ইন করুন') : tr('or sign up with', 'অথবা তৈরি করুন')}
         </span>
-        <div className="h-px flex-1 bg-[#E7DDD5]" />
+        <div className="h-px flex-1 bg-[#EAE0D6]" />
       </div>
 
-      {/* Sign In / Register Mode Switch */}
-      <div className="grid grid-cols-2 p-1 rounded-xl bg-[#F4EDE7]">
-        <button
-          type="button"
-          onClick={() => {
-            setMode('login');
-            setError(null);
-          }}
-          className={`py-2 text-xs font-semibold rounded-lg transition-colors cursor-pointer ${
-            mode === 'login' ? 'bg-white text-[#231F20] shadow-xs' : 'text-[#6F6561]'
-          }`}
-        >
-          {tr('Sign In', 'সাইন ইন')}
-        </button>
-        <button
-          type="button"
-          onClick={() => {
-            setMode('register');
-            setError(null);
-          }}
-          className={`py-2 text-xs font-semibold rounded-lg transition-colors cursor-pointer ${
-            mode === 'register' ? 'bg-white text-[#231F20] shadow-xs' : 'text-[#6F6561]'
-          }`}
-        >
-          {tr('Create Account', 'অ্যাকাউন্ট তৈরি')}
-        </button>
-      </div>
-
-      {/* Gmail / Phone Method Tabs */}
-      <div className="grid grid-cols-2 gap-2">
-        <button
-          type="button"
-          onClick={() => {
-            setMethod('email');
-            setError(null);
-          }}
-          className={`flex items-center justify-center gap-1.5 py-2 px-3 rounded-lg border text-xs font-semibold transition-colors cursor-pointer ${
-            method === 'email'
-              ? 'bg-[#FBF4F5] border-[#B86B77] text-[#231F20]'
-              : 'bg-white border-[#E7DDD5] text-[#6F6561] hover:border-[#C9AEB2]'
-          }`}
-        >
-          <Mail className="w-3.5 h-3.5 shrink-0" />
-          <span>{tr('Gmail / Email', 'জিমেইল / ইমেইল')}</span>
-        </button>
-        <button
-          type="button"
-          onClick={() => {
-            setMethod('phone');
-            setError(null);
-          }}
-          className={`flex items-center justify-center gap-1.5 py-2 px-3 rounded-lg border text-xs font-semibold transition-colors cursor-pointer ${
-            method === 'phone'
-              ? 'bg-[#FBF4F5] border-[#B86B77] text-[#231F20]'
-              : 'bg-white border-[#E7DDD5] text-[#6F6561] hover:border-[#C9AEB2]'
-          }`}
-        >
-          <Phone className="w-3.5 h-3.5 shrink-0" />
-          <span>{tr('Phone Number', 'ফোন নম্বর')}</span>
-        </button>
+      {/* Email / Phone */}
+      <div role="tablist" aria-label={tr('Sign-in method', 'সাইন ইনের পদ্ধতি')} className="grid grid-cols-2 gap-2">
+        {(
+          [
+            { key: 'email', icon: Mail, label: tr('Email', 'ইমেইল') },
+            { key: 'phone', icon: Phone, label: tr('Mobile number', 'মোবাইল নম্বর') },
+          ] as const
+        ).map(({ key, icon: Icon, label }) => {
+          const active = method === key;
+          return (
+            <button
+              key={key}
+              type="button"
+              role="tab"
+              aria-selected={active}
+              onClick={() => {
+                setMethod(key);
+                setError(null);
+              }}
+              className={`flex items-center justify-center gap-2 h-11 px-3 rounded-xl border text-[0.8125rem] font-semibold transition-all cursor-pointer ${
+                active
+                  ? 'bg-[#FBF4F5] border-[#B86B77] text-[#231F20] shadow-[0_0_0_3px_rgba(184,107,119,0.1)]'
+                  : 'bg-white border-[#E2D7CE] text-[#6F6561] hover:border-[#CDBDB1] hover:text-[#231F20]'
+              }`}
+            >
+              <Icon className="w-4 h-4 shrink-0" />
+              <span className="truncate">{label}</span>
+            </button>
+          );
+        })}
       </div>
 
       {error && (
         <div
           role="alert"
-          className="p-3 rounded-lg bg-[#FDF2F3] border border-[#EBC7CC] text-xs text-[#9E3D47]"
+          className="mt-4 flex items-start gap-2.5 p-3.5 rounded-xl bg-[#FDF2F3] border border-[#EBC7CC] text-[0.8125rem] text-[#9E3D47] leading-relaxed"
         >
-          {error}
+          <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+          <span>{error}</span>
         </div>
       )}
 
-      <form onSubmit={handleSubmit} className="space-y-3.5">
+      <form onSubmit={handleSubmit} className="mt-5 space-y-4">
         {method === 'email' ? (
           <>
-            {mode === 'register' && (
-              <>
-                <div>
-                  <label className="block text-xs font-medium text-[#5A514D] mb-1">
-                    {tr('Full Name *', 'পুরো নাম *')}
-                  </label>
-                  <Input
-                    required
-                    type="text"
-                    value={emailForm.name}
-                    onChange={(e) => setEmailForm({ ...emailForm, name: e.target.value })}
-                    placeholder={tr('Your full name', 'আপনার পুরো নাম')}
-                    className="py-2.5"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-medium text-[#5A514D] mb-1">
-                    {tr('Phone Number (optional)', 'ফোন নম্বর (ঐচ্ছিক)')}
-                  </label>
-                  <Input
-                    type="tel"
-                    inputMode="tel"
-                    value={emailForm.phone}
-                    onChange={(e) => setEmailForm({ ...emailForm, phone: e.target.value })}
-                    placeholder="01XXXXXXXXX"
-                    className="py-2.5"
-                  />
-                </div>
-              </>
+            {!isLogin && (
+              <AuthField
+                label={tr('Full name', 'পুরো নাম')}
+                icon={User}
+                required
+                type="text"
+                autoComplete="name"
+                value={emailForm.name}
+                onChange={(e) => setEmailForm({ ...emailForm, name: e.target.value })}
+                placeholder={tr('Your full name', 'আপনার পুরো নাম')}
+              />
             )}
-            <div>
-              <label className="block text-xs font-medium text-[#5A514D] mb-1">
-                {mode === 'login'
-                  ? tr('Gmail / Email (or Phone)', 'জিমেইল / ইমেইল (অথবা ফোন)')
-                  : tr('Gmail / Email Address *', 'জিমেইল / ইমেইল ঠিকানা *')}
-              </label>
-              <Input
-                required
-                type={mode === 'login' ? 'text' : 'email'}
-                value={emailForm.email}
-                onChange={(e) => setEmailForm({ ...emailForm, email: e.target.value })}
-                placeholder={mode === 'login' ? 'you@gmail.com / 017XXXXXXXX' : 'you@gmail.com'}
-                className="py-2.5"
+            <AuthField
+              label={isLogin ? tr('Email or mobile number', 'ইমেইল অথবা মোবাইল নম্বর') : tr('Email address', 'ইমেইল ঠিকানা')}
+              icon={Mail}
+              required
+              type={isLogin ? 'text' : 'email'}
+              inputMode="email"
+              autoComplete={isLogin ? 'username' : 'email'}
+              value={emailForm.email}
+              onChange={(e) => setEmailForm({ ...emailForm, email: e.target.value })}
+              placeholder="you@gmail.com"
+            />
+            {!isLogin && (
+              <AuthField
+                label={tr('Mobile number (optional)', 'মোবাইল নম্বর (ঐচ্ছিক)')}
+                icon={Phone}
+                type="tel"
+                inputMode="tel"
+                autoComplete="tel"
+                value={emailForm.phone}
+                onChange={(e) => setEmailForm({ ...emailForm, phone: e.target.value })}
+                placeholder="01XXXXXXXXX"
               />
-            </div>
-            <div>
-              <label className="block text-xs font-medium text-[#5A514D] mb-1">
-                {tr('Password *', 'পাসওয়ার্ড *')}
-              </label>
-              <Input
-                required
-                type="password"
-                value={emailForm.password}
-                onChange={(e) => setEmailForm({ ...emailForm, password: e.target.value })}
-                placeholder={
-                  mode === 'register'
-                    ? tr('Minimum 6 characters', 'কমপক্ষে ৬ অক্ষর')
-                    : tr('Enter password', 'পাসওয়ার্ড লিখুন')
-                }
-                className="py-2.5"
-              />
-            </div>
+            )}
+            <AuthField
+              label={tr('Password', 'পাসওয়ার্ড')}
+              icon={Lock}
+              required
+              minLength={isLogin ? undefined : 6}
+              type={showPassword ? 'text' : 'password'}
+              autoComplete={isLogin ? 'current-password' : 'new-password'}
+              value={emailForm.password}
+              onChange={(e) => setEmailForm({ ...emailForm, password: e.target.value })}
+              placeholder={isLogin ? tr('Enter your password', 'পাসওয়ার্ড লিখুন') : tr('At least 6 characters', 'কমপক্ষে ৬ অক্ষর')}
+              trailing={passwordToggle}
+            />
           </>
         ) : (
           <>
-            {mode === 'register' && (
-              <div>
-                <label className="block text-xs font-medium text-[#5A514D] mb-1">
-                  {tr('Full Name *', 'পুরো নাম *')}
-                </label>
-                <Input
-                  required
-                  type="text"
-                  value={phoneForm.name}
-                  onChange={(e) => setPhoneForm({ ...phoneForm, name: e.target.value })}
-                  placeholder={tr('Your full name', 'আপনার পুরো নাম')}
-                  className="py-2.5"
-                />
-              </div>
-            )}
-            <div>
-              <label className="block text-xs font-medium text-[#5A514D] mb-1">
-                {tr('Mobile Number *', 'মোবাইল নম্বর *')}
-              </label>
-              <Input
+            {!isLogin && (
+              <AuthField
+                label={tr('Full name', 'পুরো নাম')}
+                icon={User}
                 required
-                type="tel"
-                inputMode="tel"
-                value={phoneForm.phone}
-                onChange={(e) => setPhoneForm({ ...phoneForm, phone: e.target.value })}
-                placeholder="01XXXXXXXXX"
-                className="py-2.5"
+                type="text"
+                autoComplete="name"
+                value={phoneForm.name}
+                onChange={(e) => setPhoneForm({ ...phoneForm, name: e.target.value })}
+                placeholder={tr('Your full name', 'আপনার পুরো নাম')}
               />
-            </div>
-            {mode === 'register' && (
-              <div>
-                <label className="block text-xs font-medium text-[#5A514D] mb-1">
-                  {tr('Gmail (optional)', 'জিমেইল (ঐচ্ছিক)')}
-                </label>
-                <Input
-                  type="email"
-                  value={phoneForm.email}
-                  onChange={(e) => setPhoneForm({ ...phoneForm, email: e.target.value })}
-                  placeholder="you@gmail.com"
-                  className="py-2.5"
-                />
-              </div>
             )}
-            <div>
-              <label className="block text-xs font-medium text-[#5A514D] mb-1">
-                {tr('Password *', 'পাসওয়ার্ড *')}
-              </label>
-              <Input
-                required
-                type="password"
-                value={phoneForm.password}
-                onChange={(e) => setPhoneForm({ ...phoneForm, password: e.target.value })}
-                placeholder={tr('Enter password', 'পাসওয়ার্ড লিখুন')}
-                className="py-2.5"
+            <AuthField
+              label={tr('Mobile number', 'মোবাইল নম্বর')}
+              icon={Phone}
+              required
+              type="tel"
+              inputMode="tel"
+              autoComplete="tel"
+              value={phoneForm.phone}
+              onChange={(e) => setPhoneForm({ ...phoneForm, phone: e.target.value })}
+              placeholder="01XXXXXXXXX"
+            />
+            {!isLogin && (
+              <AuthField
+                label={tr('Email (optional)', 'ইমেইল (ঐচ্ছিক)')}
+                icon={Mail}
+                type="email"
+                autoComplete="email"
+                value={phoneForm.email}
+                onChange={(e) => setPhoneForm({ ...phoneForm, email: e.target.value })}
+                placeholder="you@gmail.com"
+                hint={tr('For order updates by email. You still sign in with your number.', 'ইমেইলে অর্ডারের আপডেটের জন্য। সাইন ইন হবে মোবাইল নম্বর দিয়েই।')}
               />
-            </div>
+            )}
+            <AuthField
+              label={tr('Password', 'পাসওয়ার্ড')}
+              icon={Lock}
+              required
+              minLength={isLogin ? undefined : 6}
+              type={showPassword ? 'text' : 'password'}
+              autoComplete={isLogin ? 'current-password' : 'new-password'}
+              value={phoneForm.password}
+              onChange={(e) => setPhoneForm({ ...phoneForm, password: e.target.value })}
+              placeholder={isLogin ? tr('Enter your password', 'পাসওয়ার্ড লিখুন') : tr('At least 6 characters', 'কমপক্ষে ৬ অক্ষর')}
+              trailing={passwordToggle}
+            />
           </>
         )}
 
-        <Button type="submit" variant="dark" size="lg" fullWidth disabled={submitting}>
-          {submitting
+        <Button
+          type="submit"
+          variant="dark"
+          size="lg"
+          fullWidth
+          disabled={busy}
+          className="h-12 rounded-xl text-[0.9375rem] mt-6!"
+        >
+          {submitting === 'form'
             ? tr('Please wait…', 'অপেক্ষা করুন…')
-            : mode === 'login'
+            : isLogin
             ? tr('Sign In', 'সাইন ইন')
             : tr('Create Account', 'অ্যাকাউন্ট তৈরি করুন')}
         </Button>
       </form>
+
+      <p className="mt-5 text-center text-sm text-[#6F6561]">
+        {isLogin ? tr('New to Giftiq?', 'Giftiq-এ নতুন?') : tr('Already have an account?', 'আগে থেকেই অ্যাকাউন্ট আছে?')}{' '}
+        <button
+          type="button"
+          onClick={() => switchMode(isLogin ? 'register' : 'login')}
+          className="font-semibold text-[#B86B77] hover:text-[#9F5561] underline-offset-4 hover:underline cursor-pointer"
+        >
+          {isLogin ? tr('Create an account', 'অ্যাকাউন্ট তৈরি করুন') : tr('Sign in', 'সাইন ইন করুন')}
+        </button>
+      </p>
     </div>
   );
 }

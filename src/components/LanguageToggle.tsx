@@ -33,7 +33,7 @@ export const LanguageToggle = memo(function LanguageToggle({
           type="button"
           onClick={() => setLang('en')}
           aria-pressed={lang === 'en'}
-          className={`px-1.5 sm:px-2 py-1 rounded-md text-[10px] sm:text-[11px] font-semibold leading-none transition-colors cursor-pointer whitespace-nowrap ${
+          className={`px-1.5 sm:px-2 py-1 rounded-md text-[0.625rem] sm:text-[0.6875rem] font-semibold leading-none transition-colors cursor-pointer whitespace-nowrap ${
             fullWidth ? 'flex-1 py-2 text-xs' : ''
           } ${
             lang === 'en'
@@ -47,7 +47,7 @@ export const LanguageToggle = memo(function LanguageToggle({
           type="button"
           onClick={() => setLang('bn')}
           aria-pressed={lang === 'bn'}
-          className={`px-1.5 sm:px-2 py-1 rounded-md text-[10px] sm:text-[11px] font-semibold leading-none transition-colors cursor-pointer whitespace-nowrap ${
+          className={`px-1.5 sm:px-2 py-1 rounded-md text-[0.625rem] sm:text-[0.6875rem] font-semibold leading-none transition-colors cursor-pointer whitespace-nowrap ${
             fullWidth ? 'flex-1 py-2 text-xs' : ''
           } ${
             lang === 'bn'
@@ -74,7 +74,7 @@ export const LanguageToggle = memo(function LanguageToggle({
         type="button"
         onClick={() => setLang('en')}
         aria-pressed={lang === 'en'}
-        className={`px-2.5 py-1.5 rounded-lg text-[11px] font-semibold leading-none transition-colors cursor-pointer whitespace-nowrap ${
+        className={`px-2.5 py-1.5 rounded-lg text-[0.6875rem] font-semibold leading-none transition-colors cursor-pointer whitespace-nowrap ${
           fullWidth ? 'flex-1 py-2.5 text-xs' : ''
         } ${
           lang === 'en'
@@ -88,7 +88,7 @@ export const LanguageToggle = memo(function LanguageToggle({
         type="button"
         onClick={() => setLang('bn')}
         aria-pressed={lang === 'bn'}
-        className={`px-2.5 py-1.5 rounded-lg text-[11px] font-semibold leading-none transition-colors cursor-pointer whitespace-nowrap ${
+        className={`px-2.5 py-1.5 rounded-lg text-[0.6875rem] font-semibold leading-none transition-colors cursor-pointer whitespace-nowrap ${
           fullWidth ? 'flex-1 py-2.5 text-xs' : ''
         } ${
           lang === 'bn'

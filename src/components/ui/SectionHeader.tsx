@@ -31,7 +31,7 @@ export const SectionHeader = memo(function SectionHeader({
           <p className="type-label uppercase tracking-wider text-[#8A756E]">{eyebrow}</p>
         )}
         <Heading className={titleClass}>{title}</Heading>
-        {description && <p className="mt-2.5 text-[15px] text-[#6F6561] leading-[1.6]">{description}</p>}
+        {description && <p className="mt-2.5 text-[0.9375rem] text-[#6F6561] leading-[1.6]">{description}</p>}
         {action && <div className="mt-5 flex justify-center">{action}</div>}
       </div>
     );
@@ -44,7 +44,7 @@ export const SectionHeader = memo(function SectionHeader({
           <p className="type-label uppercase tracking-wider text-[#8A756E]">{eyebrow}</p>
         )}
         <Heading className={titleClass}>{title}</Heading>
-        {description && <p className="mt-2.5 text-[15px] text-[#6F6561] max-w-xl leading-[1.6]">{description}</p>}
+        {description && <p className="mt-2.5 text-[0.9375rem] text-[#6F6561] max-w-xl leading-[1.6]">{description}</p>}
       </div>
       {action && <div className="shrink-0">{action}</div>}
     </div>

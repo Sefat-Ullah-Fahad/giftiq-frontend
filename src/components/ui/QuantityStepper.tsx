@@ -32,7 +32,7 @@ export const QuantityStepper = memo(function QuantityStepper({
   const padClass =
     size === 'xs' ? 'p-1' : size === 'md' ? 'p-2.5' : 'p-1.5 sm:px-2 sm:py-1.5';
   const iconClass = size === 'xs' ? 'w-2.5 h-2.5' : size === 'md' ? 'w-4 h-4' : 'w-3.5 h-3.5';
-  const numClass = size === 'xs' ? 'px-1.5 text-[11px]' : size === 'md' ? 'px-4 text-sm' : 'px-2 text-xs';
+  const numClass = size === 'xs' ? 'px-1.5 text-[0.6875rem]' : size === 'md' ? 'px-4 text-sm' : 'px-2 text-xs';
 
   return (
     <div className={`inline-flex items-center border rounded-lg shrink-0 ${wrapperClass}`}>

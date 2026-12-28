@@ -26,9 +26,9 @@ const VARIANT_CLASSES: Record<ButtonVariant, string> = {
 
 const SIZE_CLASSES: Record<ButtonSize, string> = {
   xs: 'px-2.5 py-1.5 text-xs leading-[1.4] rounded-lg gap-1',
-  sm: 'px-3 py-2 text-[13px] sm:text-sm leading-[1.4] rounded-lg gap-1.5',
+  sm: 'px-3 py-2 text-[0.8125rem] sm:text-sm leading-[1.4] rounded-lg gap-1.5',
   md: 'px-4 sm:px-5 py-2.5 text-sm leading-[1.4] rounded-xl gap-2',
-  lg: 'px-5 sm:px-6 py-3 sm:py-3.5 text-[15px] leading-[1.4] rounded-xl gap-2',
+  lg: 'px-5 sm:px-6 py-3 sm:py-3.5 text-[0.9375rem] leading-[1.4] rounded-xl gap-2',
 };
 
 export const Button = memo(function Button({

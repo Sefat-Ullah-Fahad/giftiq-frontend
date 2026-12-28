@@ -129,9 +129,9 @@ export const HeroSlider = memo(function HeroSlider() {
       <div className="pointer-events-none absolute inset-0 z-10 bg-[#161112]/28" />
       <div className="pointer-events-none absolute inset-0 z-10 bg-gradient-to-t from-[#161112]/88 via-[#161112]/62 to-[#161112]/35 sm:bg-gradient-to-r sm:from-[#161112]/88 sm:via-[#161112]/60 sm:to-[#161112]/16" />
 
-      <div className="relative z-20 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-10 pb-14 sm:py-16 lg:py-20">
-        <div className="max-w-2xl">
-          <p className="text-xs sm:text-[13px] font-medium tracking-[0.12em] uppercase text-[#F7DCE1] mb-3 sm:mb-4">
+      <div className="hero-wrap relative z-20 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-10 pb-14 sm:py-16 lg:py-20 2xl:py-12">
+        <div className="max-w-2xl xl:max-w-3xl">
+          <p className="text-xs sm:text-[0.8125rem] xl:text-base font-medium tracking-[0.12em] uppercase text-[#F7DCE1] mb-3 sm:mb-4 xl:mb-5">
             {tr('Giftiq · Bespoke Gifting Studio · Dhaka', 'Giftiq · কাস্টম গিফট স্টুডিও · ঢাকা')}
           </p>
           <h1 className="type-hero text-white text-balance drop-shadow-md">
@@ -140,20 +140,20 @@ export const HeroSlider = memo(function HeroSlider() {
               'নিজের মতো করে গিফট বক্স সাজান, প্রতিটি পছন্দ আপনার।'
             )}
           </h1>
-          <p className="mt-4 sm:mt-5 text-[15px] sm:text-base text-[#FAF5F1]/92 leading-[1.6] max-w-xl">
+          <p className="hero-lead mt-4 sm:mt-5 xl:mt-6 text-[0.9375rem] sm:text-base xl:text-xl text-[#FAF5F1]/92 leading-[1.6] max-w-xl xl:max-w-2xl">
             {tr(
               'Choose the exact box dimensions, pair fine wrapping paper with satin ribbon, add chocolates, jewelry, self-care, and a handwritten note card — priced transparently in Bangladeshi Taka.',
               'পছন্দের বক্সের সাইজ বেছে নিন, প্রিমিয়াম র‍্যাপিং পেপার ও সাটিন রিবন মেলান, চকলেট, জুয়েলারি, সেলফ-কেয়ার ও মেসেজ কার্ড যোগ করুন — প্রতিটি দাম একদম স্পষ্টভাবে টাকায় দেওয়া আছে।'
             )}
           </p>
 
-          <div className="mt-6 sm:mt-8 flex flex-col min-[460px]:flex-row min-[460px]:items-center gap-2.5 sm:gap-4">
+          <div className="hero-cta mt-6 sm:mt-8 xl:mt-10 flex flex-col min-[460px]:flex-row min-[460px]:items-center gap-2.5 sm:gap-4">
             <Button
               variant="primary"
               size="lg"
               onClick={() => navigate('builder', { step: 1 })}
-              rightIcon={<ArrowRight className="w-4 h-4" />}
-              className="w-full min-[460px]:w-auto shadow-lg shadow-black/25"
+              rightIcon={<ArrowRight className="w-4 h-4 xl:w-5 xl:h-5" />}
+              className="w-full min-[460px]:w-auto shadow-lg shadow-black/25 xl:text-lg xl:px-9 xl:py-4.5 xl:rounded-2xl"
             >
               {tr('Start Building Your Box', 'বক্স সাজানো শুরু করুন')}
             </Button>
@@ -161,34 +161,34 @@ export const HeroSlider = memo(function HeroSlider() {
               variant="glass"
               size="lg"
               onClick={() => navigate('ready-made')}
-              className="w-full min-[460px]:w-auto"
+              className="w-full min-[460px]:w-auto xl:text-lg xl:px-9 xl:py-4.5 xl:rounded-2xl"
             >
               {tr('Browse Ready-Made', 'রেডি-মেড বক্স দেখুন')}
             </Button>
           </div>
 
-          <div className="mt-8 sm:mt-11 pt-5 sm:pt-7 border-t border-white/25 grid grid-cols-3 gap-2.5 min-[400px]:gap-4 sm:gap-6 max-w-md">
+          <div className="hero-stats mt-8 sm:mt-11 xl:mt-12 2xl:mt-10 pt-5 sm:pt-7 xl:pt-7 border-t border-white/25 grid grid-cols-3 gap-2.5 min-[400px]:gap-4 sm:gap-6 max-w-md xl:max-w-xl">
             <div className="min-w-0">
-              <p className="text-xl min-[400px]:text-2xl sm:text-[1.75rem] font-semibold leading-tight text-white tabular-nums">
+              <p className="text-xl min-[400px]:text-2xl sm:text-[1.75rem] font-semibold leading-tight text-white tabular-nums xl:text-4xl">
                 {num(boxCount)}
               </p>
-              <p className="text-xs sm:text-[13px] text-[#F5ECE6]/90 mt-1 leading-snug">
+              <p className="text-xs sm:text-[0.8125rem] xl:text-base text-[#F5ECE6]/90 mt-1 leading-snug">
                 {tr('Unique box styles', 'বক্সের ধরন')}
               </p>
             </div>
             <div className="min-w-0">
-              <p className="text-xl min-[400px]:text-2xl sm:text-[1.75rem] font-semibold leading-tight text-white tabular-nums">
+              <p className="text-xl min-[400px]:text-2xl sm:text-[1.75rem] font-semibold leading-tight text-white tabular-nums xl:text-4xl">
                 {num(wrapCount)}
               </p>
-              <p className="text-xs sm:text-[13px] text-[#F5ECE6]/90 mt-1 leading-snug">
+              <p className="text-xs sm:text-[0.8125rem] xl:text-base text-[#F5ECE6]/90 mt-1 leading-snug">
                 {tr('Bow wrap designs', 'র‍্যাপিং ডিজাইন')}
               </p>
             </div>
             <div className="min-w-0">
-              <p className="text-xl min-[400px]:text-2xl sm:text-[1.75rem] font-semibold leading-tight text-white tabular-nums">
+              <p className="text-xl min-[400px]:text-2xl sm:text-[1.75rem] font-semibold leading-tight text-white tabular-nums xl:text-4xl">
                 {num('120+')}
               </p>
-              <p className="text-xs sm:text-[13px] text-[#F5ECE6]/90 mt-1 leading-snug">
+              <p className="text-xs sm:text-[0.8125rem] xl:text-base text-[#F5ECE6]/90 mt-1 leading-snug">
                 {tr('Curated gifts', 'বাছাইকৃত গিফট')}
               </p>
             </div>

@@ -171,7 +171,7 @@ export function BoxVisual({ box, className = 'w-full h-36' }: { box: GiftBoxItem
             style={{ objectPosition: box.imagePosition || 'center' }}
           />
           <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent" />
-          <span className="absolute bottom-2 left-2.5 text-[11px] font-mono font-medium text-white tracking-tight">
+          <span className="absolute bottom-2 left-2.5 text-[0.6875rem] font-mono font-medium text-white tracking-tight">
             {box.shortDimensions} in
           </span>
         </>

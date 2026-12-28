@@ -30,10 +30,11 @@ import { compressAvatarFile, getDisplayEmail, isValidAvatarUrl } from '@/lib/ava
 import { formatFullDeliveryAddress } from '@/lib/bdLocations';
 import { calculateGiftBoxPrice, formatDate } from '@/lib/format';
 import { AuthPanel } from '@/components/auth/AuthPanel';
+import { AuthShowcase } from '@/components/auth/AuthShowcase';
 import { OrderDetailCard } from '@/components/orders/OrderDetailCard';
 import { UserAvatar } from '@/components/UserAvatar';
 import type { DeliveryInfo, Order, SavedAddress } from '@/types';
-import { Button, IconButton, Input, PriceText } from '@/components/ui';
+import { Button, IconButton, Input, PageLoader, PriceText } from '@/components/ui';
 
 const LazyLocationSelector = dynamic(
   () =>
@@ -110,6 +111,7 @@ export function AccountView() {
 
   const [activeTab, setActiveTab] = useState<AccountTab>('profile');
   const [orders, setOrders] = useState<Order[]>([]);
+  const [ordersLoading, setOrdersLoading] = useState(false);
   const [expandedOrderId, setExpandedOrderId] = useState<string | null>(null);
 
   // Inline editors
@@ -131,6 +133,7 @@ export function AccountView() {
 
   useEffect(() => {
     if (user) {
+      setOrdersLoading(true);
       api
         .myOrders()
         .then((list) => {
@@ -139,7 +142,8 @@ export function AccountView() {
             prev && list.some((o) => o.id === prev) ? prev : list[0]?.id || null
           );
         })
-        .catch(() => setOrders([]));
+        .catch(() => setOrders([]))
+        .finally(() => setOrdersLoading(false));
     } else {
       setOrders([]);
       setExpandedOrderId(null);
@@ -344,13 +348,21 @@ export function AccountView() {
 
   if (!user) {
     return (
-      <div className="max-w-md mx-auto px-3 sm:px-4 py-5 sm:py-10">
-        <AuthPanel
-          initialMode={initialMode}
-          onSuccess={(logged) => {
-            if (logged.role === 'admin') navigate('admin');
-          }}
-        />
+      <div className="max-w-6xl mx-auto px-3 sm:px-6 lg:px-8 py-5 sm:py-10 lg:py-14">
+        <div className="grid lg:grid-cols-2 gap-6 lg:gap-10 items-stretch">
+          <div className="hidden lg:block">
+            <AuthShowcase storeName={catalog?.settings.storeName || 'Giftiq'} />
+          </div>
+          <div className="w-full max-w-md mx-auto lg:max-w-none lg:flex lg:items-center">
+            <AuthPanel
+              className="w-full"
+              initialMode={initialMode}
+              onSuccess={(logged) => {
+                if (logged.role === 'admin') navigate('admin');
+              }}
+            />
+          </div>
+        </div>
       </div>
     );
   }
@@ -392,7 +404,7 @@ export function AccountView() {
                 <h1 className="font-display text-xl sm:text-2xl font-semibold text-[#231F20] truncate">
                   {user.name}
                 </h1>
-                <span className="text-[11px] font-medium text-[#8A756E]">{providerLabel}</span>
+                <span className="text-[0.6875rem] font-medium text-[#8A756E]">{providerLabel}</span>
               </div>
 
               {displayEmail && (
@@ -596,7 +608,7 @@ export function AccountView() {
                   <label className="flex items-center justify-between gap-2 text-xs font-medium text-[#5A514D] mb-1">
                     <span>{tr('Email Address', 'ইমেইল ঠিকানা')}</span>
                     {emailLocked && (
-                      <span className="inline-flex items-center gap-1 text-[11px] font-normal text-[#8A756E]">
+                      <span className="inline-flex items-center gap-1 text-[0.6875rem] font-normal text-[#8A756E]">
                         <Lock className="w-3 h-3" />
                         <span>{tr('Cannot be changed', 'পরিবর্তন করা যাবে না')}</span>
                       </span>
@@ -620,7 +632,7 @@ export function AccountView() {
                   <label className="flex items-center justify-between gap-2 text-xs font-medium text-[#5A514D] mb-1">
                     <span>{tr('Phone Number', 'ফোন নম্বর')}</span>
                     {phoneLocked && (
-                      <span className="inline-flex items-center gap-1 text-[11px] font-normal text-[#8A756E]">
+                      <span className="inline-flex items-center gap-1 text-[0.6875rem] font-normal text-[#8A756E]">
                         <Lock className="w-3 h-3" />
                         <span>{tr('Cannot be changed', 'পরিবর্তন করা যাবে না')}</span>
                       </span>
@@ -809,7 +821,7 @@ export function AccountView() {
       {/* ORDERS TAB */}
       {activeTab === 'orders' && (
         <section className="space-y-2.5">
-          <div className="flex items-start gap-1.5 px-1 text-[11px] sm:text-xs text-[#6F6561]">
+          <div className="flex items-start gap-1.5 px-1 text-[0.6875rem] sm:text-xs text-[#6F6561]">
             <ShieldAlert className="w-3.5 h-3.5 text-[#B86B77] shrink-0 mt-0.5" />
             <span>
               {tr(
@@ -819,7 +831,9 @@ export function AccountView() {
             </span>
           </div>
 
-          {orders.length === 0 ? (
+          {ordersLoading ? (
+            <PageLoader label={tr("Loading your orders…", "আপনার অর্ডার লোড হচ্ছে…")} />
+          ) : orders.length === 0 ? (
             <div className="rounded-2xl bg-white border border-[#E7DDD5] p-6 text-sm text-[#6F6561]">
               {tr(
                 'No orders placed under this account yet.',
@@ -852,7 +866,7 @@ export function AccountView() {
                               {ord.orderNumber}
                             </p>
                             <span
-                              className={`text-[11px] font-semibold px-2 py-0.5 rounded-md ${
+                              className={`text-[0.6875rem] font-semibold px-2 py-0.5 rounded-md ${
                                 ord.status === 'Pending'
                                   ? 'bg-[#FFF4E5] text-[#9A5B13]'
                                   : ord.status === 'Cancelled'
@@ -919,7 +933,7 @@ export function AccountView() {
               )}
             </div>
           ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3 sm:gap-4">
               {wishlistProducts.map((p) => {
                 const variant = p.variants[0];
                 const outOfStock = !p.isAvailable || !variant || variant.stock <= 0;
@@ -983,7 +997,7 @@ export function AccountView() {
               )}
             </div>
           ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3 sm:gap-4">
               {savedBoxes.map((cfg) => {
                 const box = catalog?.boxes.find((b) => b.id === cfg.boxId);
                 const total = catalog ? calculateGiftBoxPrice(cfg, catalog).subtotal : 0;

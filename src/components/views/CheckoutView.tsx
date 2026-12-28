@@ -21,7 +21,7 @@ import { formatFullDeliveryAddress } from '@/lib/bdLocations';
 import { AuthPanel } from '@/components/auth/AuthPanel';
 import { BangladeshLocationSelector } from '@/components/checkout/BangladeshLocationSelector';
 import type { DeliveryInfo, Order } from '@/types';
-import { Button, Input, PriceText, Textarea } from '@/components/ui';
+import { Button, CatalogPending, Input, PageLoader, PriceText, Textarea } from '@/components/ui';
 
 type CheckoutStep = 1 | 2 | 3;
 type OrderType = 'myself' | 'gift';
@@ -110,7 +110,7 @@ export function CheckoutView() {
   const [error, setError] = useState<string | null>(null);
   const [placedOrder, setPlacedOrder] = useState<Order | null>(null);
 
-  if (!catalog) return null;
+  if (!catalog) return <CatalogPending />;
 
   const scrollToFormTop = () => {
     if (formTopRef.current) {
@@ -280,9 +280,7 @@ export function CheckoutView() {
 
   if (!authReady) {
     return (
-      <div className="max-w-md mx-auto px-4 py-16 text-center text-sm text-[#6F6561]">
-        {tr('Checking account status…', 'অ্যাকাউন্ট যাচাই হচ্ছে…')}
-      </div>
+      <PageLoader label={tr("Checking account status…", "অ্যাকাউন্ট যাচাই হচ্ছে…")} />
     );
   }
 
@@ -720,7 +718,7 @@ export function CheckoutView() {
               }`}
             >
               <span
-                className={`w-5 h-5 sm:w-6 sm:h-6 rounded-full flex items-center justify-center text-[11px] sm:text-xs font-semibold shrink-0 ${
+                className={`w-5 h-5 sm:w-6 sm:h-6 rounded-full flex items-center justify-center text-[0.6875rem] sm:text-xs font-semibold shrink-0 ${
                   isCurrent
                     ? 'bg-white text-[#231F20]'
                     : isCompleted
@@ -730,7 +728,7 @@ export function CheckoutView() {
               >
                 {isCompleted ? <Check className="w-3 h-3 sm:w-3.5 sm:h-3.5" /> : num(s.id)}
               </span>
-              <span className="min-w-0 truncate text-[11px] sm:text-sm font-semibold">
+              <span className="min-w-0 truncate text-[0.6875rem] sm:text-sm font-semibold">
                 <span className="sm:hidden">{s.shortLabel}</span>
                 <span className="hidden sm:inline">{s.label}</span>
               </span>
@@ -759,7 +757,7 @@ export function CheckoutView() {
           {step === 1 && (
             <section className="bg-white border border-[#E7DDD5] rounded-2xl p-4 sm:p-7 space-y-5 min-w-0">
               <div className="space-y-1">
-                <p className="text-[11px] font-semibold uppercase tracking-wider text-[#B86B77]">
+                <p className="text-[0.6875rem] font-semibold uppercase tracking-wider text-[#B86B77]">
                   {tr('Step 1 of 3 · Required', 'ধাপ ১ / ৩ · আবশ্যিক')}
                 </p>
                 <h2 className="font-display text-xl sm:text-2xl font-semibold text-[#231F20]">
@@ -1011,7 +1009,7 @@ export function CheckoutView() {
                         <p className="text-xs sm:text-sm font-semibold text-[#231F20]">
                           {opt.label}
                         </p>
-                        <p className="text-[11px] text-[#6F6561] leading-snug">{opt.eta}</p>
+                        <p className="text-[0.6875rem] text-[#6F6561] leading-snug">{opt.eta}</p>
                       </div>
                       <PriceText
                         amount={opt.key === 'inside-dhaka' && isFreeDhaka ? 0 : opt.charge}
@@ -1378,7 +1376,7 @@ export function CheckoutView() {
           )}
 
           {step === 1 && !orderType && (
-            <p className="text-[11px] text-center text-[#8E817A]">
+            <p className="text-[0.6875rem] text-center text-[#8E817A]">
               {tr(
                 'Choose "For Myself" or "Send as Gift" to continue.',
                 'এগিয়ে যেতে "নিজের জন্য" অথবা "উপহার হিসেবে পাঠান" নির্বাচন করুন।'
@@ -1386,7 +1384,7 @@ export function CheckoutView() {
             </p>
           )}
 
-          <div className="flex items-start gap-2 p-3 rounded-xl bg-[#FFF8EE] border border-[#F0D9B5] text-[11px] text-[#7D4B12] leading-relaxed">
+          <div className="flex items-start gap-2 p-3 rounded-xl bg-[#FFF8EE] border border-[#F0D9B5] text-[0.6875rem] text-[#7D4B12] leading-relaxed">
             <Clock className="w-3.5 h-3.5 shrink-0 mt-0.5" />
             <span>
               {tr(
@@ -1404,7 +1402,7 @@ export function CheckoutView() {
           <div className="min-w-0">
             {step === 1 ? (
               <>
-                <p className="text-[11px] text-[#6F6561] truncate">
+                <p className="text-[0.6875rem] text-[#6F6561] truncate">
                   {orderType
                     ? tr('Ready to continue', 'পরবর্তী ধাপে যেতে প্রস্তুত')
                     : tr('Order type required', 'অর্ডারের ধরন আবশ্যিক')}
@@ -1419,7 +1417,7 @@ export function CheckoutView() {
               </>
             ) : (
               <>
-                <p className="text-[11px] text-[#6F6561]">{tr('Total payable', 'মোট প্রদেয়')}</p>
+                <p className="text-[0.6875rem] text-[#6F6561]">{tr('Total payable', 'মোট প্রদেয়')}</p>
                 <PriceText amount={grandTotal} size="lg" className="font-bold leading-tight" />
               </>
             )}

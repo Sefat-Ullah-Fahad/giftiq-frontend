@@ -48,6 +48,58 @@ html[lang="bn"] {
   }
 }
 
+/* ==================== DESKTOP SCALE ====================
+   Phones and tablets keep the 16px root. From 1280px up the whole interface scales with the
+   root size (every font, button and spacing is rem-based), so desktop reads comfortably.
+   Unlayered on purpose: it must win over the `html { font-size: 16px }` base rule below. */
+@media (min-width: 1280px) {
+  html {
+    font-size: 17.5px;
+  }
+  :root {
+    --text-hero-size: clamp(3rem, 3.7vw, 4.5rem);
+    --text-section-size: clamp(2rem, 2.5vw, 2.5rem);
+    --text-subheading-size: clamp(1.4rem, 1.7vw, 1.75rem);
+  }
+  html[lang="bn"] {
+    --text-hero-size: clamp(2.75rem, 3.3vw, 4rem);
+    --text-section-size: clamp(1.85rem, 2.3vw, 2.25rem);
+  }
+}
+
+@media (min-width: 1536px) {
+  html {
+    font-size: 18.5px;
+  }
+}
+
+@media (min-width: 1920px) {
+  html {
+    font-size: 19px;
+  }
+}
+
+/* Short desktop windows (e.g. 1366×768 laptops): tighten the hero so the stats stay on screen */
+@media (min-width: 1280px) and (max-height: 820px) {
+  .hero-wrap {
+    padding-top: 1.5rem;
+    padding-bottom: 2.5rem;
+  }
+  .hero-wrap .type-hero {
+    font-size: clamp(2.5rem, 3.1vw, 3rem);
+  }
+  .hero-wrap .hero-lead {
+    margin-top: 0.75rem;
+  }
+  .hero-wrap .hero-cta {
+    margin-top: 1.25rem;
+  }
+  .hero-wrap .hero-stats {
+    margin-top: 1.5rem;
+    padding-top: 1rem;
+  }
+}
+
 @theme inline {
   --font-display: var(--font-active);
   --font-sans: var(--font-active);
@@ -251,6 +303,15 @@ html[lang="bn"] {
   }
 }
 
+/* iOS Safari zooms the whole page when a field under 16px is focused: keep phone fields at 16px */
+@media (max-width: 767px) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+}
+
 .scroll-subtle::-webkit-scrollbar {
   width: 6px;
   height: 6px;
@@ -312,12 +373,12 @@ html[lang="bn"] {
   line-height: 1.5;
 }
 
-.admin-console .text-\[10px\] {
+.admin-console .text-\[0\.625rem\] {
   font-size: 13px;
   line-height: 1.35;
 }
 
-.admin-console .text-\[11px\] {
+.admin-console .text-\[0\.6875rem\] {
   font-size: 13.5px;
   line-height: 1.4;
 }
@@ -364,8 +425,8 @@ html[lang="bn"] {
   line-height: 1.5;
 }
 
-html[lang="bn"] .admin-console .text-\[10px\],
-html[lang="bn"] .admin-console .text-\[11px\],
+html[lang="bn"] .admin-console .text-\[0\.625rem\],
+html[lang="bn"] .admin-console .text-\[0\.6875rem\],
 html[lang="bn"] .admin-console .text-xs,
 html[lang="bn"] .admin-console .text-sm,
 html[lang="bn"] .admin-console .text-base,
@@ -373,3 +434,52 @@ html[lang="bn"] .admin-console .text-lg {
   letter-spacing: 0em;
 }
 
+
+/* ---- Branded page loader (components/ui/PageLoader.tsx) ---- */
+.gift-loader .gl-glow {
+  position: absolute; inset: 12%;
+  border-radius: 9999px;
+  background: radial-gradient(circle, rgba(184,107,119,0.28) 0%, rgba(184,107,119,0) 70%);
+  animation: gl-glow 2.4s ease-in-out infinite;
+}
+.gift-loader .gl-box { animation: gl-hop 2.4s cubic-bezier(.3,.7,.4,1) infinite; transform-origin: 80px 136px; transform-box: view-box; }
+.gift-loader .gl-lid { animation: gl-lid 2.4s cubic-bezier(.3,.7,.4,1) infinite; }
+.gift-loader .gl-bow { animation: gl-bow 2.4s ease-in-out infinite; transform-origin: 80px 62px; transform-box: view-box; }
+.gift-loader .gl-shadow { animation: gl-shadow 2.4s cubic-bezier(.3,.7,.4,1) infinite; transform-origin: 80px 140px; transform-box: view-box; }
+.gift-loader .gl-spark { transform-box: fill-box; transform-origin: center; opacity: 0; animation: gl-spark 2.4s ease-in-out infinite; }
+.gift-loader .gl-s2 { animation-delay: .35s; }
+.gift-loader .gl-s3 { animation-delay: .7s; }
+
+@keyframes gl-hop {
+  0%, 100% { transform: translateY(0) scale(1, 1); }
+  12% { transform: translateY(0) scale(1.04, .94); }
+  30% { transform: translateY(-8px) scale(.98, 1.03); }
+  55% { transform: translateY(-3px); }
+  70% { transform: translateY(0) scale(1.03, .96); }
+}
+@keyframes gl-lid {
+  0%, 15% { transform: translate(0, 0) rotate(0); }
+  38%, 62% { transform: translate(-14px, -30px) rotate(-14deg); }
+  80%, 100% { transform: translate(0, 0) rotate(0); }
+}
+@keyframes gl-bow {
+  0%, 15% { transform: scale(1); }
+  45% { transform: scale(1.18) rotate(4deg); }
+  80%, 100% { transform: scale(1); }
+}
+@keyframes gl-shadow {
+  0%, 100% { transform: scaleX(1); opacity: .14; }
+  35%, 55% { transform: scaleX(.78); opacity: .08; }
+}
+@keyframes gl-spark {
+  0%, 25% { opacity: 0; transform: scale(.3) rotate(0); }
+  50% { opacity: 1; transform: scale(1.1) rotate(45deg); }
+  80%, 100% { opacity: 0; transform: scale(.3) rotate(90deg); }
+}
+@keyframes gl-glow {
+  0%, 100% { opacity: .55; transform: scale(.92); }
+  45% { opacity: 1; transform: scale(1.08); }
+}
+.gl-bar { width: 9rem; height: 4px; border-radius: 9999px; background: #EFD9DD; overflow: hidden; }
+.gl-bar > span { display: block; width: 40%; height: 100%; border-radius: inherit; background: var(--color-rose); animation: gl-bar 1.3s ease-in-out infinite; }
+@keyframes gl-bar { 0% { transform: translateX(-110%); } 100% { transform: translateX(260%); } }

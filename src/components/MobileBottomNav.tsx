@@ -40,7 +40,7 @@ export const MobileBottomNav = memo(function MobileBottomNav() {
             <Link
               key={target}
               href={routeToHref(target)}
-              className={`relative flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium leading-tight transition-colors active:scale-95 ${
+              className={`relative flex flex-col items-center justify-center gap-0.5 text-[0.6875rem] font-medium leading-tight transition-colors active:scale-95 ${
                 isBuild && !active
                   ? 'text-[#B86B77]'
                   : active
@@ -51,7 +51,7 @@ export const MobileBottomNav = memo(function MobileBottomNav() {
               <span className="relative flex items-center justify-center">
                 <Icon className="w-5 h-5" strokeWidth={active || isBuild ? 2.1 : 1.7} />
                 {target === 'cart' && cartCount > 0 && (
-                  <span className="absolute -top-1.5 -right-2.5 min-w-[16px] h-4 px-1 rounded-full bg-[#B86B77] text-white text-[9px] font-bold flex items-center justify-center tabular-nums">
+                  <span className="absolute -top-1.5 -right-2.5 min-w-[16px] h-4 px-1 rounded-full bg-[#B86B77] text-white text-[0.5625rem] font-bold flex items-center justify-center tabular-nums">
                     {cartCount > 9 ? `${num(9)}+` : num(cartCount)}
                   </span>
                 )}

@@ -29,7 +29,7 @@ export const ProductCard = memo(function ProductCard({
   onAddToCart,
   onOpenDetail,
 }: ProductCardProps) {
-  const { tr, num, price } = useLanguage();
+  const { tr, num } = useLanguage();
   const [variantId, setVariantId] = useState(product.variants[0]?.id || '');
   const selectedVariant = product.variants.find((v) => v.id === variantId) || product.variants[0];
   const qtyInBox = mode === 'builder' && getQtyInBox && selectedVariant ? getQtyInBox(product.id, selectedVariant.id) : 0;
@@ -91,16 +91,16 @@ export const ProductCard = memo(function ProductCard({
               aria-label={`Select size for ${product.name}`}
               value={selectedVariant?.id || ''}
               onChange={(e) => setVariantId(e.target.value)}
-              className="w-full text-xs sm:text-[13px] text-[#3C3532] bg-[#FAF6F2] border border-[#E7DDD5] rounded-md px-2 py-1.5 focus:border-[#B86B77]"
+              className="w-full text-xs sm:text-[0.8125rem] text-[#3C3532] bg-[#FAF6F2] border border-[#E7DDD5] rounded-md px-2 py-1.5 focus:border-[#B86B77]"
             >
               {product.variants.map((v) => (
                 <option key={v.id} value={v.id}>
-                  {v.label} — {price(v.price)}
+                  {v.label}
                 </option>
               ))}
             </select>
           ) : (
-            <p className="text-xs sm:text-[13px] text-[#6F6561] truncate">
+            <p className="text-xs sm:text-[0.8125rem] text-[#6F6561] truncate">
               {selectedVariant?.label || tr('Standard', 'স্ট্যান্ডার্ড')}
             </p>
           )}
@@ -174,7 +174,7 @@ export const ProductCard = memo(function ProductCard({
         </div>
 
         {mode === 'builder' && qtyInBox > 0 && (
-          <div className="mt-1 flex items-center gap-1 text-[10px] sm:text-[11px] font-medium text-[#9F5561]">
+          <div className="mt-1 flex items-center gap-1 text-[0.625rem] sm:text-[0.6875rem] font-medium text-[#9F5561]">
             <Check className="w-3 h-3" />
             <span>{tr(`In box (${qtyInBox})`, `বক্সে আছে (${num(qtyInBox)})`)}</span>
           </div>

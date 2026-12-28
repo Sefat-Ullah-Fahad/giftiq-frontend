@@ -7,7 +7,7 @@ import { ProductArtwork } from '@/components/VisualAsset';
 import { ProductCard } from '@/components/ProductCard';
 import { ProductReviews } from '@/components/ProductReviews';
 import { WishlistButton } from '@/components/WishlistButton';
-import { Button, PriceText, QuantityStepper } from '@/components/ui';
+import { Button, CatalogPending, PriceText, QuantityStepper } from '@/components/ui';
 import { BUILDER_STEPS } from '@/components/builder/BuilderControls';
 import { useLanguage } from '@/context/LanguageContext';
 
@@ -48,7 +48,8 @@ export function ProductDetailView({ slug }: { slug: string }) {
     [navigate]
   );
 
-  if (!catalog || !product) return null;
+  if (!catalog) return <CatalogPending />;
+  if (!product) return null;
 
   const activeVariant = product.variants.find((v) => v.id === variantId) || product.variants[0];
   const category = catalog.categories.find((c) => c.slug === product.category);
@@ -123,7 +124,7 @@ export function ProductDetailView({ slug }: { slug: string }) {
             </div>
           </div>
 
-          <p className="text-[15px] text-[#6F6561] leading-[1.6]">{product.description}</p>
+          <p className="text-[0.9375rem] text-[#6F6561] leading-[1.6]">{product.description}</p>
 
           {product.variants.length > 0 && (
             <div>
@@ -226,7 +227,7 @@ export function ProductDetailView({ slug }: { slug: string }) {
               `${category ? categoryName(category.slug, category.name) : ''} এর আরো আইটেম`
             )}
           </h2>
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-6">
+          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-5 lg:gap-6">
             {related.map((p) => (
               <ProductCard
                 key={p.id}

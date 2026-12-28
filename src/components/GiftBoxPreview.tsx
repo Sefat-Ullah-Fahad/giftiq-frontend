@@ -4,6 +4,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { PackageOpen, Gift, Mail, AlertCircle } from 'lucide-react';
 import { CatalogSnapshot, GiftBoxConfig } from '../types';
 import { findProductAndVariant } from '../lib/format';
+import { useLanguage } from '../context/LanguageContext';
 import { BowSvg, getBoxColors, ProductArtwork } from './VisualAsset';
 
 interface GiftBoxPreviewProps {
@@ -13,6 +14,7 @@ interface GiftBoxPreviewProps {
 }
 
 export function GiftBoxPreview({ config, catalog, compact = false }: GiftBoxPreviewProps) {
+  const { tr, num } = useLanguage();
   const [viewMode, setViewMode] = useState<'wrapped' | 'open'>('wrapped');
 
   const box = catalog.boxes.find((b) => b.id === config.boxId) || null;
@@ -75,30 +77,30 @@ export function GiftBoxPreview({ config, catalog, compact = false }: GiftBoxPrev
 
   return (
     <div className="rounded-xl bg-[#F6F0EB] border border-[#E7DDD5] overflow-hidden">
-      <div className="flex items-center justify-between px-3.5 py-2.5 border-b border-[#E7DDD5]/80 bg-[#FFFFFF]/75">
-        <span className="text-xs font-medium text-[#5A514D]">Live Preview</span>
+      <div className="flex items-center justify-between gap-2 px-3 xl:px-3.5 py-2.5 border-b border-[#E7DDD5]/80 bg-[#FFFFFF]/75">
+        <span className="text-xs font-medium text-[#5A514D] whitespace-nowrap shrink-0">{tr('Live Preview', 'লাইভ প্রিভিউ')}</span>
         <div className="inline-flex items-center gap-0.5 p-0.5 rounded-md bg-[#F0E8E1]">
           <button
             type="button"
             onClick={() => setViewMode('wrapped')}
-            className={`inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-medium rounded transition-colors cursor-pointer ${
+            className={`inline-flex items-center gap-1 px-2 xl:px-2.5 py-1 text-[0.6875rem] font-medium rounded transition-colors cursor-pointer ${
               viewMode === 'wrapped' ? 'bg-white text-[#231F20] shadow-xs' : 'text-[#6F6561] hover:text-[#231F20]'
             }`}
           >
             <Gift className="w-3 h-3" />
-            Wrapped
+            {tr('Wrapped', 'র‍্যাপ করা')}
           </button>
           <button
             type="button"
             onClick={() => setViewMode('open')}
-            className={`inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-medium rounded transition-colors cursor-pointer ${
+            className={`inline-flex items-center gap-1 px-2 xl:px-2.5 py-1 text-[0.6875rem] font-medium rounded transition-colors cursor-pointer ${
               viewMode === 'open' ? 'bg-white text-[#231F20] shadow-xs' : 'text-[#6F6561] hover:text-[#231F20]'
             }`}
           >
             <PackageOpen className="w-3 h-3" />
-            Inside
+            {tr('Inside', 'ভেতরে')}
             {totalItems > 0 && (
-              <span className={`ml-0.5 px-1 rounded-full text-[9px] font-semibold tabular-nums ${
+              <span className={`ml-0.5 px-1 rounded-full text-[0.5625rem] font-semibold tabular-nums ${
                 isFull ? 'bg-[#B86B77] text-white' : 'bg-[#E7DDD5] text-[#231F20]'
               }`}>
                 {totalItems}
@@ -138,7 +140,7 @@ export function GiftBoxPreview({ config, catalog, compact = false }: GiftBoxPrev
                   ) : null}
                   <div className="absolute inset-0 bg-gradient-to-t from-black/55 via-black/10 to-transparent" />
                   <div className="relative z-10 h-full w-full flex flex-col items-center justify-end p-2.5 text-center">
-                    <span className="px-2 py-0.5 rounded bg-black/45 backdrop-blur-[2px] text-[10px] font-medium text-white">
+                    <span className="px-2 py-0.5 rounded bg-black/45 backdrop-blur-[2px] text-[0.625rem] font-medium text-white">
                       {box.name} · {box.shortDimensions} in
                     </span>
                   </div>
@@ -149,8 +151,8 @@ export function GiftBoxPreview({ config, catalog, compact = false }: GiftBoxPrev
               {!box && (
                 <div className="absolute inset-0 flex flex-col items-center justify-center p-3 text-center">
                   <Gift className="w-6 h-6 text-[#9C8B84] mb-1.5" strokeWidth={1.5} />
-                  <span className="font-display text-sm font-medium text-[#3B3330]">Choose a Box</span>
-                  <span className="mt-0.5 text-[10px] font-mono text-[#7C706B]">Start with Step 01</span>
+                  <span className="font-display text-sm font-medium text-[#3B3330]">{tr('Choose a Box', 'একটি বক্স বাছুন')}</span>
+                  <span className="mt-0.5 text-[0.625rem] font-mono text-[#7C706B]">{tr('Start with Step 01', 'ধাপ ০১ থেকে শুরু করুন')}</span>
                 </div>
               )}
 
@@ -185,7 +187,7 @@ export function GiftBoxPreview({ config, catalog, compact = false }: GiftBoxPrev
                   <div className="pointer-events-none absolute left-0 right-0 top-[22%] h-px bg-white/30 shadow-[0_1px_2px_rgba(0,0,0,0.22)]" />
                   {/* Small corner badge showing the box underneath */}
                   {box && (
-                    <span className="absolute top-1.5 left-1.5 z-10 inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-black/55 backdrop-blur-[2px] text-[9px] font-medium text-white shadow-xs">
+                    <span className="absolute top-1.5 left-1.5 z-10 inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-black/55 backdrop-blur-[2px] text-[0.5625rem] font-medium text-white shadow-xs">
                       {box.image && (
                         <span className="w-3 h-3 rounded-[2px] overflow-hidden shrink-0 border border-white/40">
                           <img
@@ -255,7 +257,7 @@ export function GiftBoxPreview({ config, catalog, compact = false }: GiftBoxPrev
                   }}
                 >
                   <Mail className="w-2.5 h-2.5" />
-                  <span className="text-[9px] font-medium">Card</span>
+                  <span className="text-[0.5625rem] font-medium">{tr('Card', 'কার্ড')}</span>
                 </div>
               )}
             </div>
@@ -277,12 +279,12 @@ export function GiftBoxPreview({ config, catalog, compact = false }: GiftBoxPrev
                     </span>
                   ))}
                   {selectedEntries.length > 5 && (
-                    <span className="w-6 h-6 rounded-md bg-[#F4EDE7] border border-white text-[9px] font-semibold text-[#5A514D] flex items-center justify-center shrink-0">
+                    <span className="w-6 h-6 rounded-md bg-[#F4EDE7] border border-white text-[0.5625rem] font-semibold text-[#5A514D] flex items-center justify-center shrink-0">
                       +{selectedEntries.length - 5}
                     </span>
                   )}
                 </div>
-                <span className="text-[10px] font-medium text-[#5A514D] whitespace-nowrap">
+                <span className="text-[0.625rem] font-medium text-[#5A514D] whitespace-nowrap">
                   See inside ({totalItems})
                 </span>
               </button>
@@ -314,19 +316,19 @@ export function GiftBoxPreview({ config, catalog, compact = false }: GiftBoxPrev
             <div className="relative z-10 rounded-md bg-[#FAF6F2]/94 border border-[#E7DDD5] p-2.5 min-h-[138px] flex flex-col justify-center">
               {selectedEntries.length === 0 ? (
                 <div className="text-center py-4 text-xs text-[#6F6561]">
-                  <p className="font-medium text-[#231F20]">Empty Box Interior</p>
+                  <p className="font-medium text-[#231F20]">{tr('Empty Box Interior', 'বক্সটি এখনো খালি')}</p>
                   <p className="mt-1">
                     {box
-                      ? `This box fits up to ${box.maxItems} item${box.maxItems === 1 ? '' : 's'}. Pick chocolates or gifts to fill it.`
-                      : 'Select a box first, then add gifts in Steps 4–6.'}
+                      ? tr(`This box fits up to ${box.maxItems} item${box.maxItems === 1 ? '' : 's'}. Pick chocolates or gifts to fill it.`, `এই বক্সে ${num(box.maxItems)}টি পর্যন্ত পণ্য ধরবে। চকলেট বা উপহার যোগ করুন।`)
+                      : tr('Select a box first, then add gifts in Steps 4–6.', 'প্রথমে একটি বক্স বাছুন, তারপর ধাপ ৪–৬-এ উপহার যোগ করুন।')}
                   </p>
                 </div>
               ) : (
                 <div className="space-y-2">
-                  <div className="flex items-center justify-between text-[10px] text-[#6F6561]">
-                    <span className="font-medium text-[#231F20]">Inside {box ? box.name : 'your box'}</span>
+                  <div className="flex items-center justify-between text-[0.625rem] text-[#6F6561]">
+                    <span className="font-medium text-[#231F20]">{tr(`Inside ${box ? box.name : 'your box'}`, `${box ? box.name : 'আপনার বক্স'}-এর ভেতরে`)}</span>
                     <span className={`font-semibold tabular-nums ${isFull ? 'text-[#A63D49]' : 'text-[#5A514D]'}`}>
-                      {totalItems}/{maxItems || '∞'} packed
+                      {num(totalItems)}/{maxItems ? num(maxItems) : '∞'} {tr('packed', 'ভরা')}
                     </span>
                   </div>
                   <div className="grid grid-cols-3 gap-1.5">
@@ -337,58 +339,111 @@ export function GiftBoxPreview({ config, catalog, compact = false }: GiftBoxPrev
                         title={`${product.name} × ${quantity}`}
                       >
                         <ProductArtwork product={product} className="w-full h-full" />
-                        <span className="absolute bottom-0.5 right-0.5 text-[9px] font-mono font-bold text-[#231F20] bg-white/92 px-1 rounded shadow-xs">
+                        <span className="absolute bottom-0.5 right-0.5 text-[0.5625rem] font-mono font-bold text-[#231F20] bg-white/92 px-1 rounded shadow-xs">
                           ×{quantity}
                         </span>
                       </div>
                     ))}
                   </div>
                   {selectedEntries.length > 9 && (
-                    <p className="text-center text-[10px] text-[#6F6561]">
-                      +{selectedEntries.length - 9} more item(s) inside
+                    <p className="text-center text-[0.625rem] text-[#6F6561]">
+                      {tr(`+${selectedEntries.length - 9} more item(s) inside`, `ভেতরে আরও ${num(selectedEntries.length - 9)}টি পণ্য`)}
                     </p>
                   )}
+                  <ul className="space-y-0.5 pt-1 border-t border-[#E7DDD5]">
+                    {selectedEntries.map(({ product, variant, quantity }) => (
+                      <li key={`${product.id}-${variant?.id ?? ''}`} className="flex items-center justify-between gap-2 text-[0.6875rem] text-[#3B3330]">
+                        <span className="truncate">{product.name}{variant?.label ? ` · ${variant.label}` : ''}</span>
+                        <span className="font-mono font-semibold shrink-0">×{num(quantity)}</span>
+                      </li>
+                    ))}
+                  </ul>
                 </div>
               )}
             </div>
           </div>
         )}
 
-        {/* Quiet caption line */}
-        <div className="mt-3 text-center text-[11px] text-[#6F6561] leading-snug">
-          <span>{box ? `${box.name} (${box.shortDimensions})` : 'No box selected'}</span>
-          {paper && (
-            <>
-              <span aria-hidden="true"> · </span>
-              <span>{paper.name}</span>
-            </>
-          )}
-          {ribbonColor && (
-            <>
-              <span aria-hidden="true"> · </span>
-              <span>{ribbonColor.name}</span>
-            </>
-          )}
-        </div>
+        {/* Design checklist: exactly what the box looks like, part by part */}
+        <ul className="mt-3 w-full grid grid-cols-1 gap-1 text-[0.6875rem] xl:text-xs">
+          {[
+            {
+              key: 'box',
+              label: tr('Box', 'বক্স'),
+              value: box ? `${box.name} (${box.shortDimensions} in)` : null,
+              swatch: box ? boxColors.body : null,
+            },
+            {
+              key: 'wrap',
+              label: tr('Wrapping', 'র‍্যাপিং'),
+              value: paper ? paper.name : null,
+              swatch: paper ? paper.swatchPrimary : null,
+            },
+            {
+              key: 'ribbon',
+              label: tr('Ribbon', 'রিবন'),
+              value: ribbonColor ? `${ribbonColor.name}${ribbonType ? ` · ${ribbonType.name}` : ''}` : null,
+              swatch: ribbonColor ? ribbonColor.hex : null,
+            },
+            {
+              key: 'bow',
+              label: tr('Bow', 'বো'),
+              value: bow ? bow.name : null,
+              swatch: null as string | null,
+            },
+            {
+              key: 'card',
+              label: tr('Message card', 'মেসেজ কার্ড'),
+              value: config.messageCard.message.trim() ? (card ? card.name : tr('Written', 'লেখা হয়েছে')) : null,
+              swatch: card ? card.bgHex : null,
+            },
+          ].map((row) => (
+            <li
+              key={row.key}
+              className="flex items-center gap-2 rounded-md bg-white/70 border border-[#EFE5DD] px-2 py-1"
+            >
+              <span
+                className={`w-3.5 h-3.5 rounded-full shrink-0 border flex items-center justify-center text-[0.5rem] font-bold ${
+                  row.value ? 'bg-[#4E8B5F] border-[#4E8B5F] text-white' : 'bg-transparent border-[#CFC2B9] text-transparent'
+                }`}
+                aria-hidden="true"
+              >
+                ✓
+              </span>
+              <span className="text-[#6F6561] shrink-0">{row.label}</span>
+              <span className="ml-auto flex items-center gap-1.5 min-w-0">
+                {row.swatch && (
+                  <span
+                    className="w-3 h-3 rounded-full border border-black/15 shrink-0"
+                    style={{ backgroundColor: row.swatch }}
+                  />
+                )}
+                <span className={`truncate ${row.value ? 'font-medium text-[#231F20]' : 'text-[#A09790] italic'}`}>
+                  {row.value || tr('Not chosen', 'বাছা হয়নি')}
+                </span>
+              </span>
+            </li>
+          ))}
+        </ul>
 
         {/* Live Box Capacity Progress Bar */}
         {box && (
           <div className="mt-2.5 w-full">
-            <div className="flex items-center justify-between text-[10px] mb-1">
+            <div className="flex items-center justify-between text-[0.625rem] mb-1">
               <span className="inline-flex items-center gap-1 font-medium text-[#5A514D]">
                 {isFull && <AlertCircle className="w-3 h-3 text-[#A63D49]" />}
                 {isFull
-                  ? 'Box is full'
+                  ? tr('Box is full', 'বক্স পূর্ণ')
                   : isAlmostFull
-                  ? '1 slot left in box'
-                  : 'Box capacity'}
+                  ? tr('1 slot left in box', 'বক্সে আর ১টি জায়গা বাকি')
+                  : tr('Box capacity', 'বক্সের ধারণক্ষমতা')}
               </span>
               <span
                 className={`font-semibold tabular-nums ${
                   isFull ? 'text-[#A63D49]' : isAlmostFull ? 'text-[#9A6324]' : 'text-[#5A514D]'
                 }`}
               >
-                {totalItems} / {maxItems} items
+                {num(totalItems)} / {num(maxItems)} {tr('items', 'টি')}
               </span>
             </div>
             <div className="h-1.5 w-full rounded-full bg-[#E5DAD0] overflow-hidden">

@@ -5,7 +5,7 @@ import { useStore } from '@/context/StoreContext';
 import { useLanguage } from '@/context/LanguageContext';
 import type { ReadyMadeBox } from '@/types';
 import { ReadyMadeCard } from '@/components/ready-made/ReadyMadeCard';
-import { FilterChipBar, SectionHeader, ShowMoreBar } from '@/components/ui';
+import { CatalogPending, FilterChipBar, SectionHeader, ShowMoreBar } from '@/components/ui';
 
 const ITEMS_PER_PAGE = 8;
 
@@ -69,7 +69,7 @@ export function ReadyMadeView() {
     [addReadyMadeToCart, navigate]
   );
 
-  if (!catalog) return null;
+  if (!catalog) return <CatalogPending />;
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">

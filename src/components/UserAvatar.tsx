@@ -13,7 +13,7 @@ interface UserAvatarProps {
 }
 
 const SIZE_CLASSES: Record<NonNullable<UserAvatarProps['size']>, string> = {
-  xs: 'w-7 h-7 text-[11px]',
+  xs: 'w-7 h-7 text-[0.6875rem]',
   sm: 'w-9 h-9 text-xs',
   md: 'w-10 h-10 text-sm',
   lg: 'w-14 h-14 text-lg',

@@ -1,6 +1,7 @@
 'use client';
 
 import React, { memo } from 'react';
+import { PageLoader } from './PageLoader';
 
 export const EmptyState = memo(function EmptyState({
   icon,
@@ -23,11 +24,4 @@ export const EmptyState = memo(function EmptyState({
   );
 });
 
-export const LoadingSpinner = memo(function LoadingSpinner({ label = 'Loading…' }: { label?: string }) {
-  return (
-    <div className="min-h-[55vh] flex flex-col items-center justify-center gap-3 text-sm text-[#6F6561]">
-      <div className="w-6 h-6 rounded-full border-2 border-[#E7DDD5] border-t-[#B86B77] animate-spin" />
-      <span>{label}</span>
-    </div>
-  );
-});
+export const LoadingSpinner = PageLoader;

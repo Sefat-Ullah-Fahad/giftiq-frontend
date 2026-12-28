@@ -29,7 +29,7 @@ export const SmartSuggestions = memo(function SmartSuggestions({
           </span>
           <div className="min-w-0">
             <h3 className="text-sm font-semibold text-[#231F20]">Small Add-Ons That Still Fit</h3>
-            <p className="text-[11px] text-[#6F6561]">
+            <p className="text-[0.6875rem] text-[#6F6561]">
               {remainingUnits} space unit{remainingUnits === 1 ? '' : 's'} &amp; {formatWeight(remainingWeightGrams)} left in your box
             </p>
           </div>
@@ -47,7 +47,7 @@ export const SmartSuggestions = memo(function SmartSuggestions({
             </div>
             <div className="min-w-0 flex-1">
               <p className="text-xs font-semibold text-[#231F20] truncate">{item.product.name}</p>
-              <p className="text-[10px] text-[#6F6561] truncate">
+              <p className="text-[0.625rem] text-[#6F6561] truncate">
                 {item.variant.label} · {item.packingUnits}u · {formatWeight(item.weightGrams)}
               </p>
               <PriceText amount={item.variant.price} size="xs" className="mt-0.5 block" />

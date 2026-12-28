@@ -47,39 +47,8 @@ export const BuilderStepRail = memo(function BuilderStepRail({
   return (
     <>
       {/* Mobile horizontal step strip */}
-      <div className="lg:hidden min-w-0 w-full mb-2">
+      <div className="lg:hidden min-w-0 w-full -mt-1 mb-1">
         <HorizontalScrollRow activeKey={activeStep} ariaLabel={tr('Gift box builder steps', 'গিফট বক্স বিল্ডারের ধাপসমূহ')}>
-          {BUILDER_STEPS.map((st) => {
-            const active = st.num === activeStep;
-            const done = isCompleted(st.num);
-            return (
-              <button
-                key={st.num}
-                type="button"
-                data-active={active ? 'true' : 'false'}
-                aria-current={active ? 'step' : undefined}
-                onClick={() => onGoStep(st.num)}
-                className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
-                  active
-                    ? 'bg-[#231F20] text-white'
-                    : done
-                    ? 'bg-[#F7ECEE] text-[#231F20] border border-[#E8CCD1]'
-                    : 'bg-white text-[#6F6561] border border-[#E7DDD5]'
-                }`}
-              >
-                <span className="font-mono text-[10px] opacity-80">
-                  {num(String(st.num).padStart(2, '0'))}
-                </span>
-                <span>{stepShort(st.num, st.short)}</span>
-              </button>
-            );
-          })}
-        </HorizontalScrollRow>
-      </div>
-
-      {/* Desktop vertical step rail */}
-      <aside className="hidden lg:block lg:col-span-2 sticky top-24">
-        <nav aria-label={tr('Gift box builder steps', 'গিফট বক্স বিল্ডারের ধাপসমূহ')} className="space-y-1">
           {BUILDER_STEPS.map((st) => {
             const active = st.num === activeStep;
             const done = isCompleted(st.num);
@@ -88,30 +57,110 @@ export const BuilderStepRail = memo(function BuilderStepRail({
               <button
                 key={st.num}
                 type="button"
+                data-active={active ? 'true' : 'false'}
+                aria-current={active ? 'step' : undefined}
                 onClick={() => onGoStep(st.num)}
-                className={`w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-lg text-left text-xs transition-colors cursor-pointer ${
+                className={`inline-flex items-center gap-2 h-10 pl-1.5 pr-3.5 rounded-full text-[0.8125rem] font-medium whitespace-nowrap shrink-0 border transition-colors cursor-pointer ${
                   active
-                    ? 'bg-[#231F20] text-white font-semibold'
+                    ? 'bg-[#231F20] border-[#231F20] text-white shadow-sm'
+                    : done
+                    ? 'bg-[#FBF4F5] border-[#E8CCD1] text-[#231F20]'
                     : locked
-                    ? 'text-[#A69B96] hover:bg-[#F4EDE7]'
-                    : 'text-[#5A514D] hover:bg-[#F4EDE7] hover:text-[#231F20]'
+                    ? 'bg-white border-[#EDE5DE] text-[#A69B96]'
+                    : 'bg-white border-[#E7DDD5] text-[#5A514D]'
                 }`}
               >
-                <span className="flex items-center gap-2 min-w-0">
-                  <span className={`font-mono text-[10px] shrink-0 ${active ? 'text-[#E8CCD1]' : 'text-[#8A7E79]'}`}>
-                    {num(String(st.num).padStart(2, '0'))}
-                  </span>
-                  <span className="truncate">{stepShort(st.num, st.short)}</span>
+                <span
+                  className={`w-7 h-7 rounded-full inline-flex items-center justify-center text-[0.6875rem] font-semibold tabular-nums ${
+                    active
+                      ? 'bg-white/15 text-white'
+                      : done
+                      ? 'bg-[#B86B77] text-white'
+                      : 'bg-[#F4EDE7] text-[#8A7E79]'
+                  }`}
+                >
+                  {done && !active ? <Check className="w-3.5 h-3.5" /> : num(st.num)}
                 </span>
-                {done && !active && <Check className="w-3.5 h-3.5 text-[#B86B77] shrink-0" />}
-                {st.required && !done && !active && (
-                  <span className="text-[10px] text-[#B86B77] shrink-0">
-                    {tr('Req', 'আবশ্যিক')}
-                  </span>
-                )}
+                <span>{stepShort(st.num, st.short)}</span>
               </button>
             );
           })}
+        </HorizontalScrollRow>
+      </div>
+
+      {/* Desktop vertical stepper */}
+      <aside className="hidden lg:block lg:col-span-2 sticky top-24">
+        <nav
+          aria-label={tr('Gift box builder steps', 'গিফট বক্স বিল্ডারের ধাপসমূহ')}
+          className="bg-white border border-[#E7DDD5] rounded-2xl p-2"
+        >
+          <ol>
+            {BUILDER_STEPS.map((st, idx) => {
+              const active = st.num === activeStep;
+              const done = isCompleted(st.num);
+              const locked = st.num > 1 && !hasBox;
+              const isLast = idx === BUILDER_STEPS.length - 1;
+              const status = done
+                ? tr('Done', 'সম্পন্ন')
+                : st.required
+                ? tr('Required', 'আবশ্যিক')
+                : tr('Optional', 'ঐচ্ছিক');
+              return (
+                <li key={st.num} className="relative">
+                  {!isLast && (
+                    <span
+                      aria-hidden="true"
+                      className={`absolute left-[25px] top-[42px] bottom-[-6px] w-px ${
+                        done ? 'bg-[#E3B9C0]' : 'bg-[#EDE5DE]'
+                      }`}
+                    />
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => onGoStep(st.num)}
+                    aria-current={active ? 'step' : undefined}
+                    className={`relative w-full flex items-center gap-3 px-2.5 py-2 rounded-xl text-left transition-colors cursor-pointer ${
+                      active ? 'bg-[#F7F1EC]' : 'hover:bg-[#FAF6F2]'
+                    }`}
+                  >
+                    <span
+                      className={`w-7 h-7 shrink-0 rounded-full inline-flex items-center justify-center text-[0.6875rem] font-semibold tabular-nums transition-colors ${
+                        active
+                          ? 'bg-[#231F20] text-white ring-4 ring-[#231F20]/10'
+                          : done
+                          ? 'bg-[#B86B77] text-white'
+                          : locked
+                          ? 'bg-white border border-[#E7DDD5] text-[#B3A8A2]'
+                          : 'bg-white border border-[#D9CCC1] text-[#6F6561]'
+                      }`}
+                    >
+                      {done && !active ? <Check className="w-3.5 h-3.5" /> : num(st.num)}
+                    </span>
+                    <span className="min-w-0">
+                      <span
+                        className={`block text-[0.8125rem] leading-tight truncate ${
+                          active
+                            ? 'font-semibold text-[#231F20]'
+                            : locked
+                            ? 'text-[#A69B96]'
+                            : 'font-medium text-[#3F3835]'
+                        }`}
+                      >
+                        {stepShort(st.num, st.short)}
+                      </span>
+                      <span
+                        className={`block text-[0.6875rem] leading-tight mt-0.5 ${
+                          done ? 'text-[#B86B77]' : st.required ? 'text-[#9F5561]' : 'text-[#A0938D]'
+                        }`}
+                      >
+                        {status}
+                      </span>
+                    </span>
+                  </button>
+                </li>
+              );
+            })}
+          </ol>
         </nav>
       </aside>
     </>
@@ -129,18 +178,25 @@ export const BuilderStepNav = memo(function BuilderStepNav({
   onNext: () => void;
   onFinish: () => void;
 }) {
-  const { tr } = useLanguage();
+  const { tr, num, stepShort } = useLanguage();
+  const nextDef = BUILDER_STEPS.find((s) => s.num === step + 1);
   return (
-    <div className="mt-8 pt-6 border-t border-[#E7DDD5] flex flex-wrap sm:flex-nowrap items-center justify-between gap-2.5 sm:gap-4">
+    <div className="mt-8 pt-6 border-t border-[#E7DDD5] flex items-center justify-between gap-3">
       <Button
         variant="outline"
         size="md"
         disabled={step === 1}
         onClick={onPrev}
         leftIcon={<ArrowLeft className="w-4 h-4" />}
+        className="h-12 px-4 sm:px-5 rounded-xl"
       >
-        {tr('Previous', 'পূর্ববর্তী')}
+        <span className="hidden min-[400px]:inline">{tr('Previous', 'পূর্ববর্তী')}</span>
+        <span className="min-[400px]:hidden">{tr('Back', 'পেছনে')}</span>
       </Button>
+
+      <span className="hidden sm:inline text-xs text-[#8A7E79] tabular-nums">
+        {tr(`Step ${step} of ${TOTAL_BUILDER_STEPS}`, `ধাপ ${num(step)} / ${num(TOTAL_BUILDER_STEPS)}`)}
+      </span>
 
       {step < TOTAL_BUILDER_STEPS ? (
         <Button
@@ -148,8 +204,11 @@ export const BuilderStepNav = memo(function BuilderStepNav({
           size="md"
           onClick={onNext}
           rightIcon={<ArrowRight className="w-4 h-4" />}
+          className="h-12 px-5 rounded-xl flex-1 sm:flex-none max-w-xs"
         >
-          {tr('Next Step', 'পরবর্তী ধাপ')}
+          {nextDef
+            ? tr(`Next: ${nextDef.short}`, `পরবর্তী: ${stepShort(nextDef.num, nextDef.short)}`)
+            : tr('Next Step', 'পরবর্তী ধাপ')}
         </Button>
       ) : (
         <Button
@@ -157,8 +216,9 @@ export const BuilderStepNav = memo(function BuilderStepNav({
           size="md"
           onClick={onFinish}
           leftIcon={<ShoppingBag className="w-4 h-4" />}
+          className="h-12 px-5 rounded-xl flex-1 sm:flex-none max-w-xs"
         >
-          {tr('Finish & Add to Bag', 'সম্পন্ন করুন ও ব্যাগে যোগ করুন')}
+          {tr('Finish & Add to Bag', 'সম্পন্ন করে ব্যাগে যোগ করুন')}
         </Button>
       )}
     </div>
@@ -255,7 +315,7 @@ export const BoxFullModal = memo(function BoxFullModal({
 
               {upgradeOptions.length > 0 ? (
                 <div className="mt-4 space-y-2 max-h-64 overflow-y-auto pr-1">
-                  <p className="text-[11px] font-semibold text-[#6F6561] uppercase tracking-wide">
+                  <p className="text-[0.6875rem] font-semibold text-[#6F6561] uppercase tracking-wide">
                     {tr('Upgrade to a Larger Box', 'বড় বক্সে আপগ্রেড করুন')}
                   </p>
                   {upgradeOptions.map((opt) => (
@@ -274,12 +334,12 @@ export const BoxFullModal = memo(function BoxFullModal({
                         <div className="flex items-center gap-1.5 flex-wrap">
                           <p className="text-sm font-semibold text-[#231F20] truncate">{opt.box.name}</p>
                           {opt.wouldFitPending && opt.allItemsCompatible && (
-                            <span className="px-1.5 py-0.5 rounded bg-[#E9F2EE] text-[#1F5C41] text-[10px] font-semibold">
+                            <span className="px-1.5 py-0.5 rounded bg-[#E9F2EE] text-[#1F5C41] text-[0.625rem] font-semibold">
                               {tr('Fits All', 'সব ধরবে')}
                             </span>
                           )}
                         </div>
-                        <p className="text-[11px] text-[#6F6561] truncate tabular-nums">
+                        <p className="text-[0.6875rem] text-[#6F6561] truncate tabular-nums">
                           {formatDimsCm(opt.specs.internalDimensions)} · {num(opt.specs.maxCapacityUnits)} {tr('units', 'ইউনিট')} · {num(opt.specs.maxWeightKg)} kg
                         </p>
                       </div>
@@ -294,7 +354,7 @@ export const BoxFullModal = memo(function BoxFullModal({
                       </span>
                     </button>
                   ))}
-                  <p className="text-[11px] text-[#7D726E] pt-0.5">
+                  <p className="text-[0.6875rem] text-[#7D726E] pt-0.5">
                     {tr(
                       'All your selected gifts, wrapping paper, ribbon, bow, and message card will be preserved.',
                       'আপনার নির্বাচিত সব উপহার, র‍্যাপিং পেপার, রিবন, বো ও মেসেজ কার্ড অক্ষুণ্ণ থাকবে।'

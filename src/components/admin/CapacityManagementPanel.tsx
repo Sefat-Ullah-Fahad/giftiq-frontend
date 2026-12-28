@@ -290,11 +290,11 @@ export const CapacityManagementPanel = memo(function CapacityManagementPanel({
                         }
                         className="w-full text-sm font-semibold text-[#231F20] bg-transparent border-b border-transparent hover:border-[#E7DDD5] focus:border-[#B86B77] focus:outline-none"
                       />
-                      <p className="text-[11px] text-[#6F6561] mt-0.5 tabular-nums">
+                      <p className="text-[0.6875rem] text-[#6F6561] mt-0.5 tabular-nums">
                         Current: {formatDimsCm(specs.internalDimensions)} · Max {specs.maxWeightKg} kg · {specs.maxCapacityUnits} units
                       </p>
                     </div>
-                    <label className="inline-flex items-center gap-1.5 text-[11px] font-medium text-[#5A514D] shrink-0 cursor-pointer">
+                    <label className="inline-flex items-center gap-1.5 text-[0.6875rem] font-medium text-[#5A514D] shrink-0 cursor-pointer">
                       <input
                         type="checkbox"
                         checked={draft.isAvailable}
@@ -312,7 +312,7 @@ export const CapacityManagementPanel = memo(function CapacityManagementPanel({
 
                   <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 text-xs">
                     <label className="block">
-                      <span className="text-[10px] font-medium text-[#6F6561]">Internal Length (cm)</span>
+                      <span className="text-[0.625rem] font-medium text-[#6F6561]">Internal Length (cm)</span>
                       <input
                         type="number"
                         step="0.5"
@@ -334,7 +334,7 @@ export const CapacityManagementPanel = memo(function CapacityManagementPanel({
                       />
                     </label>
                     <label className="block">
-                      <span className="text-[10px] font-medium text-[#6F6561]">Internal Width (cm)</span>
+                      <span className="text-[0.625rem] font-medium text-[#6F6561]">Internal Width (cm)</span>
                       <input
                         type="number"
                         step="0.5"
@@ -356,7 +356,7 @@ export const CapacityManagementPanel = memo(function CapacityManagementPanel({
                       />
                     </label>
                     <label className="block">
-                      <span className="text-[10px] font-medium text-[#6F6561]">Internal Height (cm)</span>
+                      <span className="text-[0.625rem] font-medium text-[#6F6561]">Internal Height (cm)</span>
                       <input
                         type="number"
                         step="0.5"
@@ -378,7 +378,7 @@ export const CapacityManagementPanel = memo(function CapacityManagementPanel({
                       />
                     </label>
                     <label className="block">
-                      <span className="text-[10px] font-medium text-[#6F6561]">Max Weight (kg)</span>
+                      <span className="text-[0.625rem] font-medium text-[#6F6561]">Max Weight (kg)</span>
                       <input
                         type="number"
                         step="0.05"
@@ -394,7 +394,7 @@ export const CapacityManagementPanel = memo(function CapacityManagementPanel({
                       />
                     </label>
                     <label className="block">
-                      <span className="text-[10px] font-medium text-[#6F6561]">Max Packing Units</span>
+                      <span className="text-[0.625rem] font-medium text-[#6F6561]">Max Packing Units</span>
                       <input
                         type="number"
                         min="1"
@@ -409,7 +409,7 @@ export const CapacityManagementPanel = memo(function CapacityManagementPanel({
                       />
                     </label>
                     <label className="block">
-                      <span className="text-[10px] font-medium text-[#6F6561]">Box Type</span>
+                      <span className="text-[0.625rem] font-medium text-[#6F6561]">Box Type</span>
                       <select
                         value={draft.boxType || specs.boxType}
                         onChange={(e) =>
@@ -527,17 +527,17 @@ export const CapacityManagementPanel = memo(function CapacityManagementPanel({
                     <div className="min-w-0 flex-1">
                       <p className="text-sm font-semibold text-[#231F20] truncate">
                         {product.name}{' '}
-                        <span className="text-[11px] font-normal text-[#8A756E]">
+                        <span className="text-[0.6875rem] font-normal text-[#8A756E]">
                           ({product.category} · {draft.variants.length} variant{draft.variants.length === 1 ? '' : 's'})
                         </span>
                       </p>
-                      <p className="text-[11px] text-[#6F6561] tabular-nums mt-0.5">
+                      <p className="text-[0.6875rem] text-[#6F6561] tabular-nums mt-0.5">
                         {firstSpecs.isInternalPackaging
                           ? `${formatDimsCm(firstSpecs.dimensionsCm)} · ${formatWeight(firstSpecs.weightGrams)} · ${firstSpecs.packingUnits} units`
                           : 'External packaging (0 internal space units)'}
                       </p>
                     </div>
-                    <span className="px-2.5 py-1 rounded-lg bg-[#FAF6F2] border border-[#E7DDD5] text-[11px] font-medium text-[#5A514D]">
+                    <span className="px-2.5 py-1 rounded-lg bg-[#FAF6F2] border border-[#E7DDD5] text-[0.6875rem] font-medium text-[#5A514D]">
                       {isOpen ? 'Close' : 'Edit Specs'}
                     </span>
                   </button>
@@ -600,7 +600,7 @@ export const CapacityManagementPanel = memo(function CapacityManagementPanel({
                                 Variant: {variant.label}{' '}
                                 <span className="font-normal text-[#6F6561]">(Stock: {variant.stock})</span>
                               </p>
-                              <label className="inline-flex items-center gap-1.5 text-[11px] text-[#5A514D] cursor-pointer">
+                              <label className="inline-flex items-center gap-1.5 text-[0.6875rem] text-[#5A514D] cursor-pointer">
                                 <input
                                   type="checkbox"
                                   checked={Boolean(variant.rotationAllowed ?? vs.rotationAllowed)}
@@ -615,7 +615,7 @@ export const CapacityManagementPanel = memo(function CapacityManagementPanel({
 
                             <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-5 gap-2 text-xs">
                               <label className="block">
-                                <span className="text-[10px] text-[#6F6561]">Length (cm)</span>
+                                <span className="text-[0.625rem] text-[#6F6561]">Length (cm)</span>
                                 <input
                                   type="number"
                                   step="0.1"
@@ -631,7 +631,7 @@ export const CapacityManagementPanel = memo(function CapacityManagementPanel({
                                 />
                               </label>
                               <label className="block">
-                                <span className="text-[10px] text-[#6F6561]">Width (cm)</span>
+                                <span className="text-[0.625rem] text-[#6F6561]">Width (cm)</span>
                                 <input
                                   type="number"
                                   step="0.1"
@@ -647,7 +647,7 @@ export const CapacityManagementPanel = memo(function CapacityManagementPanel({
                                 />
                               </label>
                               <label className="block">
-                                <span className="text-[10px] text-[#6F6561]">Height (cm)</span>
+                                <span className="text-[0.625rem] text-[#6F6561]">Height (cm)</span>
                                 <input
                                   type="number"
                                   step="0.1"
@@ -663,7 +663,7 @@ export const CapacityManagementPanel = memo(function CapacityManagementPanel({
                                 />
                               </label>
                               <label className="block">
-                                <span className="text-[10px] text-[#6F6561]">Weight (g)</span>
+                                <span className="text-[0.625rem] text-[#6F6561]">Weight (g)</span>
                                 <input
                                   type="number"
                                   min="0"
@@ -675,7 +675,7 @@ export const CapacityManagementPanel = memo(function CapacityManagementPanel({
                                 />
                               </label>
                               <label className="block">
-                                <span className="text-[10px] text-[#6F6561]">Packing Units</span>
+                                <span className="text-[0.625rem] text-[#6F6561]">Packing Units</span>
                                 <input
                                   type="number"
                                   min="0"
@@ -690,14 +690,14 @@ export const CapacityManagementPanel = memo(function CapacityManagementPanel({
                             </div>
 
                             <div>
-                              <p className="text-[10px] font-medium text-[#6F6561] mb-1.5">
+                              <p className="text-[0.625rem] font-medium text-[#6F6561] mb-1.5">
                                 Compatible Gift Boxes
                               </p>
                               <div className="flex flex-wrap gap-1.5">
                                 <button
                                   type="button"
                                   onClick={() => toggleVariantBoxCompat(product.id, variant.id, 'all')}
-                                  className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-medium border cursor-pointer ${
+                                  className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[0.6875rem] font-medium border cursor-pointer ${
                                     isAll
                                       ? 'bg-[#231F20] text-white border-[#231F20]'
                                       : 'bg-white text-[#5A514D] border-[#E7DDD5]'
@@ -713,7 +713,7 @@ export const CapacityManagementPanel = memo(function CapacityManagementPanel({
                                       key={b.id}
                                       type="button"
                                       onClick={() => toggleVariantBoxCompat(product.id, variant.id, b.id)}
-                                      className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-medium border cursor-pointer ${
+                                      className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[0.6875rem] font-medium border cursor-pointer ${
                                         checked
                                           ? 'bg-[#F7ECEE] text-[#8B2B36] border-[#E5BFC5]'
                                           : 'bg-white text-[#8A7E79] border-[#E7DDD5]'
@@ -794,7 +794,7 @@ export const CapacityManagementPanel = memo(function CapacityManagementPanel({
                         <div key={b.boxId} className="flex items-center justify-between text-xs py-1.5 border-b border-[#F2EAE3] last:border-0">
                           <div>
                             <p className="font-medium text-[#231F20]">{b.boxName}</p>
-                            <p className="text-[11px] text-[#6F6561]">{b.dimensions}</p>
+                            <p className="text-[0.6875rem] text-[#6F6561]">{b.dimensions}</p>
                           </div>
                           <span className="font-semibold tabular-nums text-[#231F20]">{b.count} boxes</span>
                         </div>

@@ -22,7 +22,7 @@ export const AnnouncementBar = memo(function AnnouncementBar({
       : text;
 
   return (
-    <div className="min-h-9 bg-[#231F20] text-[#F9F3EE] flex items-center justify-between gap-2 px-3 sm:px-6 py-1.5 text-xs sm:text-[13px] font-medium">
+    <div className="min-h-9 bg-[#231F20] text-[#F9F3EE] flex items-center justify-between gap-2 px-3 sm:px-6 py-1.5 text-xs sm:text-[0.8125rem] font-medium">
       <span className="truncate min-w-0 mx-auto text-center">{displayText}</span>
       <button
         type="button"

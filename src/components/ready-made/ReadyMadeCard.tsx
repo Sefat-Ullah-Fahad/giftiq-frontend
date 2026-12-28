@@ -111,7 +111,7 @@ export const ReadyMadeCard = memo(function ReadyMadeCard({
         <h3 className="mt-1 type-subheading text-[#231F20] break-words">
           {rm.name}
         </h3>
-        <p className="mt-2 text-sm sm:text-[15px] text-[#6F6561] leading-[1.6] flex-1 break-words">{rm.description}</p>
+        <p className="mt-2 text-sm sm:text-[0.9375rem] text-[#6F6561] leading-[1.6] flex-1 break-words">{rm.description}</p>
 
         {showContents && (
           <div className="mt-4 pt-4 border-t border-[#F0E8E1] space-y-1">
@@ -122,7 +122,7 @@ export const ReadyMadeCard = memo(function ReadyMadeCard({
               const { product, variant } = findProductAndVariant(catalog.products, sel.productId, sel.variantId);
               if (!product) return null;
               return (
-                <p key={`${sel.productId}-${sel.variantId}`} className="text-[13px] text-[#6F6561] leading-relaxed break-words">
+                <p key={`${sel.productId}-${sel.variantId}`} className="text-[0.8125rem] text-[#6F6561] leading-relaxed break-words">
                   {num(sel.quantity)}× {product.name} {variant ? `(${variant.label})` : ''}
                 </p>
               );

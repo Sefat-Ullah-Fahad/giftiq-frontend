@@ -11,4 +11,5 @@ export { FilterChipBar } from './FilterChipBar';
 export { HorizontalScrollRow } from './HorizontalScrollRow';
 export { ShowMoreBar } from './ShowMoreBar';
 export { EmptyState, LoadingSpinner } from './Feedback';
+export { PageLoader, CatalogPending } from './PageLoader';
 export { ToastStack } from './ToastStack';

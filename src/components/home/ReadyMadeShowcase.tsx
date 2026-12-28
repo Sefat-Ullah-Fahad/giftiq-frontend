@@ -6,10 +6,10 @@ import { useStore } from '@/context/StoreContext';
 import { useLanguage } from '@/context/LanguageContext';
 import type { ReadyMadeBox } from '@/types';
 import { ReadyMadeCard } from '@/components/ready-made/ReadyMadeCard';
-import { Button, SectionHeader } from '@/components/ui';
+import { Button, PageLoader, SectionHeader } from '@/components/ui';
 
 export const ReadyMadeShowcase = memo(function ReadyMadeShowcase() {
-  const { catalog, navigate, addReadyMadeToCart, loadConfigIntoBuilder } = useStore();
+  const { catalog, loading, navigate, addReadyMadeToCart, loadConfigIntoBuilder } = useStore();
   const { tr } = useLanguage();
 
   const featuredReadyMade = useMemo(
@@ -54,6 +54,13 @@ export const ReadyMadeShowcase = memo(function ReadyMadeShowcase() {
     [addReadyMadeToCart, navigate]
   );
 
+  if (!catalog && loading) {
+    return (
+      <section className="border-t border-[#E7DDD5]">
+        <PageLoader />
+      </section>
+    );
+  }
   if (!catalog || featuredReadyMade.length === 0) return null;
 
   return (

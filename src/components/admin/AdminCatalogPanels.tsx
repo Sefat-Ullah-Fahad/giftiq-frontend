@@ -1010,7 +1010,7 @@ export function ProductsPanel({
                   <p className="text-xs font-semibold text-[#334155]">
                     {tr('Size / Pack Variants (optional)', 'সাইজ / প্যাক ভ্যারিয়েন্ট (ঐচ্ছিক)')}
                   </p>
-                  <p className="text-[11px] text-[#64748B]">
+                  <p className="text-[0.6875rem] text-[#64748B]">
                     {tr(
                       'Add multiple options (e.g. Small / Medium / Large or different colors & prices).',
                       'একাধিক সাইজ বা প্যাক যোগ করুন (যেমন: ছোট / মাঝারি / বড় ও আলাদা দাম)।'
@@ -1189,7 +1189,7 @@ export function ProductsPanel({
                                 />
                               )}
                               {p.variants.length > 1 && (
-                                <span className="text-[11px] text-[#475569] bg-[#F1F5F9] px-1.5 py-0.5 rounded tabular-nums">
+                                <span className="text-[0.6875rem] text-[#475569] bg-[#F1F5F9] px-1.5 py-0.5 rounded tabular-nums">
                                   {p.variants.length} {tr('opts', 'ধরন')}
                                 </span>
                               )}
@@ -1205,12 +1205,12 @@ export function ProductsPanel({
                       <td className="py-2.5 px-3 text-xs text-[#475569]">
                         <p>{p.company || p.brand || '—'}</p>
                         {p.subcategory && p.subcategory !== (p.company || p.brand) && (
-                          <p className="text-[11px] text-[#94A3B8]">{p.subcategory}</p>
+                          <p className="text-[0.6875rem] text-[#94A3B8]">{p.subcategory}</p>
                         )}
                       </td>
                       <td className="py-2.5 px-3 text-xs text-[#475569]">
                         <p>{p.weight || p.variants[0]?.label || '—'}</p>
-                        {dims && <p className="text-[11px] text-[#94A3B8] tabular-nums">{dims}</p>}
+                        {dims && <p className="text-[0.6875rem] text-[#94A3B8] tabular-nums">{dims}</p>}
                       </td>
                       {!lockedCategory && (
                         <td className="py-2.5 px-3 text-xs text-[#475569]">{p.category}</td>

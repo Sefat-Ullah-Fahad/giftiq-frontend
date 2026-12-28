@@ -20,7 +20,7 @@ const TONE_MAP = {
 export const Badge = memo(function Badge({ children, tone = 'neutral', className = '' }: BadgeProps) {
   return (
     <span
-      className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md border text-[10px] sm:text-[11px] font-semibold whitespace-nowrap ${TONE_MAP[tone]} ${className}`}
+      className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md border text-[0.625rem] sm:text-[0.6875rem] font-semibold whitespace-nowrap ${TONE_MAP[tone]} ${className}`}
     >
       {children}
     </span>

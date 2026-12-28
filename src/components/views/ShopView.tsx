@@ -13,6 +13,7 @@ import {
   SectionHeader,
   Select,
   ShowMoreBar,
+  CatalogPending,
 } from '@/components/ui';
 
 const ITEMS_PER_PAGE = 8;
@@ -94,7 +95,7 @@ export function ShopView({
     [addProductToCart]
   );
 
-  if (!catalog) return null;
+  if (!catalog) return <CatalogPending />;
 
   if (categoriesView) {
     return (
@@ -111,7 +112,7 @@ export function ShopView({
           />
         </div>
 
-        <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-6">
+        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-5 lg:gap-6">
           {activeCategories.map((cat) => {
             const count = catalog.products.filter((p) => p.category === cat.slug).length;
             return (
@@ -245,7 +246,7 @@ export function ShopView({
         </div>
       ) : (
         <>
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-6">
+          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2.5 sm:gap-5 lg:gap-6">
             {filteredProducts.slice(0, visibleCount).map((product) => (
               <ProductCard
                 key={product.id}
