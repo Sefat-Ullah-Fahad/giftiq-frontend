@@ -2208,9 +2208,12 @@ export function RibbonsPanel({ catalog, refreshCatalog, notify, tr }: PanelProps
   const [ribbonTypes, setRibbonTypes] = useState<RibbonType[]>(catalog.ribbonTypes);
   const [ribbonColors, setRibbonColors] = useState<RibbonColor[]>(catalog.ribbonColors);
   const [bowStyles, setBowStyles] = useState<BowStyle[]>(catalog.bowStyles);
-  const [newRibbon, setNewRibbon] = useState({ name: '', price: 30, image: '' });
-  const [newColor, setNewColor] = useState({ name: '', hex: '#B86B77' });
-  const [newBow, setNewBow] = useState({ name: '', price: 40, image: '' });
+  const emptyRibbon = { name: '', price: 30, image: '' };
+  const emptyColor = { name: '', hex: '#B86B77' };
+  const emptyBow = { name: '', price: 40, image: '' };
+  const [newRibbon, setNewRibbon] = useState(emptyRibbon);
+  const [newColor, setNewColor] = useState(emptyColor);
+  const [newBow, setNewBow] = useState(emptyBow);
 
   const [saving, setSaving] = useState(false);
 
@@ -2218,7 +2221,8 @@ export function RibbonsPanel({ catalog, refreshCatalog, notify, tr }: PanelProps
   const saveAll = async (
     nextTypes = ribbonTypes,
     nextColors = ribbonColors,
-    nextBows = bowStyles
+    nextBows = bowStyles,
+    successMsg = tr('Ribbons & bows saved.', 'রিবন ও বো সেভ হয়েছে।')
   ): Promise<boolean> => {
     if (saving) return false;
     setSaving(true);
@@ -2232,7 +2236,7 @@ export function RibbonsPanel({ catalog, refreshCatalog, notify, tr }: PanelProps
         });
         await refreshCatalog();
       },
-      tr('Ribbons & bows saved.', 'রিবন ও বো সেভ হয়েছে।')
+      successMsg
     );
     setSaving(false);
     if (ok) {
@@ -2243,344 +2247,424 @@ export function RibbonsPanel({ catalog, refreshCatalog, notify, tr }: PanelProps
     return ok;
   };
 
+  // Each builder turns a filled "add" form into a list item, or returns null (after a message) if it is not ready.
+  const buildRibbon = (): RibbonType | null => {
+    if (!newRibbon.name.trim()) {
+      notify(tr('Enter the ribbon name.', 'রিবনের নাম লিখুন।'), 'error');
+      return null;
+    }
+    const image = validateRequiredImage(newRibbon.image, tr, notify);
+    if (!image) return null;
+    return {
+      id: `rt-${Date.now()}`,
+      name: newRibbon.name.trim(),
+      price: Math.max(0, newRibbon.price || 0),
+      textureStyle: 'satin',
+      description: '',
+      isAvailable: true,
+      image,
+    };
+  };
+  const buildColor = (): RibbonColor | null => {
+    if (!newColor.name.trim()) {
+      notify(tr('Enter the color name.', 'রঙের নাম লিখুন।'), 'error');
+      return null;
+    }
+    return {
+      id: `rc-${Date.now()}`,
+      name: newColor.name.trim(),
+      hex: newColor.hex,
+      sheenHex: newColor.hex,
+      isAvailable: true,
+    };
+  };
+  const buildBow = (): BowStyle | null => {
+    if (!newBow.name.trim()) {
+      notify(tr('Enter the bow name.', 'বো-এর নাম লিখুন।'), 'error');
+      return null;
+    }
+    const image = validateRequiredImage(newBow.image, tr, notify);
+    if (!image) return null;
+    return {
+      id: `bow-${Date.now()}`,
+      name: newBow.name.trim(),
+      price: Math.max(0, newBow.price || 0),
+      description: '',
+      isAvailable: true,
+      styleKey: 'classic',
+      image,
+    };
+  };
+
+  const addRibbon = async () => {
+    const item = buildRibbon();
+    if (!item) return;
+    if (await saveAll([...ribbonTypes, item], ribbonColors, bowStyles, tr('Ribbon added.', 'রিবন যোগ হয়েছে।'))) {
+      setNewRibbon(emptyRibbon);
+    }
+  };
+  const addColor = async () => {
+    const item = buildColor();
+    if (!item) return;
+    if (await saveAll(ribbonTypes, [...ribbonColors, item], bowStyles, tr('Color added.', 'রং যোগ হয়েছে।'))) {
+      setNewColor(emptyColor);
+    }
+  };
+  const addBow = async () => {
+    const item = buildBow();
+    if (!item) return;
+    if (await saveAll(ribbonTypes, ribbonColors, [...bowStyles, item], tr('Bow added.', 'বো যোগ হয়েছে।'))) {
+      setNewBow(emptyBow);
+    }
+  };
+
+  // "Save All" also keeps anything typed into an add form, so a filled form is never lost.
+  const saveEverything = async () => {
+    let types = ribbonTypes;
+    let colors = ribbonColors;
+    let bows = bowStyles;
+    if (newRibbon.name.trim() || newRibbon.image.trim()) {
+      const item = buildRibbon();
+      if (!item) return;
+      types = [...types, item];
+    }
+    if (newColor.name.trim()) {
+      const item = buildColor();
+      if (!item) return;
+      colors = [...colors, item];
+    }
+    if (newBow.name.trim() || newBow.image.trim()) {
+      const item = buildBow();
+      if (!item) return;
+      bows = [...bows, item];
+    }
+    if (await saveAll(types, colors, bows)) {
+      if (types !== ribbonTypes) setNewRibbon(emptyRibbon);
+      if (colors !== ribbonColors) setNewColor(emptyColor);
+      if (bows !== bowStyles) setNewBow(emptyBow);
+    }
+  };
+
   const confirmDelete = (name: string) =>
     confirmAction(tr(`"${name}" will be deleted. This cannot be undone.`, `"${name}" মুছে যাবে। এটি আর ফেরত আনা যাবে না।`));
+
+  const priceCell = (current: number, onSave: (val: number) => Promise<boolean>) => (
+    <input
+      type="number"
+      min={0}
+      defaultValue={current}
+      onBlur={(e) => commitInlineNumber(e.currentTarget, current, onSave, true)}
+      className="w-24 px-2 py-1 text-xs tabular-nums border border-[#CBD5E1] rounded-md"
+      aria-label={tr('Price', 'দাম')}
+    />
+  );
+
+  const deleteButton = (name: string, onDelete: () => Promise<boolean>) => (
+    <button
+      type="button"
+      onClick={async () => {
+        if (!(await confirmDelete(name))) return;
+        await onDelete();
+      }}
+      disabled={saving}
+      className="inline-flex items-center justify-center w-8 h-8 rounded-md text-[#991B1B] hover:bg-[#FEF2F2] cursor-pointer disabled:opacity-50"
+      aria-label={`${tr('Delete', 'মুছুন')} ${name}`}
+    >
+      <Trash2 className="w-4 h-4" />
+    </button>
+  );
+
+  const emptyRow = (cols: number, text: string) => (
+    <tr>
+      <td colSpan={cols} className="py-6 px-4 text-center text-xs text-[#94A3B8]">
+        {text}
+      </td>
+    </tr>
+  );
+
+  const TABLE_WRAP = 'border border-[#E2E8F0] rounded-lg overflow-x-auto';
+  const THEAD = 'text-xs font-medium text-[#64748B] bg-[#F8FAFC] border-b border-[#E2E8F0]';
+  const CARD = 'bg-white border border-[#E2E8F0] rounded-xl p-4 sm:p-5 space-y-4';
+  const ADD_BTN = `${BTN_PRIMARY} h-[38px] w-full sm:w-auto`;
+  const PRICE_INPUT = 'w-full px-3 py-2 text-sm bg-white text-[#0F172A] border border-[#CBD5E1] rounded-lg tabular-nums focus:outline-none focus:border-[#0F172A]';
 
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between gap-2 flex-wrap">
-        <h2 className="text-base font-semibold text-[#0F172A]">
-          {tr('Ribbon Materials, Colors & Bow Styles', 'রিবন, রং ও বো স্টাইল')}
-        </h2>
-        <button type="button" disabled={saving} onClick={() => void saveAll()} className={BTN_PRIMARY}>
+        <div>
+          <h2 className="text-base font-semibold text-[#0F172A]">
+            {tr('Ribbon Materials, Colors & Bow Styles', 'রিবন, রং ও বো স্টাইল')}
+          </h2>
+          <p className="text-xs text-[#64748B] mt-0.5">
+            {tr(
+              'Fill a form and press Add. The item is saved at once and appears in the table below it.',
+              'ফর্ম পূরণ করে "যোগ করুন" চাপুন। সাথে সাথে সেভ হয়ে নিচের টেবিলে জমা হবে।'
+            )}
+          </p>
+        </div>
+        <button type="button" disabled={saving} onClick={() => void saveEverything()} className={BTN_PRIMARY}>
           {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Check className="w-4 h-4" />}
           <span>{saving ? tr('Saving…', 'সেভ হচ্ছে…') : tr('Save All Changes', 'সব সেভ করুন')}</span>
         </button>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
-        {/* Ribbon Types */}
-        <div className="bg-white border border-[#E2E8F0] rounded-xl p-4 space-y-3">
+      {/* Ribbon Types */}
+      <section className={CARD}>
+        <div className="flex items-baseline justify-between gap-2">
           <p className="text-sm font-semibold text-[#0F172A]">{tr('Ribbon Types', 'রিবনের ধরন')}</p>
-          <div className="space-y-2">
-            <div className="flex gap-2">
-              <input
-                value={newRibbon.name}
-                onChange={(e) => setNewRibbon({ ...newRibbon, name: e.target.value })}
-                placeholder={tr('Name *', 'নাম *')}
-                className={INPUT_CLS}
-              />
-              <input
-                type="number"
-                min={0}
-                value={newRibbon.price}
-                onChange={(e) => setNewRibbon({ ...newRibbon, price: Number(e.target.value) })}
-                className="w-20 px-2 py-2 text-sm border border-[#CBD5E1] rounded-lg tabular-nums"
-              />
-            </div>
-            <div className="flex gap-2 items-end">
-              <ImageUrlField
-                label={tr('Image URL *', 'ছবির লিংক *')}
-                value={newRibbon.image}
-                onChange={(image) => setNewRibbon({ ...newRibbon, image })}
-                tr={tr}
-                folder="ribbons"
-                className="flex-1"
-              />
-              <button
-                type="button"
-                onClick={async () => {
-                  if (!newRibbon.name.trim()) {
-                    notify(tr('Ribbon name is required.', 'রিবনের নাম দিন।'), 'error');
-                    return;
-                  }
-                  const validImage = validateRequiredImage(newRibbon.image, tr, notify);
-                  if (!validImage) return;
-                  const next: RibbonType[] = [
-                    ...ribbonTypes,
-                    {
-                      id: `rt-${Date.now()}`,
-                      name: newRibbon.name.trim(),
-                      price: newRibbon.price,
-                      textureStyle: 'satin',
-                      description: '',
-                      isAvailable: true,
-                      image: validImage,
-                    },
-                  ];
-                  if (await saveAll(next, ribbonColors, bowStyles)) {
-                    setNewRibbon({ name: '', price: 30, image: '' });
-                  }
-                }}
-                disabled={saving}
-                className={`${BTN_PRIMARY} h-[38px] px-3`}
-                aria-label={tr('Add ribbon type', 'রিবন যোগ করুন')}
-              >
-                <Plus className="w-4 h-4" />
-              </button>
-            </div>
-          </div>
-          <div className="divide-y divide-[#F1F5F9]">
-            {ribbonTypes.map((rt, idx) => (
-              <div key={rt.id} className="py-2.5 space-y-1.5">
-                <div className="flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-2 min-w-0">
-                    <ImageThumb src={rt.image} alt={rt.name} sizeClass="w-8 h-8" />
-                    <span className="text-xs font-medium text-[#0F172A] truncate">{rt.name}</span>
-                  </div>
-                  <div className="flex items-center gap-1.5 shrink-0">
-                    <input
-                      type="number"
-                      min={0}
-                      value={rt.price}
-                      onChange={(e) => {
-                        const next = [...ribbonTypes];
-                        next[idx] = { ...rt, price: Number(e.target.value) };
-                        setRibbonTypes(next);
-                      }}
-                      className="w-16 px-2 py-1 text-xs tabular-nums border border-[#CBD5E1] rounded"
-                    />
-                    <button
-                      type="button"
-                      onClick={async () => {
-                        if (!await confirmDelete(rt.name)) return;
-                        await saveAll(
-                          ribbonTypes.filter((x) => x.id !== rt.id),
-                          ribbonColors,
-                          bowStyles
-                        );
-                      }}
-                      disabled={saving}
-                      className="p-1 text-[#991B1B] cursor-pointer disabled:opacity-50"
-                      aria-label={`Delete ${rt.name}`}
-                    >
-                      <Trash2 className="w-3.5 h-3.5" />
-                    </button>
-                  </div>
-                </div>
-                <div className="flex items-start gap-2">
-                  <input
-                    type="text"
-                    value={rt.image || ''}
-                    onChange={(e) => {
-                      const next = [...ribbonTypes];
-                      next[idx] = { ...rt, image: e.target.value };
-                      setRibbonTypes(next);
-                    }}
-                    placeholder={tr('Image URL (https://... or /assets/...)', 'ছবির লিংক দিন')}
-                    className="w-full px-2 py-1 text-xs border border-[#E2E8F0] rounded text-[#475569] focus:outline-none focus:border-[#0F172A]"
-                  />
-                  <ImageUploadButton
-                    folder="ribbons"
-                    compact
-                    tr={tr}
-                    onUploaded={(url) =>
-                      setRibbonTypes((prev) => prev.map((r) => (r.id === rt.id ? { ...r, image: url } : r)))
-                    }
-                  />
-                </div>
-              </div>
-            ))}
-          </div>
+          <span className="text-xs text-[#64748B] tabular-nums">{ribbonTypes.length}</span>
         </div>
+        <div className="grid grid-cols-1 sm:grid-cols-[minmax(0,1fr)_7rem] lg:grid-cols-[minmax(0,1fr)_7rem_minmax(0,1.4fr)_auto] gap-3 items-end">
+          <div>
+            <label className={LABEL_CLS}>{tr('Name *', 'নাম *')}</label>
+            <input
+              value={newRibbon.name}
+              onChange={(e) => setNewRibbon({ ...newRibbon, name: e.target.value })}
+              placeholder={tr('e.g. Satin Ribbon', 'যেমন: সাটিন রিবন')}
+              className={INPUT_CLS}
+            />
+          </div>
+          <div>
+            <label className={LABEL_CLS}>{tr('Price (৳)', 'দাম (৳)')}</label>
+            <input
+              type="number"
+              min={0}
+              value={newRibbon.price}
+              onChange={(e) => setNewRibbon({ ...newRibbon, price: Number(e.target.value) })}
+              className={PRICE_INPUT}
+            />
+          </div>
+          <ImageUrlField
+            label={tr('Image *', 'ছবি *')}
+            value={newRibbon.image}
+            onChange={(image) => setNewRibbon({ ...newRibbon, image })}
+            tr={tr}
+            folder="ribbons"
+            className="sm:col-span-2 lg:col-span-1"
+          />
+          <button type="button" onClick={() => void addRibbon()} disabled={saving} className={`${ADD_BTN} sm:col-span-2 lg:col-span-1`}>
+            <Plus className="w-4 h-4" />
+            <span>{tr('Add ribbon', 'যোগ করুন')}</span>
+          </button>
+        </div>
+        <div className={TABLE_WRAP}>
+          <table className="w-full text-sm text-left">
+            <thead className={THEAD}>
+              <tr>
+                <th className="py-2.5 px-4">{tr('Ribbon', 'রিবন')}</th>
+                <th className="py-2.5 px-3">{tr('Price (৳)', 'দাম (৳)')}</th>
+                <th className="py-2.5 px-3">{tr('Change image', 'ছবি বদলান')}</th>
+                <th className="py-2.5 px-4 text-right">{tr('Delete', 'মুছুন')}</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-[#F1F5F9]">
+              {ribbonTypes.length === 0 && emptyRow(4, tr('No ribbons yet. Add one above.', 'এখনো কোনো রিবন নেই। উপরের ফর্ম থেকে যোগ করুন।'))}
+              {ribbonTypes.map((rt) => (
+                <tr key={rt.id} className="hover:bg-[#F8FAFC]">
+                  <td className="py-2.5 px-4">
+                    <div className="flex items-center gap-3 min-w-0">
+                      <ImageThumb src={rt.image} alt={rt.name} sizeClass="w-10 h-10" />
+                      <span className="font-medium text-[#0F172A] truncate">{rt.name}</span>
+                    </div>
+                  </td>
+                  <td className="py-2.5 px-3">
+                    {priceCell(rt.price, (val) =>
+                      saveAll(
+                        ribbonTypes.map((r) => (r.id === rt.id ? { ...r, price: val } : r)),
+                        ribbonColors,
+                        bowStyles,
+                        tr('Price updated.', 'দাম আপডেট হয়েছে।')
+                      )
+                    )}
+                  </td>
+                  <td className="py-2.5 px-3">
+                    <ImageUploadButton
+                      folder="ribbons"
+                      compact
+                      tr={tr}
+                      onUploaded={(url) =>
+                        void saveAll(
+                          ribbonTypes.map((r) => (r.id === rt.id ? { ...r, image: url } : r)),
+                          ribbonColors,
+                          bowStyles,
+                          tr('Image updated.', 'ছবি আপডেট হয়েছে।')
+                        )
+                      }
+                    />
+                  </td>
+                  <td className="py-2.5 px-4 text-right">
+                    {deleteButton(rt.name, () =>
+                      saveAll(ribbonTypes.filter((x) => x.id !== rt.id), ribbonColors, bowStyles, tr('Deleted.', 'মুছে ফেলা হয়েছে।'))
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
 
-        {/* Ribbon Colors */}
-        <div className="bg-white border border-[#E2E8F0] rounded-xl p-4 space-y-3">
+      {/* Ribbon Colors */}
+      <section className={CARD}>
+        <div className="flex items-baseline justify-between gap-2">
           <p className="text-sm font-semibold text-[#0F172A]">{tr('Ribbon Colors', 'রিবনের রং')}</p>
-          <div className="flex gap-2">
+          <span className="text-xs text-[#64748B] tabular-nums">{ribbonColors.length}</span>
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-[minmax(0,1fr)_auto_auto] gap-3 items-end">
+          <div>
+            <label className={LABEL_CLS}>{tr('Color name *', 'রঙের নাম *')}</label>
             <input
               value={newColor.name}
               onChange={(e) => setNewColor({ ...newColor, name: e.target.value })}
-              placeholder={tr('Color name', 'রঙের নাম')}
+              placeholder={tr('e.g. Rose Pink', 'যেমন: গোলাপি')}
               className={INPUT_CLS}
             />
+          </div>
+          <div>
+            <label className={LABEL_CLS}>{tr('Color', 'রং')}</label>
             <input
               type="color"
               value={newColor.hex}
               onChange={(e) => setNewColor({ ...newColor, hex: e.target.value })}
-              className="w-10 h-[38px] rounded border border-[#CBD5E1] cursor-pointer shrink-0"
+              className="w-full sm:w-16 h-[38px] rounded-lg border border-[#CBD5E1] cursor-pointer"
+              aria-label={tr('Pick a color', 'রং বাছুন')}
             />
-            <button
-              type="button"
-              onClick={async () => {
-                if (!newColor.name.trim()) return;
-                const next: RibbonColor[] = [
-                  ...ribbonColors,
-                  {
-                    id: `rc-${Date.now()}`,
-                    name: newColor.name.trim(),
-                    hex: newColor.hex,
-                    sheenHex: newColor.hex,
-                    isAvailable: true,
-                  },
-                ];
-                if (await saveAll(ribbonTypes, next, bowStyles)) {
-                  setNewColor({ name: '', hex: '#B86B77' });
-                }
-              }}
-              disabled={saving}
-              className={`${BTN_PRIMARY} px-3`}
-              aria-label={tr('Add ribbon color', 'রং যোগ করুন')}
-            >
-              <Plus className="w-4 h-4" />
-            </button>
           </div>
-          <div className="divide-y divide-[#F1F5F9]">
-            {ribbonColors.map((rc) => (
-              <div key={rc.id} className="py-2 flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2 min-w-0">
-                  <span
-                    className="w-4 h-4 rounded-full border border-black/10 shrink-0"
-                    style={{ backgroundColor: rc.hex }}
-                  />
-                  <span className="text-xs font-medium text-[#0F172A] truncate">{rc.name}</span>
-                </div>
-                <button
-                  type="button"
-                  onClick={async () => {
-                    if (!await confirmDelete(rc.name)) return;
-                    await saveAll(
-                      ribbonTypes,
-                      ribbonColors.filter((x) => x.id !== rc.id),
-                      bowStyles
-                    );
-                  }}
-                  disabled={saving}
-                  className="p-1 text-[#991B1B] cursor-pointer disabled:opacity-50"
-                  aria-label={`Delete ${rc.name}`}
-                >
-                  <Trash2 className="w-3.5 h-3.5" />
-                </button>
-              </div>
-            ))}
-          </div>
+          <button type="button" onClick={() => void addColor()} disabled={saving} className={ADD_BTN}>
+            <Plus className="w-4 h-4" />
+            <span>{tr('Add color', 'যোগ করুন')}</span>
+          </button>
         </div>
+        <div className={TABLE_WRAP}>
+          <table className="w-full text-sm text-left">
+            <thead className={THEAD}>
+              <tr>
+                <th className="py-2.5 px-4">{tr('Color', 'রং')}</th>
+                <th className="py-2.5 px-3">{tr('Code', 'কোড')}</th>
+                <th className="py-2.5 px-4 text-right">{tr('Delete', 'মুছুন')}</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-[#F1F5F9]">
+              {ribbonColors.length === 0 && emptyRow(3, tr('No colors yet. Add one above.', 'এখনো কোনো রং নেই। উপরের ফর্ম থেকে যোগ করুন।'))}
+              {ribbonColors.map((rc) => (
+                <tr key={rc.id} className="hover:bg-[#F8FAFC]">
+                  <td className="py-2.5 px-4">
+                    <div className="flex items-center gap-3 min-w-0">
+                      <span
+                        className="w-6 h-6 rounded-full border border-black/10 shrink-0"
+                        style={{ backgroundColor: rc.hex }}
+                      />
+                      <span className="font-medium text-[#0F172A] truncate">{rc.name}</span>
+                    </div>
+                  </td>
+                  <td className="py-2.5 px-3 text-xs text-[#64748B] uppercase tabular-nums">{rc.hex}</td>
+                  <td className="py-2.5 px-4 text-right">
+                    {deleteButton(rc.name, () =>
+                      saveAll(ribbonTypes, ribbonColors.filter((x) => x.id !== rc.id), bowStyles, tr('Deleted.', 'মুছে ফেলা হয়েছে।'))
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
 
-        {/* Bow Styles */}
-        <div className="bg-white border border-[#E2E8F0] rounded-xl p-4 space-y-3">
+      {/* Bow Styles */}
+      <section className={CARD}>
+        <div className="flex items-baseline justify-between gap-2">
           <p className="text-sm font-semibold text-[#0F172A]">{tr('Bow Styles', 'বো স্টাইল')}</p>
-          <div className="space-y-2">
-            <div className="flex gap-2">
-              <input
-                value={newBow.name}
-                onChange={(e) => setNewBow({ ...newBow, name: e.target.value })}
-                placeholder={tr('Name *', 'নাম *')}
-                className={INPUT_CLS}
-              />
-              <input
-                type="number"
-                min={0}
-                value={newBow.price}
-                onChange={(e) => setNewBow({ ...newBow, price: Number(e.target.value) })}
-                className="w-20 px-2 py-2 text-sm border border-[#CBD5E1] rounded-lg tabular-nums"
-              />
-            </div>
-            <div className="flex gap-2 items-end">
-              <ImageUrlField
-                label={tr('Image URL *', 'ছবির লিংক *')}
-                value={newBow.image}
-                onChange={(image) => setNewBow({ ...newBow, image })}
-                tr={tr}
-                folder="bows"
-                className="flex-1"
-              />
-              <button
-                type="button"
-                onClick={async () => {
-                  if (!newBow.name.trim()) {
-                    notify(tr('Bow name is required.', 'বো-এর নাম দিন।'), 'error');
-                    return;
-                  }
-                  const validImage = validateRequiredImage(newBow.image, tr, notify);
-                  if (!validImage) return;
-                  const next: BowStyle[] = [
-                    ...bowStyles,
-                    {
-                      id: `bow-${Date.now()}`,
-                      name: newBow.name.trim(),
-                      price: newBow.price,
-                      description: '',
-                      isAvailable: true,
-                      styleKey: 'classic',
-                      image: validImage,
-                    },
-                  ];
-                  if (await saveAll(ribbonTypes, ribbonColors, next)) {
-                    setNewBow({ name: '', price: 40, image: '' });
-                  }
-                }}
-                disabled={saving}
-                className={`${BTN_PRIMARY} h-[38px] px-3`}
-                aria-label={tr('Add bow style', 'বো যোগ করুন')}
-              >
-                <Plus className="w-4 h-4" />
-              </button>
-            </div>
+          <span className="text-xs text-[#64748B] tabular-nums">{bowStyles.length}</span>
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-[minmax(0,1fr)_7rem] lg:grid-cols-[minmax(0,1fr)_7rem_minmax(0,1.4fr)_auto] gap-3 items-end">
+          <div>
+            <label className={LABEL_CLS}>{tr('Name *', 'নাম *')}</label>
+            <input
+              value={newBow.name}
+              onChange={(e) => setNewBow({ ...newBow, name: e.target.value })}
+              placeholder={tr('e.g. Classic Bow', 'যেমন: ক্লাসিক বো')}
+              className={INPUT_CLS}
+            />
           </div>
-          <div className="divide-y divide-[#F1F5F9]">
-            {bowStyles.map((bow, idx) => (
-              <div key={bow.id} className="py-2.5 space-y-1.5">
-                <div className="flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-2 min-w-0">
-                    <ImageThumb src={bow.image} alt={bow.name} sizeClass="w-8 h-8" />
-                    <span className="text-xs font-medium text-[#0F172A] truncate">{bow.name}</span>
-                  </div>
-                  <div className="flex items-center gap-1.5 shrink-0">
-                    <input
-                      type="number"
-                      min={0}
-                      value={bow.price}
-                      onChange={(e) => {
-                        const next = [...bowStyles];
-                        next[idx] = { ...bow, price: Number(e.target.value) };
-                        setBowStyles(next);
-                      }}
-                      className="w-16 px-2 py-1 text-xs tabular-nums border border-[#CBD5E1] rounded"
-                    />
-                    <button
-                      type="button"
-                      onClick={async () => {
-                        if (!await confirmDelete(bow.name)) return;
-                        await saveAll(
+          <div>
+            <label className={LABEL_CLS}>{tr('Price (৳)', 'দাম (৳)')}</label>
+            <input
+              type="number"
+              min={0}
+              value={newBow.price}
+              onChange={(e) => setNewBow({ ...newBow, price: Number(e.target.value) })}
+              className={PRICE_INPUT}
+            />
+          </div>
+          <ImageUrlField
+            label={tr('Image *', 'ছবি *')}
+            value={newBow.image}
+            onChange={(image) => setNewBow({ ...newBow, image })}
+            tr={tr}
+            folder="bows"
+            className="sm:col-span-2 lg:col-span-1"
+          />
+          <button type="button" onClick={() => void addBow()} disabled={saving} className={`${ADD_BTN} sm:col-span-2 lg:col-span-1`}>
+            <Plus className="w-4 h-4" />
+            <span>{tr('Add bow', 'যোগ করুন')}</span>
+          </button>
+        </div>
+        <div className={TABLE_WRAP}>
+          <table className="w-full text-sm text-left">
+            <thead className={THEAD}>
+              <tr>
+                <th className="py-2.5 px-4">{tr('Bow', 'বো')}</th>
+                <th className="py-2.5 px-3">{tr('Price (৳)', 'দাম (৳)')}</th>
+                <th className="py-2.5 px-3">{tr('Change image', 'ছবি বদলান')}</th>
+                <th className="py-2.5 px-4 text-right">{tr('Delete', 'মুছুন')}</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-[#F1F5F9]">
+              {bowStyles.length === 0 && emptyRow(4, tr('No bows yet. Add one above.', 'এখনো কোনো বো নেই। উপরের ফর্ম থেকে যোগ করুন।'))}
+              {bowStyles.map((bow) => (
+                <tr key={bow.id} className="hover:bg-[#F8FAFC]">
+                  <td className="py-2.5 px-4">
+                    <div className="flex items-center gap-3 min-w-0">
+                      <ImageThumb src={bow.image} alt={bow.name} sizeClass="w-10 h-10" />
+                      <span className="font-medium text-[#0F172A] truncate">{bow.name}</span>
+                    </div>
+                  </td>
+                  <td className="py-2.5 px-3">
+                    {priceCell(bow.price, (val) =>
+                      saveAll(
+                        ribbonTypes,
+                        ribbonColors,
+                        bowStyles.map((b) => (b.id === bow.id ? { ...b, price: val } : b)),
+                        tr('Price updated.', 'দাম আপডেট হয়েছে।')
+                      )
+                    )}
+                  </td>
+                  <td className="py-2.5 px-3">
+                    <ImageUploadButton
+                      folder="bows"
+                      compact
+                      tr={tr}
+                      onUploaded={(url) =>
+                        void saveAll(
                           ribbonTypes,
                           ribbonColors,
-                          bowStyles.filter((x) => x.id !== bow.id)
-                        );
-                      }}
-                      disabled={saving}
-                      className="p-1 text-[#991B1B] cursor-pointer disabled:opacity-50"
-                      aria-label={`Delete ${bow.name}`}
-                    >
-                      <Trash2 className="w-3.5 h-3.5" />
-                    </button>
-                  </div>
-                </div>
-                <div className="flex items-start gap-2">
-                  <input
-                    type="text"
-                    value={bow.image || ''}
-                    onChange={(e) => {
-                      const next = [...bowStyles];
-                      next[idx] = { ...bow, image: e.target.value };
-                      setBowStyles(next);
-                    }}
-                    placeholder={tr('Image URL (https://... or /assets/...)', 'ছবির লিংক দিন')}
-                    className="w-full px-2 py-1 text-xs border border-[#E2E8F0] rounded text-[#475569] focus:outline-none focus:border-[#0F172A]"
-                  />
-                  <ImageUploadButton
-                    folder="bows"
-                    compact
-                    tr={tr}
-                    onUploaded={(url) =>
-                      setBowStyles((prev) => prev.map((b) => (b.id === bow.id ? { ...b, image: url } : b)))
-                    }
-                  />
-                </div>
-              </div>
-            ))}
-          </div>
+                          bowStyles.map((b) => (b.id === bow.id ? { ...b, image: url } : b)),
+                          tr('Image updated.', 'ছবি আপডেট হয়েছে।')
+                        )
+                      }
+                    />
+                  </td>
+                  <td className="py-2.5 px-4 text-right">
+                    {deleteButton(bow.name, () =>
+                      saveAll(ribbonTypes, ribbonColors, bowStyles.filter((x) => x.id !== bow.id), tr('Deleted.', 'মুছে ফেলা হয়েছে।'))
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
-      </div>
+      </section>
     </div>
   );
 }
