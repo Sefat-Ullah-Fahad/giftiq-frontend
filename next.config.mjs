@@ -29,7 +29,8 @@ const csp = [
     'https://securetoken.googleapis.com',
     'https://www.googleapis.com',
     'https://firebaseinstallations.googleapis.com',
-    isDev ? 'ws: http://localhost:* http://127.0.0.1:*' : '',
+    // Dev only: the hot-reload websocket. The API origin above comes from NEXT_PUBLIC_API_URL.
+    isDev ? 'ws:' : '',
   ]
     .filter(Boolean)
     .join(' '),
@@ -67,7 +68,11 @@ const nextConfig = {
       },
     ];
   },
-  allowedDevOrigins: ['localhost', '127.0.0.1'],
+  // Extra hostnames allowed to open the dev server (comma-separated in ALLOWED_DEV_ORIGINS).
+  allowedDevOrigins: (process.env.ALLOWED_DEV_ORIGINS || '')
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean),
   images: {
     unoptimized: true,
   },
