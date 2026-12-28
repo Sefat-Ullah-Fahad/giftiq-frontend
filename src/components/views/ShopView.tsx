@@ -4,7 +4,6 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { ArrowRight, Search } from 'lucide-react';
 import { useStore } from '@/context/StoreContext';
 import { useLanguage } from '@/context/LanguageContext';
-import { builderRoleOf } from '@/lib/builderSteps';
 import { ProductCard } from '@/components/ProductCard';
 import {
   Button,
@@ -19,13 +18,7 @@ import {
 
 const ITEMS_PER_PAGE = 8;
 
-export function ShopView({
-  categoriesView = false,
-  initialCategory,
-}: {
-  categoriesView?: boolean;
-  initialCategory?: string;
-}) {
+export function ShopView({ initialCategory }: { initialCategory?: string }) {
   const { catalog, selectedCategory, navigate, addProductToCart } = useStore();
   const { tr, num, categoryName, categoryShort } = useLanguage();
   const [activeCat, setActiveCat] = useState<string>(initialCategory || selectedCategory || 'all');
@@ -97,73 +90,6 @@ export function ShopView({
   );
 
   if (!catalog) return <CatalogPending />;
-
-  if (categoriesView) {
-    return (
-      <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-5 sm:py-10">
-        <div className="max-w-2xl mb-5 sm:mb-10">
-          <SectionHeader
-            eyebrow={tr('Collections', 'কালেকশন')}
-            title={tr('Gift Categories', 'গিফট ক্যাটাগরি')}
-            description={tr(
-              'Pick a category to see its gifts. Add them to your own gift box, or buy them on their own.',
-              'একটি ক্যাটাগরি বেছে নিয়ে উপহারগুলো দেখুন। নিজের গিফট বক্সে যোগ করুন, অথবা আলাদা করে কিনুন।'
-            )}
-            as="h1"
-          />
-        </div>
-
-        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-5 lg:gap-6">
-          {activeCategories.map((cat) => {
-            const count = catalog.products.filter((p) => p.category === cat.slug).length;
-            return (
-              <button
-                key={cat.id}
-                type="button"
-                onClick={() => navigate('shop', { category: cat.slug })}
-                className="text-left group flex flex-col justify-between rounded-2xl bg-white border border-[#E7DDD5] hover:border-[#B86B77] transition-all cursor-pointer overflow-hidden"
-              >
-                <div>
-                  {cat.image && (
-                    <div className="aspect-[16/10] w-full bg-[#F5EFEA] overflow-hidden border-b border-[#F0E8E1]">
-                      <img
-                        src={cat.image}
-                        alt={categoryName(cat.slug, cat.name)}
-                        loading="lazy"
-                        decoding="async"
-                        referrerPolicy="no-referrer"
-                        onError={(e) => {
-                          e.currentTarget.parentElement?.classList.add('hidden');
-                        }}
-                        className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
-                      />
-                    </div>
-                  )}
-                  <div className="p-3.5 sm:p-6 pb-0">
-                    <span className="text-xs text-[#8A756E]">
-                      {builderRoleOf(cat) === 'none'
-                        ? tr('Collection', 'কালেকশন')
-                        : tr('Goes in your gift box', 'গিফট বক্সে দেওয়া যায়')}
-                    </span>
-                    <h2 className="mt-2 type-subheading text-[#231F20] group-hover:text-[#B86B77] transition-colors">
-                      {categoryName(cat.slug, cat.name)}
-                    </h2>
-                    <p className="mt-2 text-sm text-[#6F6561] leading-relaxed">{cat.description}</p>
-                  </div>
-                </div>
-                <div className="mx-6 my-6 pt-4 border-t border-[#F0E8E1] flex items-center justify-between text-xs font-medium text-[#231F20]">
-                  <span className="tabular-nums">
-                    {tr(`${count} product${count === 1 ? '' : 's'}`, `${num(count)}টি পণ্য`)}
-                  </span>
-                  <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-1" />
-                </div>
-              </button>
-            );
-          })}
-        </div>
-      </div>
-    );
-  }
 
   const activeCategoryObj = activeCategories.find((c) => c.slug === activeCat);
 

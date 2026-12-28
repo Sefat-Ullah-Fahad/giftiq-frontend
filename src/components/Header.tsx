@@ -117,7 +117,7 @@ export const Header = memo(function Header() {
           >
             {navLinks.map((item) => {
               const active =
-                route === item.route || (item.route === 'shop' && route === 'categories');
+                route === item.route;
               return (
                 <Link
                   key={item.route}

@@ -50,7 +50,6 @@ import { friendlyAuthError } from '@/lib/authErrors';
 import { SupportInbox } from '@/components/admin/SupportInbox';
 import { CatalogPending } from '@/components/ui';
 import { AdminTabSkeleton, type AdminSkeletonKind } from '@/components/admin/AdminTabSkeleton';
-import { isValidImageUrl } from '@/lib/safeUrl';
 import { isSyntheticPhoneEmail } from '@/lib/avatar';
 import { formatBDT, formatDate } from '@/lib/format';
 import { NotificationBell } from '@/components/NotificationBell';
@@ -94,29 +93,6 @@ const ORDER_STATUSES: OrderStatus[] = [
 ];
 
 const LOGO_SRC = '/assets/aistudio/Gemini_Generated_Image__18_-Photoroom_cdb80805.png';
-
-function SidebarCategoryIcon({ src, alt }: { src?: string; alt: string }) {
-  const [failed, setFailed] = useState(false);
-  const cleanSrc = src && isValidImageUrl(src) ? src.trim() : '';
-
-  useEffect(() => {
-    setFailed(false);
-  }, [cleanSrc]);
-
-  if (!cleanSrc || failed) {
-    return <Tag className="w-4 h-4 shrink-0 opacity-80" />;
-  }
-
-  return (
-    <img
-      src={cleanSrc}
-      alt={alt}
-      referrerPolicy="no-referrer"
-      onError={() => setFailed(true)}
-      className="w-4 h-4 rounded object-cover shrink-0 bg-[#1E293B]"
-    />
-  );
-}
 
 export function AdminView() {
   const { user, authReady, catalog, login, loginWithGoogle, logout, refreshCatalog, navigate, notify } =
@@ -823,7 +799,7 @@ export function AdminView() {
                           title={cat.name}
                         >
                           <span className="flex items-center gap-2.5 min-w-0">
-                            <SidebarCategoryIcon src={cat.image} alt={cat.name} />
+                            <Tag className="w-4 h-4 shrink-0 opacity-80" />
                             <span className="truncate">{cat.name}</span>
                           </span>
                           <span

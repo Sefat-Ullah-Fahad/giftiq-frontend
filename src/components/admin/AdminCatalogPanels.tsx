@@ -3022,7 +3022,7 @@ export function CategoriesPanel({
 }) {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
-  const emptyForm = { name: '', shortName: '', description: '', image: '', builderRole: 'gifts' as CategoryBuilderRole };
+  const emptyForm = { name: '', shortName: '', description: '', builderRole: 'gifts' as CategoryBuilderRole };
   const [form, setForm] = useState(emptyForm);
   const [reordering, setReordering] = useState(false);
 
@@ -3056,7 +3056,6 @@ export function CategoriesPanel({
       name: cat.name,
       shortName: cat.shortName,
       description: cat.description || '',
-      image: cat.image || '',
       builderRole: builderRoleOf(cat),
     });
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -3107,8 +3106,6 @@ export function CategoriesPanel({
         onSubmit={async (e) => {
           e.preventDefault();
           if (saving) return;
-          const validImage = validateRequiredImage(form.image, tr, notify);
-          if (!validImage) return;
 
           setSaving(true);
           try {
@@ -3117,7 +3114,6 @@ export function CategoriesPanel({
                 name: form.name.trim(),
                 shortName: form.shortName.trim(),
                 description: form.description.trim(),
-                image: validImage,
                 builderRole: form.builderRole,
               });
               notify(tr('Category updated.', 'ক্যাটাগরি আপডেট হয়েছে।'), 'success');
@@ -3126,7 +3122,6 @@ export function CategoriesPanel({
                 ...form,
                 name: form.name.trim(),
                 shortName: form.shortName.trim(),
-                image: validImage,
                 slug: slugify(form.name),
                 displayOrder: catalog.categories.length + 1,
                 isActive: true,
@@ -3220,20 +3215,15 @@ export function CategoriesPanel({
               })}
             </div>
           </div>
-          <ImageUrlField
-            value={form.image}
-            onChange={(image) => setForm({ ...form, image })}
-            tr={tr}
-            folder="categories"
-            className="sm:col-span-2 lg:col-span-3"
-          />
-          <SubmitButton
-            saving={saving}
-            editing={Boolean(editingId)}
-            editLabel={tr('Save Changes', 'আপডেট করুন')}
-            addLabel={tr('Add Category', 'যোগ করুন')}
-            tr={tr}
-          />
+          <div className="grid lg:col-start-4">
+            <SubmitButton
+              saving={saving}
+              editing={Boolean(editingId)}
+              editLabel={tr('Save Changes', 'আপডেট করুন')}
+              addLabel={tr('Add Category', 'যোগ করুন')}
+              tr={tr}
+            />
+          </div>
         </div>
       </form>
 
@@ -3251,7 +3241,6 @@ export function CategoriesPanel({
             >
               <div className="flex items-start justify-between gap-3">
                 <div className="flex items-start gap-3 min-w-0">
-                  <ImageThumb src={cat.image} alt={cat.name} sizeClass="w-12 h-12" />
                   <div className="min-w-0">
                     <p className="font-semibold text-sm text-[#0F172A] truncate">{cat.name}</p>
                     <p className="text-xs text-[#64748B] mt-0.5 truncate">{cat.slug}</p>

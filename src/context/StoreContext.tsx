@@ -163,8 +163,6 @@ export function routeToHref(
       return opts?.category && opts.category !== 'all'
         ? `/shop?category=${encodeURIComponent(opts.category)}`
         : '/shop';
-    case 'categories':
-      return '/categories';
     case 'product':
       return opts?.productSlug ? `/product/${encodeURIComponent(opts.productSlug)}` : '/shop';
     case 'ready-made':
@@ -211,7 +209,6 @@ function pathnameToRoute(pathname: string): PageRoute {
   if (!pathname || pathname === '/') return 'home';
   if (pathname.startsWith('/builder')) return 'builder';
   if (pathname.startsWith('/shop')) return 'shop';
-  if (pathname.startsWith('/categories')) return 'categories';
   if (pathname.startsWith('/product/')) return 'product';
   if (pathname.startsWith('/ready-made')) return 'ready-made';
   if (pathname.startsWith('/about')) return 'about';

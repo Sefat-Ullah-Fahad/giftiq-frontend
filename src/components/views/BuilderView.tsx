@@ -878,11 +878,31 @@ export function BuilderView({ initialStep }: { initialStep?: number }) {
               )}
 
               {/* RIBBON & BOW STEP */}
-              {activeStepDef.kind === 'ribbon' && (
+              {activeStepDef.kind === 'ribbon' && (() => {
+                // Only the parts the shop has stocked in admin are shown; an empty part is hidden.
+                const hasRibbons = catalog.ribbonTypes.some((r) => r.isAvailable);
+                const hasColors = catalog.ribbonColors.some((c) => c.isAvailable);
+                const hasBows = catalog.bowStyles.some((b) => b.isAvailable);
+                if (!hasRibbons && !hasColors && !hasBows) {
+                  return (
+                    <div className="rounded-2xl border border-dashed border-[#E7DDD5] bg-white px-5 py-8 text-center">
+                      <p className="text-sm font-medium text-[#231F20]">
+                        {tr('No ribbons or bows are available right now.', 'এই মুহূর্তে কোনো রিবন বা বো নেই।')}
+                      </p>
+                      <p className="mt-1 text-xs xl:text-sm text-[#6F6561]">
+                        {tr('This step is optional. Tap Next to continue.', 'এই ধাপটা ঐচ্ছিক। Next চেপে এগিয়ে যান।')}
+                      </p>
+                    </div>
+                  );
+                }
+                let n = 0;
+                const no = () => num(++n);
+                return (
                 <div className="space-y-8">
+                  {hasRibbons && (
                   <div>
                     <h2 className="font-display text-xl xl:text-2xl font-semibold text-[#231F20] mb-1">
-                      {tr('1. Ribbon Type', '১. রিবনের ধরন')}
+                      {tr(`${no()}. Ribbon Type`, `${num(n)}. রিবনের ধরন`)}
                     </h2>
                     <p className="text-xs xl:text-sm text-[#6F6561] mb-4">
                       {tr('Choose the kind of ribbon for your box.', 'আপনার বক্সের জন্য রিবনের ধরন বেছে নিন।')}
@@ -900,10 +920,12 @@ export function BuilderView({ initialStep }: { initialStep?: number }) {
                         ))}
                     </div>
                   </div>
+                  )}
 
+                  {hasColors && (
                   <div>
                     <h2 className="font-display text-xl xl:text-2xl font-semibold text-[#231F20] mb-1">
-                      {tr('2. Ribbon Color', '২. রিবনের রঙ')}
+                      {tr(`${no()}. Ribbon Color`, `${num(n)}. রিবনের রঙ`)}
                     </h2>
                     <p className="text-xs xl:text-sm text-[#6F6561] mb-4">
                       {tr('Selected:', 'বাছাই করা:')}{' '}
@@ -939,11 +961,14 @@ export function BuilderView({ initialStep }: { initialStep?: number }) {
                       );
                     })()}
                   </div>
+                  )}
 
+                  {hasBows && (
                   <div>
                     <h2 className="font-display text-xl xl:text-2xl font-semibold text-[#231F20] mb-1">
-                      {tr('3. Bow Style', '৩. বো-এর ধরন')}
+                      {tr(`${no()}. Bow Style`, `${num(n)}. বো-এর ধরন`)}
                     </h2>
+                    {hasColors && (
                     <p className="text-xs text-[#6F6561] mb-4 flex items-center gap-1.5">
                       <span>{tr('Ribbon color:', 'রিবনের রঙ:')}</span>
                       {selectedRibbonColor ? (
@@ -962,6 +987,7 @@ export function BuilderView({ initialStep }: { initialStep?: number }) {
                         </span>
                       )}
                     </p>
+                    )}
                     {(() => {
                       const availableBows = catalog.bowStyles.filter((b) => b.isAvailable);
                       return (
@@ -991,8 +1017,10 @@ export function BuilderView({ initialStep }: { initialStep?: number }) {
                       );
                     })()}
                   </div>
+                  )}
                 </div>
-              )}
+                );
+              })()}
 
               {/* CATEGORY PRODUCT STEPS (from admin categories) */}
               {activeStepDef.category && (

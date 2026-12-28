@@ -34,7 +34,7 @@ export const MobileBottomNav = memo(function MobileBottomNav() {
     >
       <div className="grid grid-cols-5 h-15">
         {items.map(({ label, route: target, icon: Icon }) => {
-          const active = route === target || (target === 'shop' && route === 'categories');
+          const active = route === target;
           const isBuild = target === 'builder';
           return (
             <Link

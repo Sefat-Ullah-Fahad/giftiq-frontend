@@ -18,6 +18,7 @@ import { useStore } from '@/context/StoreContext';
 import { useLanguage } from '@/context/LanguageContext';
 import { api } from '@/lib/api';
 import { formatFullDeliveryAddress } from '@/lib/bdLocations';
+import { isValidBdMobile, toBdMobileInput } from '@/lib/phone';
 import { AuthPanel } from '@/components/auth/AuthPanel';
 import { BangladeshLocationSelector } from '@/components/checkout/BangladeshLocationSelector';
 import type { DeliveryInfo, Order } from '@/types';
@@ -59,9 +60,9 @@ export function CheckoutView() {
 
   const [delivery, setDelivery] = useState<DeliveryInfo>({
     senderName: user?.name || '',
-    senderPhone: user?.phone || '',
+    senderPhone: toBdMobileInput(user?.phone || ''),
     recipientName: user?.name || '',
-    recipientPhone: user?.phone || '',
+    recipientPhone: toBdMobileInput(user?.phone || ''),
     recipientAddress: '',
     division: '',
     district: '',
@@ -89,9 +90,9 @@ export function CheckoutView() {
     setDelivery((prev) => ({
       ...prev,
       senderName: prev.senderName || user.name || '',
-      senderPhone: prev.senderPhone || user.phone || '',
+      senderPhone: prev.senderPhone || toBdMobileInput(user.phone || ''),
       recipientName: prev.recipientName || user.name || '',
-      recipientPhone: prev.recipientPhone || user.phone || '',
+      recipientPhone: prev.recipientPhone || toBdMobileInput(user.phone || ''),
       division: prev.division || addr?.division || '',
       district: prev.district || addr?.district || '',
       areaType: prev.areaType || addr?.areaType,
@@ -389,6 +390,21 @@ export function CheckoutView() {
       return false;
     }
 
+    if (!isValidBdMobile(delivery.recipientPhone)) {
+      setError(
+        isGiftOrder
+          ? tr(
+              "The recipient's mobile number must be 11 digits and start with 01 (e.g. 01712345678).",
+              'প্রাপকের মোবাইল নম্বর ১১ ডিজিটের হতে হবে আর 01 দিয়ে শুরু হতে হবে (যেমন 01712345678)।'
+            )
+          : tr(
+              'Your mobile number must be 11 digits and start with 01 (e.g. 01712345678).',
+              'মোবাইল নম্বর ১১ ডিজিটের হতে হবে আর 01 দিয়ে শুরু হতে হবে (যেমন 01712345678)।'
+            )
+      );
+      return false;
+    }
+
     if (!delivery.division.trim() || !delivery.district.trim()) {
       setError(
         tr('Please choose the division and district.', 'দয়া করে বিভাগ ও জেলা বেছে নিন।')
@@ -443,6 +459,16 @@ export function CheckoutView() {
         tr(
           "Please enter the sender's name and mobile number.",
           'দয়া করে প্রেরকের নাম ও মোবাইল নম্বর লিখুন।'
+        )
+      );
+      return false;
+    }
+
+    if (isGiftOrder && !isValidBdMobile(delivery.senderPhone)) {
+      setError(
+        tr(
+          "The sender's mobile number must be 11 digits and start with 01 (e.g. 01712345678).",
+          'প্রেরকের মোবাইল নম্বর ১১ ডিজিটের হতে হবে আর 01 দিয়ে শুরু হতে হবে (যেমন 01712345678)।'
         )
       );
       return false;
@@ -937,10 +963,11 @@ export function CheckoutView() {
                     <Input
                       required
                       type="tel"
-                      inputMode="tel"
-                      autoComplete="tel"
+                      inputMode="numeric"
+                      autoComplete="tel-national"
+                      maxLength={11}
                       value={delivery.recipientPhone}
-                      onChange={(e) => setDelivery({ ...delivery, recipientPhone: e.target.value })}
+                      onChange={(e) => setDelivery({ ...delivery, recipientPhone: toBdMobileInput(e.target.value) })}
                       placeholder="01XXXXXXXXX"
                     />
                   </div>
@@ -1057,10 +1084,11 @@ export function CheckoutView() {
                         <Input
                           required={isGiftOrder}
                           type="tel"
-                          inputMode="tel"
+                          inputMode="numeric"
+                          maxLength={11}
                           value={delivery.senderPhone}
                           onChange={(e) =>
-                            setDelivery({ ...delivery, senderPhone: e.target.value })
+                            setDelivery({ ...delivery, senderPhone: toBdMobileInput(e.target.value) })
                           }
                           placeholder="01XXXXXXXXX"
                         />

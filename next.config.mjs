@@ -49,6 +49,10 @@ const nextConfig = {
   experimental: {
     optimizePackageImports: ['lucide-react'],
   },
+  // The separate categories page was removed; old links land on the shop, which lists categories.
+  async redirects() {
+    return [{ source: '/categories', destination: '/shop', permanent: true }];
+  },
   async headers() {
     return [
       {

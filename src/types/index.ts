@@ -410,7 +410,6 @@ export type PageRoute =
   | 'home'
   | 'builder'
   | 'shop'
-  | 'categories'
   | 'product'
   | 'ready-made'
   | 'about'
