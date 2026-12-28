@@ -340,8 +340,7 @@ export function AdminView() {
   };
 
   const handleLogout = async () => {
-    await logout();
-    navigate('home');
+    if (await logout()) navigate('home');
   };
 
   const handleOrderStatus = async (orderId: string, status: OrderStatus) => {

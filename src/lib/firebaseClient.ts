@@ -6,6 +6,7 @@ import {
   getAuth,
   GoogleAuthProvider,
   onAuthStateChanged,
+  sendPasswordResetEmail,
   signInWithEmailAndPassword,
   signInWithPopup,
   signOut,
@@ -81,6 +82,24 @@ export async function firebaseRegisterWithEmail(
     await updateProfile(cred.user, { displayName: displayName.trim() });
   }
   return cred.user;
+}
+
+/**
+ * Emails a password reset link. The link opens Firebase's reset page, then returns the
+ * customer to this site. Sent in the language the customer is using.
+ */
+export async function firebaseSendPasswordReset(email: string, languageCode: 'en' | 'bn'): Promise<void> {
+  const auth = ensureFirebaseAuth();
+  auth.languageCode = languageCode;
+  const continueUrl = typeof window !== 'undefined' ? `${window.location.origin}/account` : undefined;
+  try {
+    await sendPasswordResetEmail(auth, email.trim(), continueUrl ? { url: continueUrl } : undefined);
+  } catch (err) {
+    // A domain not yet allowed in Firebase still gets the email, just without the "back to site" button
+    const code = (err as { code?: string })?.code;
+    if (code !== 'auth/unauthorized-continue-uri' && code !== 'auth/invalid-continue-uri') throw err;
+    await sendPasswordResetEmail(auth, email.trim());
+  }
 }
 
 export async function firebaseSignOut(): Promise<void> {

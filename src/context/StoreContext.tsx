@@ -3,6 +3,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import { api } from '@/lib/api';
+import { confirmDialog } from '@/components/ui/ConfirmDialog';
 import { useLanguage } from '@/context/LanguageContext';
 import { toBnDigits } from '@/lib/i18n';
 import { isFirebaseConfigured, subscribeToFirebaseAuth } from '@/lib/firebaseClient';
@@ -81,11 +82,11 @@ interface StoreContextValue {
   user: UserProfile | null;
   authReady: boolean;
   login: (email: string, password: string) => Promise<UserProfile>;
-  loginWithPhone: (phone: string, password: string) => Promise<UserProfile>;
-  registerWithPhone: (payload: { name: string; phone: string; password: string; email?: string }) => Promise<UserProfile>;
   loginWithGoogle: () => Promise<UserProfile>;
-  register: (payload: { name: string; email: string; phone: string; password: string }) => Promise<UserProfile>;
-  logout: () => Promise<void>;
+  register: (payload: { name: string; email: string; password: string }) => Promise<UserProfile>;
+  sendPasswordReset: (email: string) => Promise<void>;
+  /** Asks the customer to confirm first; resolves true when they were signed out. */
+  logout: () => Promise<boolean>;
   updateProfile: (payload: {
     name?: string;
     email?: string;
@@ -224,7 +225,7 @@ function pathnameToRoute(pathname: string): PageRoute {
 }
 
 export function StoreProvider({ children }: { children: React.ReactNode }) {
-  const { tr, num } = useLanguage();
+  const { tr, num, lang } = useLanguage();
   // Effects that load data read the current language from here, so switching language does not re-run them
   const trRef = useRef(tr);
   useEffect(() => {
@@ -371,34 +372,35 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     return res.user;
   }, []);
 
-  const loginWithPhone = useCallback(async (phone: string, password: string) => {
-    const res = await api.loginWithPhone(phone, password);
-    setUser(res.user);
-    return res.user;
-  }, []);
-
-  const registerWithPhone = useCallback(
-    async (payload: { name: string; phone: string; password: string; email?: string }) => {
-      const res = await api.registerWithPhone(payload);
-      setUser(res.user);
-      return res.user;
-    },
-    []
-  );
-
   const loginWithGoogle = useCallback(async () => {
     const res = await api.loginWithGoogle();
     setUser(res.user);
     return res.user;
   }, []);
 
-  const register = useCallback(async (payload: { name: string; email: string; phone: string; password: string }) => {
+  const register = useCallback(async (payload: { name: string; email: string; password: string }) => {
     const res = await api.register(payload);
     setUser(res.user);
     return res.user;
   }, []);
 
+  const sendPasswordReset = useCallback(
+    (email: string) => api.sendPasswordReset(email, lang),
+    [lang]
+  );
+
   const logout = useCallback(async () => {
+    const ok = await confirmDialog({
+      variant: 'danger',
+      title: tr('Sign out?', 'সাইন আউট করবেন?'),
+      message: tr(
+        'You will need to sign in again to see your orders, bag and messages.',
+        'অর্ডার, ব্যাগ আর মেসেজ দেখতে আবার সাইন ইন করতে হবে।'
+      ),
+      confirmLabel: tr('Yes, sign out', 'হ্যাঁ, সাইন আউট'),
+      cancelLabel: tr('Stay signed in', 'না, থাকব'),
+    });
+    if (!ok) return false;
     await api.logout().catch(() => undefined);
     setUser(null);
     // Nothing from the previous person stays on a shared device
@@ -408,6 +410,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     notify(tr('See you again soon.', 'আবার দেখা হবে।'), 'success', {
       title: tr('Signed out', 'সাইন আউট হয়েছে'),
     });
+    return true;
   }, [notify, tr]);
 
   const updateProfile = useCallback(
@@ -1003,10 +1006,9 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       user,
       authReady,
       login,
-      loginWithPhone,
-      registerWithPhone,
       loginWithGoogle,
       register,
+      sendPasswordReset,
       logout,
       updateProfile,
       saveBoxToAccount,
@@ -1055,10 +1057,9 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       user,
       authReady,
       login,
-      loginWithPhone,
-      registerWithPhone,
       loginWithGoogle,
       register,
+      sendPasswordReset,
       logout,
       updateProfile,
       saveBoxToAccount,

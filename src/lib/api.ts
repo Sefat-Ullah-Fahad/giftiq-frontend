@@ -3,6 +3,7 @@
 import { getApiBaseUrl, phoneToSyntheticEmail } from '@/lib/backendConfig';
 import {
   firebaseRegisterWithEmail,
+  firebaseSendPasswordReset,
   firebaseSignInWithEmail,
   firebaseSignInWithGoogle,
   firebaseSignOut,
@@ -337,47 +338,11 @@ export const api = {
 
   login: async (email: string, password: string): Promise<{ user: UserProfile }> => {
     const clean = email.trim();
+    // Accounts opened earlier with a mobile number still sign in with that number
     const isPhone = !clean.includes('@') && clean.replace(/\D/g, '').length >= 10;
     const targetEmail = isPhone ? phoneToSyntheticEmail(clean) : clean;
     await firebaseSignInWithEmail(targetEmail, password);
     return syncOrSignOut({ authProvider: isPhone ? 'phone' : 'email' });
-  },
-
-  loginWithPhone: async (phone: string, password: string): Promise<{ user: UserProfile }> => {
-    await firebaseSignInWithEmail(phoneToSyntheticEmail(phone), password);
-    return syncOrSignOut({ phone, authProvider: 'phone' });
-  },
-
-  // Phone accounts always sign in to Firebase with the phone-based login email, so the
-  // same phone + password works later. An optional real email is saved on the profile only.
-  registerWithPhone: async (payload: {
-    name: string;
-    phone: string;
-    password: string;
-    email?: string;
-  }): Promise<{ user: UserProfile }> => {
-    const fbUser = await firebaseRegisterWithEmail(
-      phoneToSyntheticEmail(payload.phone),
-      payload.password,
-      payload.name
-    );
-    const synced = await syncOrUndoSignup(fbUser, {
-      name: payload.name,
-      phone: payload.phone,
-      authProvider: 'phone',
-    });
-    const contactEmail = payload.email?.trim();
-    if (!contactEmail) return synced;
-    try {
-      return await apiRequest<{ user: UserProfile }>('/api/auth/profile', {
-        method: 'PUT',
-        body: { email: contactEmail },
-        auth: true,
-      });
-    } catch {
-      // The account exists already; the email can be added later from the profile page.
-      return synced;
-    }
   },
 
   loginWithGoogle: async (): Promise<{ user: UserProfile }> => {
@@ -393,13 +358,16 @@ export const api = {
   register: async (payload: {
     name: string;
     email: string;
-    phone: string;
     password: string;
   }): Promise<{ user: UserProfile }> => {
     const fbUser = await firebaseRegisterWithEmail(payload.email, payload.password, payload.name);
     await fbUser.getIdToken(true);
-    return syncOrUndoSignup(fbUser, { name: payload.name, phone: payload.phone, authProvider: 'email' });
+    return syncOrUndoSignup(fbUser, { name: payload.name, authProvider: 'email' });
   },
+
+  /** Emails a link to choose a new password. */
+  sendPasswordReset: (email: string, languageCode: 'en' | 'bn'): Promise<void> =>
+    firebaseSendPasswordReset(email, languageCode),
 
   logout: async (): Promise<{ ok: boolean }> => {
     await firebaseSignOut();

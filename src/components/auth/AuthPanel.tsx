@@ -2,12 +2,12 @@
 
 import React, { useEffect, useId, useState } from 'react';
 import { motion } from 'framer-motion';
-import { AlertCircle, Eye, EyeOff, Gift, Lock, Mail, Phone, ShieldCheck, User } from 'lucide-react';
+import { AlertCircle, ArrowLeft, Eye, EyeOff, Gift, KeyRound, Lock, Mail, MailCheck, ShieldCheck, User } from 'lucide-react';
 import { useStore } from '@/context/StoreContext';
 import { useLanguage } from '@/context/LanguageContext';
 import type { UserProfile } from '@/types';
 import { Button } from '@/components/ui';
-import { friendlyAuthError, validateAuthForm, type FriendlyAuthError } from '@/lib/authErrors';
+import { friendlyAuthError, isValidEmail, validateAuthForm, type FriendlyAuthError } from '@/lib/authErrors';
 
 interface AuthPanelProps {
   title?: string;
@@ -85,27 +85,75 @@ export function AuthPanel({
   onSuccess,
   className = '',
 }: AuthPanelProps) {
-  const { login, loginWithPhone, registerWithPhone, loginWithGoogle, register, notify } = useStore();
-  const { tr } = useLanguage();
+  const { login, loginWithGoogle, register, sendPasswordReset, notify } = useStore();
+  const { tr, num } = useLanguage();
   const switchId = useId();
 
   const [mode, setMode] = useState<'login' | 'register'>(initialMode);
-  const [method, setMethod] = useState<'email' | 'phone'>('email');
   const [showPassword, setShowPassword] = useState(false);
+  /** 'forgot' shows the reset form; 'sent' confirms the reset email went out. */
+  const [resetView, setResetView] = useState<null | 'forgot' | 'sent'>(null);
+  const [resetEmail, setResetEmail] = useState('');
+  const [resendIn, setResendIn] = useState(0);
 
   useEffect(() => {
     setMode(initialMode);
+    setResetView(null);
   }, [initialMode]);
 
-  const [emailForm, setEmailForm] = useState({ name: '', email: '', phone: '', password: '' });
-  const [phoneForm, setPhoneForm] = useState({ name: '', phone: '', email: '', password: '' });
+  // Short wait before the reset email can be sent again
+  useEffect(() => {
+    if (resendIn <= 0) return;
+    const t = window.setTimeout(() => setResendIn((v) => v - 1), 1000);
+    return () => window.clearTimeout(t);
+  }, [resendIn]);
+
+  const [emailForm, setEmailForm] = useState({ name: '', email: '', password: '' });
 
   const [error, setError] = useState<FriendlyAuthError | null>(null);
-  const [submitting, setSubmitting] = useState<'form' | 'google' | null>(null);
+  const [submitting, setSubmitting] = useState<'form' | 'google' | 'reset' | null>(null);
 
   const switchMode = (next: 'login' | 'register') => {
     setMode(next);
+    setResetView(null);
     setError(null);
+  };
+
+  const openForgot = () => {
+    const typed = emailForm.email.trim();
+    setResetEmail(typed.includes('@') ? typed : '');
+    setResetView('forgot');
+    setError(null);
+  };
+
+  const backToSignIn = () => {
+    if (resetEmail.includes('@')) setEmailForm((f) => ({ ...f, email: resetEmail.trim(), password: '' }));
+    setMode('login');
+    setResetView(null);
+    setError(null);
+  };
+
+  const handleSendReset = async (e?: React.FormEvent) => {
+    e?.preventDefault();
+    setError(null);
+    if (!isValidEmail(resetEmail)) {
+      setError({
+        title: tr('Check the email', 'ইমেইল দেখুন'),
+        message: tr('Enter the email you signed up with. Example: name@gmail.com', 'যে ইমেইল দিয়ে অ্যাকাউন্ট খুলেছিলেন সেটা লিখুন। উদাহরণ: name@gmail.com'),
+        field: 'email',
+      });
+      return;
+    }
+    setSubmitting('reset');
+    try {
+      await sendPasswordReset(resetEmail.trim());
+      setResetView('sent');
+      setResendIn(60);
+    } catch (err) {
+      showError(friendlyAuthError(err, { mode: 'login', method: 'reset' }, tr));
+    } finally {
+      setSubmitting(null);
+    }
   };
 
   const finishAuth = (loggedUser: UserProfile, isNew: boolean) => {
@@ -155,34 +203,21 @@ export function AuthPanel({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
-    const ctx = { mode, method } as const;
-    const values = method === 'email' ? emailForm : phoneForm;
-    const invalid = validateAuthForm(values, ctx, tr);
+    const ctx = { mode, method: 'email' } as const;
+    const invalid = validateAuthForm(emailForm, ctx, tr);
     if (invalid) {
       setError(invalid);
       return;
     }
     setSubmitting('form');
     try {
-      if (method === 'email') {
-        if (mode === 'login') {
-          finishAuth(await login(emailForm.email, emailForm.password), false);
-        } else {
-          finishAuth(await register(emailForm), true);
-        }
-      } else if (mode === 'login') {
-        finishAuth(await loginWithPhone(phoneForm.phone, phoneForm.password), false);
+      if (mode === 'login') {
+        finishAuth(await login(emailForm.email, emailForm.password), false);
       } else {
-        const created = await registerWithPhone({
-          name: phoneForm.name,
-          phone: phoneForm.phone,
-          password: phoneForm.password,
-          email: phoneForm.email || undefined,
-        });
-        finishAuth(created, true);
+        finishAuth(await register(emailForm), true);
       }
     } catch (err) {
-      showError(friendlyAuthError(err, { mode, method }, tr));
+      showError(friendlyAuthError(err, ctx, tr));
     } finally {
       setSubmitting(null);
     }
@@ -206,6 +241,173 @@ export function AuthPanel({
     `relative z-10 flex items-center justify-center gap-1.5 h-10 rounded-[10px] text-[0.8125rem] font-semibold transition-colors cursor-pointer ${
       active ? 'text-[#231F20]' : 'text-[#7D726E] hover:text-[#231F20]'
     }`;
+
+  if (resetView) {
+    return (
+      <div
+        className={`bg-white border border-[#E7DDD5] rounded-3xl p-5 sm:p-8 shadow-[0_24px_60px_-36px_rgba(35,31,32,0.35)] ${className}`}
+      >
+        <button
+          type="button"
+          onClick={backToSignIn}
+          className="inline-flex items-center gap-1.5 -ml-1 px-1 py-1 text-[0.8125rem] font-medium text-[#6F6561] hover:text-[#231F20] cursor-pointer"
+        >
+          <ArrowLeft className="w-4 h-4" />
+          {tr('Back to sign in', 'সাইন ইনে ফিরে যান')}
+        </button>
+
+        {resetView === 'forgot' ? (
+          <>
+            <div className="mt-3 text-center">
+              <span className="mx-auto mb-4 w-12 h-12 rounded-2xl bg-[#F7ECEE] text-[#B86B77] flex items-center justify-center">
+                <KeyRound className="w-6 h-6" />
+              </span>
+              <h2 className="font-display text-[1.625rem] sm:text-[1.875rem] font-semibold text-[#231F20] text-balance">
+                {tr('Forgot your password?', 'পাসওয়ার্ড ভুলে গেছেন?')}
+              </h2>
+              <p className="mt-2 text-sm text-[#6F6561] leading-relaxed text-balance">
+                {tr(
+                  'Enter the email you signed up with. We will email you a link to choose a new password.',
+                  'যে ইমেইল দিয়ে অ্যাকাউন্ট খুলেছিলেন সেটা লিখুন। নতুন পাসওয়ার্ড দেওয়ার একটা লিংক আপনার ইমেইলে পাঠানো হবে।'
+                )}
+              </p>
+            </div>
+
+            {error && (
+              <div
+                role="alert"
+                className="mt-4 flex items-start gap-3 p-3.5 rounded-xl bg-[#FDF2F3] border border-[#EBC7CC] leading-relaxed"
+              >
+                <span className="w-8 h-8 shrink-0 rounded-full bg-[#FBE1E5] text-[#B3394A] flex items-center justify-center">
+                  <AlertCircle className="w-[18px] h-[18px]" />
+                </span>
+                <div className="min-w-0 flex-1">
+                  <p className="text-sm font-semibold text-[#8E2F3C]">{error.title}</p>
+                  <p className="mt-0.5 text-[0.8125rem] text-[#9E3D47]">{error.message}</p>
+                  {error.suggestMode && error.suggestMode !== mode && (
+                    <button
+                      type="button"
+                      onClick={() => switchMode(error.suggestMode!)}
+                      className="mt-2 text-[0.8125rem] font-semibold text-[#B86B77] hover:text-[#9F5561] underline underline-offset-4 cursor-pointer"
+                    >
+                      {error.suggestMode === 'login'
+                        ? tr('Sign in instead', 'সাইন ইন করুন')
+                        : tr('Create a new account', 'নতুন অ্যাকাউন্ট তৈরি করুন')}
+                    </button>
+                  )}
+                </div>
+              </div>
+            )}
+
+
+            <form onSubmit={handleSendReset} noValidate className="mt-5 space-y-4">
+              <AuthField
+                label={tr('Email address', 'ইমেইল ঠিকানা')}
+                icon={Mail}
+                required
+                type="email"
+                inputMode="email"
+                autoComplete="email"
+                autoFocus
+                invalid={error?.field === 'email'}
+                value={resetEmail}
+                onChange={(e) => setResetEmail(e.target.value)}
+                placeholder="you@gmail.com"
+              />
+              <Button
+                type="submit"
+                variant="dark"
+                size="lg"
+                fullWidth
+                disabled={submitting !== null}
+                className="h-12 rounded-xl text-[0.9375rem] mt-6!"
+              >
+                {submitting === 'reset' ? tr('Sending…', 'পাঠানো হচ্ছে…') : tr('Send reset link', 'রিসেট লিংক পাঠান')}
+              </Button>
+            </form>
+          </>
+        ) : (
+          <div className="mt-3 text-center">
+            <span className="mx-auto mb-4 w-12 h-12 rounded-2xl bg-[#EAF4EC] text-[#3F8A55] flex items-center justify-center">
+              <MailCheck className="w-6 h-6" />
+            </span>
+            <h2 className="font-display text-[1.625rem] sm:text-[1.875rem] font-semibold text-[#231F20] text-balance">
+              {tr('Check your email', 'ইমেইল দেখুন')}
+            </h2>
+            <p className="mt-2 text-sm text-[#6F6561] leading-relaxed text-balance">
+              {tr('If an account uses', 'যদি')}{' '}
+              <span className="font-semibold text-[#231F20] [overflow-wrap:anywhere]">{resetEmail.trim()}</span>
+              {tr('', ' ')}
+              {tr(
+                ', we have sent it a link to choose a new password.',
+                'দিয়ে অ্যাকাউন্ট থাকে, তাহলে সেখানে নতুন পাসওয়ার্ড দেওয়ার লিংক পাঠানো হয়েছে।'
+              )}
+            </p>
+            <ol className="mt-5 text-left space-y-2 p-4 rounded-xl bg-[#FBF7F3] border border-[#EFE5DC] text-[0.8125rem] text-[#4A423F] leading-relaxed list-decimal list-inside">
+              <li>{tr('Open the password reset email and tap the link in it.', 'পাসওয়ার্ড রিসেটের ইমেইলটা খুলে ভেতরের লিংকে চাপুন।')}</li>
+              <li>{tr('Type your new password and save it.', 'নতুন পাসওয়ার্ড লিখে সেভ করুন।')}</li>
+              <li>{tr('Come back here and sign in with the new password.', 'এখানে ফিরে নতুন পাসওয়ার্ড দিয়ে সাইন ইন করুন।')}</li>
+            </ol>
+            <p className="mt-3 text-[0.75rem] text-[#8A7E79] leading-relaxed">
+              {tr(
+                'Not there after a few minutes? Check your spam or promotions folder.',
+                'কয়েক মিনিটেও না এলে স্প্যাম বা প্রমোশন ফোল্ডারে দেখুন।'
+              )}
+            </p>
+            {error && (
+              <div
+                role="alert"
+                className="mt-4 text-left flex items-start gap-3 p-3.5 rounded-xl bg-[#FDF2F3] border border-[#EBC7CC] leading-relaxed"
+              >
+                <span className="w-8 h-8 shrink-0 rounded-full bg-[#FBE1E5] text-[#B3394A] flex items-center justify-center">
+                  <AlertCircle className="w-[18px] h-[18px]" />
+                </span>
+                <div className="min-w-0 flex-1">
+                  <p className="text-sm font-semibold text-[#8E2F3C]">{error.title}</p>
+                  <p className="mt-0.5 text-[0.8125rem] text-[#9E3D47]">{error.message}</p>
+                  {error.suggestMode && error.suggestMode !== mode && (
+                    <button
+                      type="button"
+                      onClick={() => switchMode(error.suggestMode!)}
+                      className="mt-2 text-[0.8125rem] font-semibold text-[#B86B77] hover:text-[#9F5561] underline underline-offset-4 cursor-pointer"
+                    >
+                      {error.suggestMode === 'login'
+                        ? tr('Sign in instead', 'সাইন ইন করুন')
+                        : tr('Create a new account', 'নতুন অ্যাকাউন্ট তৈরি করুন')}
+                    </button>
+                  )}
+                </div>
+              </div>
+            )}
+
+
+            <Button
+              type="button"
+              variant="dark"
+              size="lg"
+              fullWidth
+              onClick={backToSignIn}
+              className="h-12 rounded-xl text-[0.9375rem] mt-6!"
+            >
+              {tr('Back to sign in', 'সাইন ইনে ফিরে যান')}
+            </Button>
+            <button
+              type="button"
+              onClick={() => void handleSendReset()}
+              disabled={resendIn > 0 || submitting !== null}
+              className="mt-3 text-[0.8125rem] font-semibold text-[#B86B77] hover:text-[#9F5561] disabled:text-[#A0938D] disabled:cursor-not-allowed cursor-pointer"
+            >
+              {submitting === 'reset'
+                ? tr('Sending…', 'পাঠানো হচ্ছে…')
+                : resendIn > 0
+                ? tr(`Send again in ${resendIn}s`, `${num(resendIn)} সেকেন্ড পর আবার পাঠানো যাবে`)
+                : tr('Send the email again', 'ইমেইলটা আবার পাঠান')}
+            </button>
+          </div>
+        )}
+      </div>
+    );
+  }
 
   return (
     <div
@@ -281,41 +483,9 @@ export function AuthPanel({
       <div className="my-5 flex items-center gap-3">
         <div className="h-px flex-1 bg-[#EAE0D6]" />
         <span className="text-xs text-[#8A7E79]">
-          {isLogin ? tr('or sign in with', 'অথবা ইমেইল বা মোবাইল নম্বর দিয়ে') : tr('or sign up with', 'অথবা ইমেইল বা মোবাইল নম্বর দিয়ে')}
+          {isLogin ? tr('or sign in with email', 'অথবা ইমেইল দিয়ে') : tr('or sign up with email', 'অথবা ইমেইল দিয়ে')}
         </span>
         <div className="h-px flex-1 bg-[#EAE0D6]" />
-      </div>
-
-      {/* Email / Phone */}
-      <div role="tablist" aria-label={tr('Sign-in method', 'সাইন ইনের পদ্ধতি')} className="grid grid-cols-2 gap-2">
-        {(
-          [
-            { key: 'email', icon: Mail, label: tr('Email', 'ইমেইল') },
-            { key: 'phone', icon: Phone, label: tr('Mobile number', 'মোবাইল নম্বর') },
-          ] as const
-        ).map(({ key, icon: Icon, label }) => {
-          const active = method === key;
-          return (
-            <button
-              key={key}
-              type="button"
-              role="tab"
-              aria-selected={active}
-              onClick={() => {
-                setMethod(key);
-                setError(null);
-              }}
-              className={`flex items-center justify-center gap-2 h-11 px-3 rounded-xl border text-[0.8125rem] font-semibold transition-all cursor-pointer ${
-                active
-                  ? 'bg-[#FBF4F5] border-[#B86B77] text-[#231F20] shadow-[0_0_0_3px_rgba(184,107,119,0.1)]'
-                  : 'bg-white border-[#E2D7CE] text-[#6F6561] hover:border-[#CDBDB1] hover:text-[#231F20]'
-              }`}
-            >
-              <Icon className="w-4 h-4 shrink-0" />
-              <span className="truncate">{label}</span>
-            </button>
-          );
-        })}
       </div>
 
       {error && (
@@ -345,115 +515,57 @@ export function AuthPanel({
       )}
 
       <form onSubmit={handleSubmit} noValidate className="mt-5 space-y-4">
-        {method === 'email' ? (
-          <>
-            {!isLogin && (
-              <AuthField
-                label={tr('Full name', 'পুরো নাম')}
-                icon={User}
-                invalid={error?.field === 'name'}
-                required
-                type="text"
-                autoComplete="name"
-                value={emailForm.name}
-                onChange={(e) => setEmailForm({ ...emailForm, name: e.target.value })}
-                placeholder={tr('Your full name', 'আপনার পুরো নাম')}
-              />
-            )}
-            <AuthField
-              label={isLogin ? tr('Email or mobile number', 'ইমেইল অথবা মোবাইল নম্বর') : tr('Email address', 'ইমেইল ঠিকানা')}
-              icon={Mail}
-              required
-              type={isLogin ? 'text' : 'email'}
-              invalid={error?.field === 'email'}
-              inputMode="email"
-              autoComplete={isLogin ? 'username' : 'email'}
-              value={emailForm.email}
-              onChange={(e) => setEmailForm({ ...emailForm, email: e.target.value })}
-              placeholder="you@gmail.com"
-            />
-            {!isLogin && (
-              <AuthField
-                label={tr('Mobile number (optional)', 'মোবাইল নম্বর (ঐচ্ছিক)')}
-                icon={Phone}
-                invalid={error?.field === 'phone'}
-                type="tel"
-                inputMode="tel"
-                autoComplete="tel"
-                value={emailForm.phone}
-                onChange={(e) => setEmailForm({ ...emailForm, phone: e.target.value })}
-                placeholder="01XXXXXXXXX"
-              />
-            )}
-            <AuthField
-              label={tr('Password', 'পাসওয়ার্ড')}
-              icon={Lock}
-              invalid={error?.field === 'password'}
-              required
-              minLength={isLogin ? undefined : 6}
-              type={showPassword ? 'text' : 'password'}
-              autoComplete={isLogin ? 'current-password' : 'new-password'}
-              value={emailForm.password}
-              onChange={(e) => setEmailForm({ ...emailForm, password: e.target.value })}
-              placeholder={isLogin ? tr('Enter your password', 'পাসওয়ার্ড লিখুন') : tr('At least 6 characters', 'কমপক্ষে ৬ অক্ষর')}
-              trailing={passwordToggle}
-            />
-          </>
-        ) : (
-          <>
-            {!isLogin && (
-              <AuthField
-                label={tr('Full name', 'পুরো নাম')}
-                icon={User}
-                invalid={error?.field === 'name'}
-                required
-                type="text"
-                autoComplete="name"
-                value={phoneForm.name}
-                onChange={(e) => setPhoneForm({ ...phoneForm, name: e.target.value })}
-                placeholder={tr('Your full name', 'আপনার পুরো নাম')}
-              />
-            )}
-            <AuthField
-              label={tr('Mobile number', 'মোবাইল নম্বর')}
-              icon={Phone}
-              invalid={error?.field === 'phone'}
-              required
-              type="tel"
-              inputMode="tel"
-              autoComplete="tel"
-              value={phoneForm.phone}
-              onChange={(e) => setPhoneForm({ ...phoneForm, phone: e.target.value })}
-              placeholder="01XXXXXXXXX"
-            />
-            {!isLogin && (
-              <AuthField
-                label={tr('Email (optional)', 'ইমেইল (ঐচ্ছিক)')}
-                icon={Mail}
-                invalid={error?.field === 'email'}
-                type="email"
-                autoComplete="email"
-                value={phoneForm.email}
-                onChange={(e) => setPhoneForm({ ...phoneForm, email: e.target.value })}
-                placeholder="you@gmail.com"
-                hint={tr('For order updates by email. You still sign in with your number.', 'অর্ডারের আপডেট ইমেইলে পেতে চাইলে দিন। সাইন ইন হবে মোবাইল নম্বর দিয়েই।')}
-              />
-            )}
-            <AuthField
-              label={tr('Password', 'পাসওয়ার্ড')}
-              icon={Lock}
-              invalid={error?.field === 'password'}
-              required
-              minLength={isLogin ? undefined : 6}
-              type={showPassword ? 'text' : 'password'}
-              autoComplete={isLogin ? 'current-password' : 'new-password'}
-              value={phoneForm.password}
-              onChange={(e) => setPhoneForm({ ...phoneForm, password: e.target.value })}
-              placeholder={isLogin ? tr('Enter your password', 'পাসওয়ার্ড লিখুন') : tr('At least 6 characters', 'কমপক্ষে ৬ অক্ষর')}
-              trailing={passwordToggle}
-            />
-          </>
+        {!isLogin && (
+          <AuthField
+            label={tr('Full name', 'পুরো নাম')}
+            icon={User}
+            invalid={error?.field === 'name'}
+            required
+            type="text"
+            autoComplete="name"
+            value={emailForm.name}
+            onChange={(e) => setEmailForm({ ...emailForm, name: e.target.value })}
+            placeholder={tr('Your full name', 'আপনার পুরো নাম')}
+          />
         )}
+        <AuthField
+          label={tr('Email address', 'ইমেইল ঠিকানা')}
+          icon={Mail}
+          required
+          type="email"
+          invalid={error?.field === 'email'}
+          inputMode="email"
+          autoComplete={isLogin ? 'username' : 'email'}
+          value={emailForm.email}
+          onChange={(e) => setEmailForm({ ...emailForm, email: e.target.value })}
+          placeholder="you@gmail.com"
+        />
+        <div>
+          <AuthField
+            label={tr('Password', 'পাসওয়ার্ড')}
+            icon={Lock}
+            invalid={error?.field === 'password'}
+            required
+            minLength={isLogin ? undefined : 6}
+            type={showPassword ? 'text' : 'password'}
+            autoComplete={isLogin ? 'current-password' : 'new-password'}
+            value={emailForm.password}
+            onChange={(e) => setEmailForm({ ...emailForm, password: e.target.value })}
+            placeholder={isLogin ? tr('Enter your password', 'পাসওয়ার্ড লিখুন') : tr('At least 6 characters', 'কমপক্ষে ৬ অক্ষর')}
+            trailing={passwordToggle}
+          />
+          {isLogin && (
+            <div className="mt-2 flex justify-end">
+              <button
+                type="button"
+                onClick={openForgot}
+                className="text-[0.8125rem] font-semibold text-[#B86B77] hover:text-[#9F5561] underline-offset-4 hover:underline cursor-pointer"
+              >
+                {tr('Forgot password?', 'পাসওয়ার্ড ভুলে গেছেন?')}
+              </button>
+            </div>
+          )}
+        </div>
 
         <Button
           type="submit"

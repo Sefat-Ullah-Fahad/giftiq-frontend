@@ -509,8 +509,7 @@ export function AccountView() {
               variant="outline"
               size="sm"
               onClick={async () => {
-                await logout();
-                navigate('home');
+                if (await logout()) navigate('home');
               }}
               leftIcon={<LogOut className="w-3.5 h-3.5" />}
               className="text-[#9E3D47] border-[#EBC7CC] hover:bg-[#FDF2F3] hover:border-[#9E3D47]"

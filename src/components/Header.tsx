@@ -223,8 +223,7 @@ export const Header = memo(function Header() {
                         onClick={async () => {
                           setProfileOpen(false);
                           closeMobile();
-                          await logout();
-                          navigate('home');
+                          if (await logout()) navigate('home');
                         }}
                         className="w-full flex items-center gap-2.5 px-4 py-2 text-sm text-[#9E3D47] hover:bg-[#FDF2F3] transition-colors cursor-pointer"
                       >
@@ -393,8 +392,7 @@ export const Header = memo(function Header() {
                       type="button"
                       onClick={async () => {
                         closeMobile();
-                        await logout();
-                        navigate('home');
+                        if (await logout()) navigate('home');
                       }}
                       className="flex items-center gap-2.5 w-full px-3.5 py-3 rounded-xl text-[0.9375rem] font-medium text-[#9E3D47] hover:bg-[#FDF2F3] transition-colors cursor-pointer"
                     >
