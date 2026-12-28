@@ -10,6 +10,7 @@ import {
 } from '@/lib/firebaseClient';
 import type { CapacityReport, CapacityValidationFailureLog } from '@/lib/capacityEngine';
 import type {
+  AppNotification,
   BowStyle,
   CardDesign,
   CartEntry,
@@ -441,12 +442,17 @@ export const api = {
     });
   },
 
+  // Notifications (polled while a tab is open)
+  notifications: (after?: string): Promise<{ items: AppNotification[]; unread: number; serverTime: string }> =>
+    apiRequest<{ items: AppNotification[]; unread: number; serverTime: string }>(
+      after ? `/api/notifications?after=${encodeURIComponent(after)}` : '/api/notifications',
+      { auth: true }
+    ),
+
+  markNotificationsRead: (ids?: string[]): Promise<{ ok: boolean }> =>
+    apiRequest<{ ok: boolean }>('/api/notifications/read', { method: 'POST', body: { ids }, auth: true }),
+
   // Admin
-  /** Tiny change check used by the dashboard's background polling. */
-  adminPulse: (): Promise<{ pendingOrders: number; openMessages: number; signature: string }> =>
-    apiRequest<{ pendingOrders: number; openMessages: number; signature: string }>('/api/admin/pulse', {
-      auth: true,
-    }),
 
   adminOverview: () =>
     apiRequest<{

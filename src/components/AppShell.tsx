@@ -4,6 +4,7 @@ import React from 'react';
 import { usePathname } from 'next/navigation';
 import { LanguageProvider } from '@/context/LanguageContext';
 import { StoreProvider } from '@/context/StoreContext';
+import { NotificationProvider } from '@/context/NotificationContext';
 import { Header } from '@/components/Header';
 import { Footer } from '@/components/Footer';
 import { MobileBottomNav } from '@/components/MobileBottomNav';
@@ -31,7 +32,7 @@ function ShellLayout({ children }: { children: React.ReactNode }) {
       {!isAccountRoute && <Footer />}
       <MobileBottomNav />
       <ToastStack />
-        <ConfirmHost />
+      <ConfirmHost />
     </div>
   );
 }
@@ -40,7 +41,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   return (
     <LanguageProvider>
       <StoreProvider>
-        <ShellLayout>{children}</ShellLayout>
+        <NotificationProvider>
+          <ShellLayout>{children}</ShellLayout>
+        </NotificationProvider>
       </StoreProvider>
     </LanguageProvider>
   );

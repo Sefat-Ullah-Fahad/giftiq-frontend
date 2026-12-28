@@ -3,6 +3,7 @@
 import React, { memo, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { LayoutDashboard, LogOut, Menu, ShoppingBag, User, X } from 'lucide-react';
 import { useStore, routeToHref } from '@/context/StoreContext';
 import { useLanguage } from '@/context/LanguageContext';
@@ -11,12 +12,14 @@ import { AnnouncementBar } from '@/components/AnnouncementBar';
 import { BrandMark } from '@/components/BrandMark';
 import { LanguageToggle } from '@/components/LanguageToggle';
 import { UserAvatar } from '@/components/UserAvatar';
+import { NotificationBell } from '@/components/NotificationBell';
 import { getDisplayEmail } from '@/lib/avatar';
 import { Button, IconButton } from '@/components/ui';
 
 export const Header = memo(function Header() {
   const { catalog, route, cartCount, user, logout, navigate } = useStore();
   const { tr, num } = useLanguage();
+  const router = useRouter();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
   const [portalMounted, setPortalMounted] = useState(false);
@@ -147,6 +150,18 @@ export const Header = memo(function Header() {
               <ShoppingBag className="w-5 h-5" strokeWidth={1.7} />
               <span className="tabular-nums text-xs font-semibold">{num(cartCount)}</span>
             </Link>
+
+            {user && (
+              <NotificationBell
+                variant="store"
+                onOpen={(n) => {
+                  closeMobile();
+                  if (n.type === 'order_status') router.push('/account?tab=orders');
+                  else if (n.type === 'message_reply') router.push('/account?tab=messages');
+                  else if (user.role === 'admin') router.push('/admin');
+                }}
+              />
+            )}
 
             {user ? (
               <div ref={profileRef} className="relative shrink-0">

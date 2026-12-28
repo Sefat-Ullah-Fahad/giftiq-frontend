@@ -1,9 +1,8 @@
 'use client';
 
-import React, { useCallback, useEffect, useMemo, useRef, useState, useTransition } from 'react';
+import React, { useCallback, useEffect, useMemo, useState, useTransition } from 'react';
 import Link from 'next/link';
 import {
-  Bell,
   Box,
   ExternalLink,
   FolderTree,
@@ -54,7 +53,10 @@ import { AdminTabSkeleton, type AdminSkeletonKind } from '@/components/admin/Adm
 import { isValidImageUrl } from '@/lib/safeUrl';
 import { isSyntheticPhoneEmail } from '@/lib/avatar';
 import { formatBDT, formatDate } from '@/lib/format';
+import { NotificationBell } from '@/components/NotificationBell';
+import { NOTIFICATIONS_EVENT } from '@/lib/notificationText';
 import type {
+  AppNotification,
   ContactMessage,
   Coupon,
   DeliverySettings,
@@ -130,8 +132,6 @@ export function AdminView() {
   const [, startTabTransition] = useTransition();
   const [adminDataLoaded, setAdminDataLoaded] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(false);
-  const [notifOpen, setNotifOpen] = useState(false);
-  const notifRef = useRef<HTMLDivElement>(null);
 
   const [loginForm, setLoginForm] = useState({ email: '', password: '' });
   const [loginErr, setLoginErr] = useState<string | null>(null);
@@ -150,6 +150,7 @@ export function AdminView() {
       lowStockCount: number;
     };
     lowStockProducts: Product[];
+    lowStockThreshold?: number;
     recentOrders: Order[];
     customers: UserProfile[];
     messages: ContactMessage[];
@@ -207,49 +208,14 @@ export function AdminView() {
     loadAdminData();
   }, [loadAdminData]);
 
-  // Live order notifications: every 20s ask the backend a tiny "anything new?" question
-  // (one small query) and reload the full overview + orders only when the answer changed.
-  const lastPulseRef = useRef<string | null>(null);
+  // Live: the notification poller (NotificationContext) tells us when an order, message or
+  // stock alert arrives; reload the dashboard data then instead of polling separately.
   useEffect(() => {
     if (!user || user.role !== 'admin') return;
-    let stopped = false;
-    const check = async () => {
-      if (document.hidden) return; // don't poll while the tab is in the background
-      try {
-        const { signature } = await api.adminPulse();
-        if (stopped) return;
-        if (lastPulseRef.current !== null && lastPulseRef.current !== signature) {
-          void loadAdminData();
-        }
-        lastPulseRef.current = signature;
-      } catch {
-        // A failed check is retried on the next tick; the full data stays on screen.
-      }
-    };
-    void check();
-    const intervalId = window.setInterval(() => void check(), 20_000);
-    // Coming back to the tab: check right away instead of waiting for the next tick
-    const onVisible = () => {
-      if (!document.hidden) void check();
-    };
-    document.addEventListener('visibilitychange', onVisible);
-    return () => {
-      stopped = true;
-      window.clearInterval(intervalId);
-      document.removeEventListener('visibilitychange', onVisible);
-    };
+    const onNotifications = () => void loadAdminData();
+    window.addEventListener(NOTIFICATIONS_EVENT, onNotifications);
+    return () => window.removeEventListener(NOTIFICATIONS_EVENT, onNotifications);
   }, [user, loadAdminData]);
-
-  useEffect(() => {
-    if (!notifOpen) return;
-    const handleOutside = (e: MouseEvent) => {
-      if (notifRef.current && !notifRef.current.contains(e.target as Node)) {
-        setNotifOpen(false);
-      }
-    };
-    document.addEventListener('mousedown', handleOutside);
-    return () => document.removeEventListener('mousedown', handleOutside);
-  }, [notifOpen]);
 
   const pendingOrdersList = useMemo(
     () => orders.filter((o) => o.status === 'Pending'),
@@ -455,6 +421,7 @@ export function AdminView() {
           basicCardPrice: Math.max(0, Number(settingsDraft.basicCardPrice) || 0),
           premiumCardPrice: Math.max(0, Number(settingsDraft.premiumCardPrice) || 0),
           customCardPrice: Math.max(0, Number(settingsDraft.customCardPrice) || 0),
+          lowStockThreshold: Math.max(0, Math.round(Number(settingsDraft.lowStockThreshold ?? 5) || 0)),
         });
         await refreshCatalog();
       },
@@ -697,6 +664,36 @@ export function AdminView() {
     });
   };
 
+  // Clicking a notification opens the place it is about.
+  const openNotification = (n: AppNotification) => {
+    const id = String(n.data.orderId ?? n.data.itemId ?? '');
+    switch (n.type) {
+      case 'order_new':
+      case 'order_cancelled': {
+        const ord = orders.find((o) => o.id === id);
+        if (ord) setSelectedOrder(ord);
+        selectTab('orders');
+        break;
+      }
+      case 'message_new':
+        selectTab('messages');
+        break;
+      case 'stock_low':
+      case 'stock_out': {
+        if (n.data.kind === 'box') {
+          selectTab('boxes');
+          break;
+        }
+        const product = catalog?.products.find((p) => p.id === id);
+        if (product) selectCategoryProducts(product.category);
+        else selectTab('products');
+        break;
+      }
+      default:
+        break;
+    }
+  };
+
   // Show a skeleton while the next tab renders, or while its data has not arrived yet.
   const tabSwitching = navTab !== tab || navCategory !== selectedCategorySlug;
   const tabNeedsAdminData = ['overview', 'orders', 'users', 'messages', 'coupons'].includes(navTab);
@@ -918,73 +915,8 @@ export function AdminView() {
               <RefreshCw className="w-4 h-4" />
             </button>
 
-            {/* Live New Order Notification Bell */}
-            <div ref={notifRef} className="relative shrink-0">
-              <button
-                type="button"
-                onClick={() => setNotifOpen((v) => !v)}
-                aria-label={tr(
-                  `${newOrderCount} new pending orders`,
-                  `${num(newOrderCount)}টি নতুন অর্ডার`
-                )}
-                className="relative w-9 h-9 rounded-lg border border-[#E2E8F0] bg-white hover:bg-[#F8FAFC] flex items-center justify-center text-[#0F172A] cursor-pointer"
-              >
-                <Bell className="w-4 h-4" />
-                {newOrderCount > 0 && (
-                  <span className="absolute -top-1.5 -right-1.5 min-w-[22px] h-[22px] px-1 rounded-full bg-[#DC2626] text-white text-[0.625rem] font-bold flex items-center justify-center tabular-nums ring-2 ring-white leading-none">
-                    {newOrderCount}
-                  </span>
-                )}
-              </button>
-
-              {notifOpen && (
-                <div className="absolute right-0 mt-2 w-80 max-w-[90vw] rounded-xl bg-white border border-[#E2E8F0] shadow-xl py-2 z-50">
-                  <div className="px-4 py-2 border-b border-[#F1F5F9] flex items-center justify-between">
-                    <span className="text-xs font-semibold text-[#0F172A]">
-                      {tr('New Orders', 'নতুন অর্ডার')}
-                    </span>
-                    <span className="text-xs font-mono text-[#DC2626] font-semibold tabular-nums">
-                      {newOrderCount}
-                    </span>
-                  </div>
-                  {pendingOrdersList.length === 0 ? (
-                    <p className="px-4 py-6 text-center text-xs text-[#64748B]">
-                      {tr('No new pending orders.', 'কোনো নতুন পেন্ডিং অর্ডার নেই।')}
-                    </p>
-                  ) : (
-                    <div className="max-h-72 overflow-y-auto divide-y divide-[#F1F5F9]">
-                      {pendingOrdersList.map((ord) => (
-                        <button
-                          key={ord.id}
-                          type="button"
-                          onClick={() => {
-                            setSelectedOrder(ord);
-                            selectTab('orders');
-                            setNotifOpen(false);
-                          }}
-                          className="w-full px-4 py-3 text-left hover:bg-[#F8FAFC] transition-colors cursor-pointer"
-                        >
-                          <div className="flex items-center justify-between gap-2">
-                            <span className="font-mono text-xs font-semibold text-[#0F172A]">
-                              {ord.orderNumber}
-                            </span>
-                            <span className="font-mono text-xs font-semibold text-[#166534] tabular-nums">
-                              {formatBDT(ord.grandTotal)}
-                            </span>
-                          </div>
-                          <p className="text-xs text-[#475569] mt-0.5 truncate">
-                            {ord.delivery.senderName} → {ord.delivery.recipientName}
-                          </p>
-                          <p className="text-[0.6875rem] text-[#94A3B8] mt-0.5">
-                            {formatDate(ord.createdAt)}
-                          </p>
-                        </button>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              )}
-            </div>
+            {/* Live notifications: new orders, messages and stock alerts */}
+            <NotificationBell variant="admin" onOpen={openNotification} />
 
             <button
               type="button"
@@ -1148,19 +1080,40 @@ export function AdminView() {
                         {tr('Manage', 'পরিচালনা')} →
                       </button>
                     </div>
-                    <ul className="divide-y divide-[#F1F5F9]">
-                      {overview.lowStockProducts.slice(0, 8).map((p) => (
-                        <li key={p.id} className="py-2 flex items-center justify-between gap-3 text-xs">
-                          <span className="font-medium text-[#0F172A] truncate">{p.name}</span>
-                          <span
-                            className={`shrink-0 font-semibold tabular-nums ${
-                              p.stock > 0 ? 'text-[#D97706]' : 'text-[#DC2626]'
-                            }`}
-                          >
-                            {p.stock > 0 ? tr(`${p.stock} left`, `${num(p.stock)}টি বাকি`) : tr('Out', 'শেষ')}
-                          </span>
-                        </li>
-                      ))}
+                    <p className="text-[0.6875rem] text-[#64748B] -mt-1">
+                      {tr(
+                        `Options with ${overview.lowStockThreshold ?? 5} or fewer left (change this in Settings).`,
+                        `${num(overview.lowStockThreshold ?? 5)}টি বা তার কম আছে এমন অপশন (Settings থেকে বদলানো যায়)।`
+                      )}
+                    </p>
+                    <ul className="divide-y divide-[#F1F5F9] max-h-80 overflow-y-auto">
+                      {overview.lowStockProducts
+                        .flatMap((p) =>
+                          (p.variants.length ? p.variants : [{ id: p.id, label: '', stock: p.stock }])
+                            .filter((v) => v.stock <= (overview.lowStockThreshold ?? 5) || p.inStock === false)
+                            .map((v) => ({ product: p, label: v.label, stock: Math.max(0, v.stock), key: `${p.id}-${v.id}` }))
+                        )
+                        .sort((x, y) => x.stock - y.stock)
+                        .slice(0, 30)
+                        .map((row) => (
+                          <li key={row.key}>
+                            <button
+                              type="button"
+                              onClick={() => selectCategoryProducts(row.product.category)}
+                              className="w-full py-2 flex items-center justify-between gap-3 text-xs text-left hover:bg-[#F8FAFC] cursor-pointer"
+                            >
+                              <span className="min-w-0 truncate">
+                                <span className="font-medium text-[#0F172A]">{row.product.name}</span>
+                                {row.label && <span className="text-[#64748B]"> · {row.label}</span>}
+                              </span>
+                              <span
+                                className={`shrink-0 font-semibold tabular-nums ${row.stock > 0 ? 'text-[#D97706]' : 'text-[#DC2626]'}`}
+                              >
+                                {row.stock > 0 ? tr(`${row.stock} left`, `${num(row.stock)}টি বাকি`) : tr('Out', 'শেষ')}
+                              </span>
+                            </button>
+                          </li>
+                        ))}
                     </ul>
                   </div>
                 )}
@@ -1742,6 +1695,29 @@ export function AdminView() {
                       className="w-full px-3 py-2 text-sm border border-[#CBD5E1] rounded-lg tabular-nums"
                     />
                   </div>
+                </div>
+                <div className="rounded-lg border border-[#FDE68A] bg-[#FFFBEB] p-3">
+                  <label className="block text-xs font-medium text-[#475569] mb-1" htmlFor="low-stock-threshold">
+                    {tr('Low stock alert', 'স্টক কম হলে নোটিফিকেশন')}
+                  </label>
+                  <div className="flex items-center gap-2">
+                    <input
+                      id="low-stock-threshold"
+                      type="number"
+                      min={0}
+                      max={10000}
+                      value={settingsDraft.lowStockThreshold ?? 5}
+                      onChange={(e) => patchSettings({ lowStockThreshold: Number(e.target.value) })}
+                      className="w-24 px-3 py-2 text-sm border border-[#CBD5E1] rounded-lg tabular-nums bg-white"
+                    />
+                    <span className="text-xs text-[#475569]">{tr('pieces or fewer left', 'টি বা তার কম থাকলে')}</span>
+                  </div>
+                  <p className="text-[0.6875rem] text-[#64748B] mt-1.5">
+                    {tr(
+                      'When an order brings any product option down to this number, you get a notification. When it runs out, you get one too. 0 = only when it runs out.',
+                      'কোনো অর্ডারে কোনো পণ্যের অপশন এই সংখ্যায় নেমে এলে নোটিফিকেশন পাবেন। একদম শেষ হয়ে গেলেও পাবেন। ০ দিলে শুধু শেষ হলে জানাবে।'
+                    )}
+                  </p>
                 </div>
                 <button
                   type="button"

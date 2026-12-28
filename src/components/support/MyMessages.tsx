@@ -7,6 +7,7 @@ import { topicLabel } from '@/lib/contactTopics';
 import { useLanguage } from '@/context/LanguageContext';
 import { useStore } from '@/context/StoreContext';
 import { Button, PageLoader } from '@/components/ui';
+import { NOTIFICATIONS_EVENT, type NotificationsEvent } from '@/lib/notificationText';
 import type { ContactMessage } from '@/types';
 
 function formatWhen(iso: string, lang: string): string {
@@ -40,6 +41,15 @@ export function MyMessages() {
 
   useEffect(() => {
     void load();
+  }, [load]);
+
+  // Live: a reply from us shows up without reloading the page.
+  useEffect(() => {
+    const onNotifications = (e: Event) => {
+      if ((e as NotificationsEvent).detail.some((n) => n.type === 'message_reply')) void load();
+    };
+    window.addEventListener(NOTIFICATIONS_EVENT, onNotifications);
+    return () => window.removeEventListener(NOTIFICATIONS_EVENT, onNotifications);
   }, [load]);
 
   if (failed) {

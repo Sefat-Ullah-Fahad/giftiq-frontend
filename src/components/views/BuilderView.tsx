@@ -42,7 +42,7 @@ import {
   BuilderStepNav,
   BuilderStepRail,
 } from '@/components/builder/BuilderControls';
-import { buildBuilderSteps } from '@/lib/builderSteps';
+import { buildBuilderSteps, enabledFixedSteps } from '@/lib/builderSteps';
 import {
   Button,
   FilterChipBar,
@@ -105,7 +105,9 @@ export function BuilderView({ initialStep }: { initialStep?: number }) {
 
   const steps = useMemo(() => buildBuilderSteps(catalog, tr), [catalog, tr]);
   const totalSteps = steps.length;
-  const messageCardStep = steps.find((s) => s.kind === 'card')?.num ?? 4;
+  const fixedOn = enabledFixedSteps(catalog);
+  const stepNumOf = (kind: 'wrap' | 'ribbon' | 'card') => steps.find((s) => s.kind === kind)?.num ?? 1;
+  const messageCardStep = stepNumOf('card');
 
   useEffect(() => {
     if (initialStep && initialStep >= 1) {
@@ -438,6 +440,7 @@ export function BuilderView({ initialStep }: { initialStep?: number }) {
           )}
         </div>
 
+        {fixedOn.wrap && (
         <div className="flex items-start justify-between gap-2">
           <div>
             <p className="text-[#231F20]">
@@ -446,7 +449,7 @@ export function BuilderView({ initialStep }: { initialStep?: number }) {
             {!selectedPaper && (
               <button
                 type="button"
-                onClick={() => handleGoStep(2)}
+                onClick={() => handleGoStep(stepNumOf('wrap'))}
                 className="text-xs text-[#B86B77] underline cursor-pointer"
               >
                 {tr('Choose paper', 'পেপার বেছে নিন')}
@@ -464,7 +467,9 @@ export function BuilderView({ initialStep }: { initialStep?: number }) {
             <span className="text-sm text-[#8A7E79]">—</span>
           )}
         </div>
+        )}
 
+        {fixedOn.ribbon && (
         <div className="flex items-start justify-between gap-2">
           <div>
             <p className="text-[#231F20]">
@@ -482,7 +487,7 @@ export function BuilderView({ initialStep }: { initialStep?: number }) {
             ) : !selectedRibbonType ? (
               <button
                 type="button"
-                onClick={() => handleGoStep(3)}
+                onClick={() => handleGoStep(stepNumOf('ribbon'))}
                 className="text-xs text-[#B86B77] underline cursor-pointer"
               >
                 {tr('Choose ribbon', 'রিবন বেছে নিন')}
@@ -499,6 +504,7 @@ export function BuilderView({ initialStep }: { initialStep?: number }) {
             <span className="text-sm text-[#8A7E79]">—</span>
           )}
         </div>
+        )}
 
         {builderConfig.selectedProducts.length > 0 && (
           <div className="pt-2 border-t border-[#EFE7DF] space-y-2">
@@ -554,6 +560,7 @@ export function BuilderView({ initialStep }: { initialStep?: number }) {
           </div>
         )}
 
+        {fixedOn.card && (
         <div className="flex items-start justify-between gap-2 pt-2 border-t border-[#EFE7DF]">
           <div>
             <p className="text-[#231F20]">
@@ -588,6 +595,7 @@ export function BuilderView({ initialStep }: { initialStep?: number }) {
             <span className="text-sm text-[#8A7E79]">—</span>
           )}
         </div>
+        )}
 
         {builderConfig.packagingExtras.length > 0 && (
           <div className="pt-2 border-t border-[#EFE7DF] space-y-1.5">

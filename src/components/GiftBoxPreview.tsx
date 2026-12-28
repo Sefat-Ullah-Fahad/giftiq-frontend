@@ -4,6 +4,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { PackageOpen, Gift, Mail, AlertCircle } from 'lucide-react';
 import { CatalogSnapshot, GiftBoxConfig } from '../types';
 import { findProductAndVariant } from '../lib/format';
+import { enabledFixedSteps } from '../lib/builderSteps';
 import { useLanguage } from '../context/LanguageContext';
 import { BowSvg, getBoxColors, ProductArtwork } from './VisualAsset';
 
@@ -397,7 +398,15 @@ export function GiftBoxPreview({ config, catalog, compact = false }: GiftBoxPrev
               value: config.messageCard.message.trim() ? (card ? card.name : tr('Written', 'লেখা হয়েছে')) : null,
               swatch: card ? card.bgHex : null,
             },
-          ].map((row) => (
+          ]
+            .filter((row) => {
+              const on = enabledFixedSteps(catalog);
+              if (row.key === 'wrap') return on.wrap;
+              if (row.key === 'ribbon' || row.key === 'bow') return on.ribbon;
+              if (row.key === 'card') return on.card;
+              return true;
+            })
+            .map((row) => (
             <li
               key={row.key}
               className="flex items-center gap-2 rounded-md bg-white/70 border border-[#EFE5DD] px-2 py-1"

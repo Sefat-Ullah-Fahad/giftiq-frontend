@@ -13,6 +13,7 @@ import {
   type CapacityErrorCode,
 } from '@/lib/capacityEngine';
 import { calculateGiftBoxPrice, createEmptyGiftBox } from '@/lib/format';
+import { enabledFixedSteps } from '@/lib/builderSteps';
 import type {
   CartEntry,
   CatalogSnapshot,
@@ -248,6 +249,25 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const [appliedCoupon, setAppliedCoupon] = useState<Coupon | null>(null);
   const [lastOrderNumber, setLastOrderNumber] = useState<string | null>(null);
   const [toasts, setToasts] = useState<ToastItem[]>([]);
+
+  // Builder steps the admin turned off: drop their choices from the box being built,
+  // so the price and the order never include something the customer cannot see.
+  useEffect(() => {
+    if (!catalog) return;
+    const on = enabledFixedSteps(catalog);
+    setBuilderConfig((prev) => {
+      const clearWrap = !on.wrap && prev.wrappingPaperId;
+      const clearRibbon = !on.ribbon && (prev.ribbonTypeId || prev.ribbonColorId || prev.bowStyleId);
+      const clearCard = !on.card && (prev.messageCard.designId || prev.messageCard.message);
+      if (!clearWrap && !clearRibbon && !clearCard) return prev;
+      return {
+        ...prev,
+        ...(clearWrap ? { wrappingPaperId: null } : {}),
+        ...(clearRibbon ? { ribbonTypeId: null, ribbonColorId: null, bowStyleId: null } : {}),
+        ...(clearCard ? { messageCard: createEmptyGiftBox().messageCard } : {}),
+      };
+    });
+  }, [catalog]);
   const [boxFullAlert, setBoxFullAlert] = useState<BoxFullAlert | null>(null);
   const [wishlistIds, setWishlistIds] = useState<string[]>([]);
 

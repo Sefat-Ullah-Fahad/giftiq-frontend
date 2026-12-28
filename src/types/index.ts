@@ -231,6 +231,10 @@ export interface Coupon {
   isActive: boolean;
   description: string;
   usageCount: number;
+  usageLimit?: number | null;
+  perUserLimit?: number | null;
+  /** ISO time after which the coupon stops giving a discount (the coupon itself is kept). */
+  expiresAt?: string | null;
 }
 
 export interface DeliverySettings {
@@ -252,6 +256,29 @@ export interface SiteSettings {
   basicCardPrice: number;
   premiumCardPrice: number;
   customCardPrice: number;
+  /** Alert the admin when a product option's stock falls to this number or below. Default 5. */
+  lowStockThreshold?: number;
+  /** Optional builder steps; each is on unless set to false. */
+  builderWrapEnabled?: boolean;
+  builderRibbonEnabled?: boolean;
+  builderCardEnabled?: boolean;
+}
+
+export type NotificationType =
+  | 'order_new'
+  | 'order_cancelled'
+  | 'message_new'
+  | 'stock_low'
+  | 'stock_out'
+  | 'order_status'
+  | 'message_reply';
+
+export interface AppNotification {
+  id: string;
+  type: NotificationType;
+  data: Record<string, string | number | boolean | null>;
+  read: boolean;
+  createdAt: string;
 }
 
 export interface CartEntry {

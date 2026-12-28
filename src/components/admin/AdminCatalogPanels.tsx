@@ -2822,17 +2822,46 @@ export function CardDesignsPanel({ catalog, refreshCatalog, notify, tr }: PanelP
 function BuilderStepsOverview({
   catalog,
   tr,
+  notify,
+  refreshCatalog,
   onOpenTab,
   onManageProducts,
   onEditCategory,
 }: {
   catalog: PanelProps['catalog'];
   tr: PanelProps['tr'];
+  notify: PanelProps['notify'];
+  refreshCatalog: PanelProps['refreshCatalog'];
   onOpenTab?: (tab: 'boxes' | 'papers' | 'ribbons' | 'cards') => void;
   onManageProducts?: (slug: string) => void;
   onEditCategory: (slug: string) => void;
 }) {
-  const steps = buildBuilderSteps(catalog, tr);
+  const steps = buildBuilderSteps(catalog, tr, { includeDisabled: true });
+  const [toggling, setToggling] = useState<string | null>(null);
+
+  // Wrap, ribbon and message card can be turned off; the box step is always needed.
+  const SETTING_KEY = {
+    wrap: 'builderWrapEnabled',
+    ribbon: 'builderRibbonEnabled',
+    card: 'builderCardEnabled',
+  } as const;
+  const toggleStep = async (step: BuilderStepDef) => {
+    if (step.kind !== 'wrap' && step.kind !== 'ribbon' && step.kind !== 'card') return;
+    const turnOn = Boolean(step.off);
+    setToggling(step.kind);
+    await runAdminAction(
+      notify,
+      async () => {
+        await api.adminUpdateSettings({ [SETTING_KEY[step.kind as 'wrap' | 'ribbon' | 'card']]: turnOn });
+        await refreshCatalog();
+      },
+      turnOn
+        ? tr(`"${step.label}" step turned on.`, `"${step.label}" ধাপ চালু হয়েছে।`)
+        : tr(`"${step.label}" step turned off. Customers will not see it.`, `"${step.label}" ধাপ বন্ধ হয়েছে। কাস্টমার এটি দেখবে না।`)
+    );
+    setToggling(null);
+  };
+
   const shownSlugs = new Set(steps.map((s) => s.category).filter(Boolean));
   const waiting = catalog.categories.filter(
     (c) => builderRoleOf(c) !== 'none' && !shownSlugs.has(c.slug)
@@ -2862,8 +2891,8 @@ function BuilderStepsOverview({
       <h2 className="text-base font-semibold text-[#0F172A]">{tr('Gift box builder steps', 'গিফট বক্স বিল্ডারের ধাপ')}</h2>
       <p className="text-xs text-[#64748B] mt-0.5">
         {tr(
-          'This is the exact order customers see. Fixed steps are always there; category steps follow the category order below.',
-          'কাস্টমার ঠিক এই ক্রমে ধাপগুলো দেখে। ফিক্সড ধাপগুলো সবসময় থাকে; ক্যাটাগরির ধাপ নিচের ক্যাটাগরির ক্রম অনুযায়ী আসে।'
+          'This is the exact order customers see. Use the switch to turn wrapping, ribbon or message card off; the box step is always needed. Category steps follow the category order below.',
+          'কাস্টমার ঠিক এই ক্রমে ধাপগুলো দেখে। সুইচ দিয়ে র‍্যাপিং, রিবন বা মেসেজ কার্ড বন্ধ করতে পারবেন; বক্সের ধাপ সবসময় লাগবে। ক্যাটাগরির ধাপ নিচের ক্যাটাগরির ক্রম অনুযায়ী আসে।'
         )}
       </p>
 
@@ -2873,15 +2902,24 @@ function BuilderStepsOverview({
           const productCount = step.category
             ? catalog.products.filter((p) => p.category === step.category && p.isAvailable).length
             : 0;
+          const canToggle = step.kind === 'wrap' || step.kind === 'ribbon' || step.kind === 'card';
           return (
             <li
-              key={step.num}
+              key={`${step.kind}-${step.category ?? step.num}`}
               className={`flex items-center gap-3 rounded-lg border px-3 py-2.5 ${
-                fixed ? 'border-[#E2E8F0] bg-[#F8FAFC]' : 'border-[#BBF7D0] bg-[#F0FDF4]'
+                step.off
+                  ? 'border-dashed border-[#CBD5E1] bg-white opacity-70'
+                  : fixed
+                  ? 'border-[#E2E8F0] bg-[#F8FAFC]'
+                  : 'border-[#BBF7D0] bg-[#F0FDF4]'
               }`}
             >
-              <span className="w-7 h-7 shrink-0 rounded-full bg-[#0F172A] text-white text-xs font-semibold flex items-center justify-center tabular-nums">
-                {step.num}
+              <span
+                className={`w-7 h-7 shrink-0 rounded-full text-xs font-semibold flex items-center justify-center tabular-nums ${
+                  step.off ? 'bg-[#E2E8F0] text-[#64748B]' : 'bg-[#0F172A] text-white'
+                }`}
+              >
+                {step.off ? '–' : step.num}
               </span>
               <div className="min-w-0 flex-1">
                 <p className="text-sm font-semibold text-[#0F172A] truncate">{step.label}</p>
@@ -2890,8 +2928,12 @@ function BuilderStepsOverview({
                     <>
                       <Lock className="w-3 h-3 shrink-0" />
                       <span className="truncate">
-                        {tr('Fixed', 'ফিক্সড')}
-                        {step.required ? ` · ${tr('required', 'বাধ্যতামূলক')}` : ''} · {fixed.count} {fixed.what}
+                        {step.off ? tr('Off · customers don’t see it', 'বন্ধ · কাস্টমার দেখবে না') : (
+                          <>
+                            {tr('Fixed', 'ফিক্সড')}
+                            {step.required ? ` · ${tr('required', 'বাধ্যতামূলক')}` : ''} · {fixed.count} {fixed.what}
+                          </>
+                        )}
                       </span>
                     </>
                   ) : (
@@ -2902,12 +2944,33 @@ function BuilderStepsOverview({
                   )}
                 </p>
               </div>
+              {fixed && !step.off && onOpenTab && (
+                <button type="button" onClick={() => onOpenTab(fixed.tab)} className={`${BTN_GHOST} !px-2.5 !py-1.5 text-xs`}>
+                  {tr('Manage', 'ম্যানেজ')}
+                </button>
+              )}
+              {canToggle && (
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={!step.off}
+                  disabled={toggling !== null}
+                  onClick={() => void toggleStep(step)}
+                  aria-label={step.off ? tr(`Turn on ${step.label}`, `${step.label} চালু করুন`) : tr(`Turn off ${step.label}`, `${step.label} বন্ধ করুন`)}
+                  title={step.off ? tr('Turn on', 'চালু করুন') : tr('Turn off', 'বন্ধ করুন')}
+                  className={`relative shrink-0 w-10 h-6 rounded-full transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-wait ${
+                    step.off ? 'bg-[#CBD5E1]' : 'bg-[#16A34A]'
+                  }`}
+                >
+                  <span
+                    className={`absolute top-0.5 left-0.5 w-5 h-5 rounded-full bg-white shadow transition-transform ${
+                      step.off ? '' : 'translate-x-4'
+                    }`}
+                  />
+                </button>
+              )}
               {fixed
-                ? onOpenTab && (
-                    <button type="button" onClick={() => onOpenTab(fixed.tab)} className={`${BTN_GHOST} !px-2.5 !py-1.5 text-xs`}>
-                      {tr('Manage', 'ম্যানেজ')}
-                    </button>
-                  )
+                ? null
                 : step.category && (
                     <button type="button" onClick={() => onEditCategory(step.category!)} className={`${BTN_GHOST} !px-2.5 !py-1.5 text-xs`}>
                       {tr('Edit', 'এডিট')}
@@ -3031,6 +3094,8 @@ export function CategoriesPanel({
       <BuilderStepsOverview
         catalog={catalog}
         tr={tr}
+        notify={notify}
+        refreshCatalog={refreshCatalog}
         onOpenTab={onOpenTab}
         onManageProducts={onManageProducts}
         onEditCategory={(slug) => {
@@ -3294,6 +3359,19 @@ export function CategoriesPanel({
   );
 }
 
+/** Coupon end dates are whole days in Bangladesh time: the coupon works until 23:59 that day. */
+const COUPON_TZ = 'Asia/Dhaka';
+function couponDateInput(iso: string | null | undefined): string {
+  if (!iso) return '';
+  return new Date(iso).toLocaleDateString('en-CA', { timeZone: COUPON_TZ });
+}
+function couponDateToIso(date: string): string | null {
+  return date ? `${date}T23:59:59+06:00` : null;
+}
+function couponIsExpired(cpn: Coupon): boolean {
+  return Boolean(cpn.expiresAt && new Date(cpn.expiresAt).getTime() < Date.now());
+}
+
 export function CouponsPanel({
   coupons,
   onDataChanged,
@@ -3303,14 +3381,43 @@ export function CouponsPanel({
   coupons: Coupon[];
   onDataChanged: () => Promise<void>;
 }) {
-  const [saving, setSaving] = useState(false);
-  const [newCoupon, setNewCoupon] = useState({
+  const emptyCoupon = {
     code: '',
     type: 'percent' as 'percent' | 'fixed',
     value: 10,
     minSubtotal: 1000,
     description: '',
-  });
+    endDate: '',
+    usageLimit: '',
+  };
+  const [saving, setSaving] = useState(false);
+  const [newCoupon, setNewCoupon] = useState(emptyCoupon);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [editDraft, setEditDraft] = useState({ endDate: '', usageLimit: '' });
+  const [busyId, setBusyId] = useState<string | null>(null);
+  const today = new Date().toLocaleDateString('en-CA', { timeZone: COUPON_TZ });
+
+  const dateLabel = (iso: string) =>
+    new Date(iso).toLocaleDateString(tr('en-GB', 'bn-BD'), {
+      timeZone: COUPON_TZ,
+      day: 'numeric',
+      month: 'short',
+      year: 'numeric',
+    });
+
+  const updateCoupon = async (cpn: Coupon, patch: Partial<Coupon>, okMsg: string) => {
+    setBusyId(cpn.id);
+    const ok = await runAdminAction(
+      notify,
+      async () => {
+        await api.adminUpdateCoupon(cpn.id, patch);
+        await onDataChanged();
+      },
+      okMsg
+    );
+    setBusyId(null);
+    return ok;
+  };
 
   return (
     <div className="space-y-6">
@@ -3319,105 +3426,266 @@ export function CouponsPanel({
           e.preventDefault();
           if (saving) return;
           setSaving(true);
+          const limit = Number(newCoupon.usageLimit);
           const ok = await runAdminAction(
             notify,
             async () => {
-              await api.adminCreateCoupon(newCoupon);
+              await api.adminCreateCoupon({
+                code: newCoupon.code,
+                type: newCoupon.type,
+                value: newCoupon.value,
+                minSubtotal: newCoupon.minSubtotal,
+                description: newCoupon.description,
+                expiresAt: couponDateToIso(newCoupon.endDate),
+                usageLimit: newCoupon.usageLimit && limit >= 1 ? Math.round(limit) : null,
+              });
               await onDataChanged();
             },
             tr('Coupon created.', 'কুপন তৈরি হয়েছে।')
           );
           setSaving(false);
-          if (ok) {
-            setNewCoupon({ code: '', type: 'percent', value: 10, minSubtotal: 1000, description: '' });
-          }
+          if (ok) setNewCoupon(emptyCoupon);
         }}
-        className="bg-white border border-[#E2E8F0] rounded-xl p-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 items-end"
+        className="bg-white border border-[#E2E8F0] rounded-xl p-5 space-y-3"
       >
-        <div>
-          <label className={LABEL_CLS}>{tr('Code *', 'কোড *')}</label>
-          <input
-            required
-            value={newCoupon.code}
-            onChange={(e) => setNewCoupon({ ...newCoupon, code: e.target.value.toUpperCase() })}
-            placeholder="SAVE10"
-            className={`${INPUT_CLS} uppercase`}
-          />
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-3 items-end">
+          <div>
+            <label className={LABEL_CLS}>{tr('Code *', 'কোড *')}</label>
+            <input
+              required
+              value={newCoupon.code}
+              onChange={(e) => setNewCoupon({ ...newCoupon, code: e.target.value.toUpperCase() })}
+              placeholder="SAVE10"
+              className={`${INPUT_CLS} uppercase`}
+            />
+          </div>
+          <div>
+            <label className={LABEL_CLS}>{tr('Type', 'ধরন')}</label>
+            <select
+              value={newCoupon.type}
+              onChange={(e) => setNewCoupon({ ...newCoupon, type: e.target.value as 'percent' | 'fixed' })}
+              className={INPUT_CLS}
+            >
+              <option value="percent">Percent %</option>
+              <option value="fixed">Fixed ৳</option>
+            </select>
+          </div>
+          <div>
+            <label className={LABEL_CLS}>{tr('Value', 'মান')}</label>
+            <input
+              required
+              type="number"
+              min={0}
+              value={newCoupon.value}
+              onChange={(e) => setNewCoupon({ ...newCoupon, value: Number(e.target.value) })}
+              className={`${INPUT_CLS} tabular-nums`}
+            />
+          </div>
+          <div>
+            <label className={LABEL_CLS}>{tr('Min Order (৳)', 'সর্বনিম্ন অর্ডার (৳)')}</label>
+            <input
+              required
+              type="number"
+              min={0}
+              value={newCoupon.minSubtotal}
+              onChange={(e) => setNewCoupon({ ...newCoupon, minSubtotal: Number(e.target.value) })}
+              className={`${INPUT_CLS} tabular-nums`}
+            />
+          </div>
+          <div>
+            <label className={LABEL_CLS}>{tr('Ends on (optional)', 'শেষ তারিখ (ঐচ্ছিক)')}</label>
+            <input
+              type="date"
+              min={today}
+              value={newCoupon.endDate}
+              onChange={(e) => setNewCoupon({ ...newCoupon, endDate: e.target.value })}
+              className={`${INPUT_CLS} tabular-nums`}
+            />
+          </div>
+          <div>
+            <label className={LABEL_CLS}>{tr('Max uses (optional)', 'সর্বোচ্চ ব্যবহার (ঐচ্ছিক)')}</label>
+            <input
+              type="number"
+              min={1}
+              value={newCoupon.usageLimit}
+              onChange={(e) => setNewCoupon({ ...newCoupon, usageLimit: e.target.value })}
+              placeholder={tr('No limit', 'সীমা নেই')}
+              className={`${INPUT_CLS} tabular-nums`}
+            />
+          </div>
         </div>
-        <div>
-          <label className={LABEL_CLS}>{tr('Type', 'ধরন')}</label>
-          <select
-            value={newCoupon.type}
-            onChange={(e) => setNewCoupon({ ...newCoupon, type: e.target.value as 'percent' | 'fixed' })}
-            className={INPUT_CLS}
-          >
-            <option value="percent">Percent %</option>
-            <option value="fixed">Fixed ৳</option>
-          </select>
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <p className="text-xs text-[#64748B]">
+            {tr(
+              'After the end date the coupon stops giving a discount, but it stays in this list. You can give it a new date any time.',
+              'শেষ তারিখের পরে কুপনে আর ছাড় পাওয়া যাবে না, তবে কুপনটি এই তালিকায় থেকে যাবে। যেকোনো সময় নতুন তারিখ দিতে পারবেন।'
+            )}
+          </p>
+          <SubmitButton saving={saving} editing={false} editLabel="" addLabel={tr('Create', 'তৈরি করুন')} tr={tr} />
         </div>
-        <div>
-          <label className={LABEL_CLS}>{tr('Value', 'মান')}</label>
-          <input
-            required
-            type="number"
-            value={newCoupon.value}
-            onChange={(e) => setNewCoupon({ ...newCoupon, value: Number(e.target.value) })}
-            className={`${INPUT_CLS} tabular-nums`}
-          />
-        </div>
-        <div>
-          <label className={LABEL_CLS}>{tr('Min Order (৳)', 'সর্বনিম্ন অর্ডার (৳)')}</label>
-          <input
-            required
-            type="number"
-            value={newCoupon.minSubtotal}
-            onChange={(e) => setNewCoupon({ ...newCoupon, minSubtotal: Number(e.target.value) })}
-            className={`${INPUT_CLS} tabular-nums`}
-          />
-        </div>
-        <SubmitButton
-          saving={saving}
-          editing={false}
-          editLabel=""
-          addLabel={tr('Create', 'তৈরি করুন')}
-          tr={tr}
-        />
       </form>
 
       <div className="bg-white border border-[#E2E8F0] rounded-xl divide-y divide-[#F1F5F9]">
         {coupons.length === 0 && (
           <p className="p-4 text-sm text-[#64748B]">{tr('No coupons yet.', 'এখনো কোনো কুপন নেই।')}</p>
         )}
-        {coupons.map((cpn) => (
-          <div key={cpn.id} className="p-4 flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <p className="text-sm font-semibold text-[#0F172A]">{cpn.code}</p>
-              <p className="text-xs text-[#64748B] mt-0.5 tabular-nums">
-                {cpn.type === 'percent' ? `${cpn.value}% off` : `${formatBDT(cpn.value)} off`} · Min{' '}
-                {formatBDT(cpn.minSubtotal)} · Used {cpn.usageCount}×
-              </p>
+        {coupons.map((cpn) => {
+          const expired = couponIsExpired(cpn);
+          const usedUp = cpn.usageLimit != null && cpn.usageCount >= cpn.usageLimit;
+          const status = !cpn.isActive
+            ? { label: tr('Off', 'বন্ধ'), cls: 'bg-[#F1F5F9] text-[#475569]' }
+            : expired
+            ? { label: tr('Expired', 'মেয়াদ শেষ'), cls: 'bg-[#FEE2E2] text-[#991B1B]' }
+            : usedUp
+            ? { label: tr('Used up', 'ব্যবহার শেষ'), cls: 'bg-[#FEF3C7] text-[#92400E]' }
+            : { label: tr('Active', 'চালু'), cls: 'bg-[#DCFCE7] text-[#166534]' };
+          const editing = editingId === cpn.id;
+          const busy = busyId === cpn.id;
+
+          return (
+            <div key={cpn.id} className="p-4 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="min-w-0">
+                  <p className="flex items-center gap-2 text-sm font-semibold text-[#0F172A]">
+                    {cpn.code}
+                    <span className={`px-2 py-0.5 rounded-full text-[11px] font-semibold ${status.cls}`}>{status.label}</span>
+                  </p>
+                  <p className="text-xs text-[#64748B] mt-0.5 tabular-nums">
+                    {cpn.type === 'percent' ? `${cpn.value}% off` : `${formatBDT(cpn.value)} off`} · Min{' '}
+                    {formatBDT(cpn.minSubtotal)} · {tr('Used', 'ব্যবহার')} {cpn.usageCount}
+                    {cpn.usageLimit != null ? ` / ${cpn.usageLimit}` : ''}×
+                  </p>
+                  <p className={`text-xs mt-0.5 ${expired ? 'text-[#991B1B] font-medium' : 'text-[#64748B]'}`}>
+                    {cpn.expiresAt
+                      ? expired
+                        ? tr(`Ended on ${dateLabel(cpn.expiresAt)}`, `${dateLabel(cpn.expiresAt)} তারিখে শেষ হয়েছে`)
+                        : tr(`Works until ${dateLabel(cpn.expiresAt)}`, `${dateLabel(cpn.expiresAt)} পর্যন্ত চলবে`)
+                      : tr('No end date', 'কোনো শেষ তারিখ নেই')}
+                  </p>
+                </div>
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={cpn.isActive}
+                    disabled={busy}
+                    onClick={() =>
+                      void updateCoupon(
+                        cpn,
+                        { isActive: !cpn.isActive },
+                        cpn.isActive ? tr(`${cpn.code} turned off.`, `${cpn.code} বন্ধ হয়েছে।`) : tr(`${cpn.code} turned on.`, `${cpn.code} চালু হয়েছে।`)
+                      )
+                    }
+                    aria-label={cpn.isActive ? tr(`Turn off ${cpn.code}`, `${cpn.code} বন্ধ করুন`) : tr(`Turn on ${cpn.code}`, `${cpn.code} চালু করুন`)}
+                    className={`relative shrink-0 w-10 h-6 rounded-full transition-colors cursor-pointer disabled:opacity-50 ${
+                      cpn.isActive ? 'bg-[#16A34A]' : 'bg-[#CBD5E1]'
+                    }`}
+                  >
+                    <span
+                      className={`absolute top-0.5 left-0.5 w-5 h-5 rounded-full bg-white shadow transition-transform ${
+                        cpn.isActive ? 'translate-x-4' : ''
+                      }`}
+                    />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (editing) {
+                        setEditingId(null);
+                        return;
+                      }
+                      setEditingId(cpn.id);
+                      setEditDraft({
+                        endDate: couponDateInput(cpn.expiresAt),
+                        usageLimit: cpn.usageLimit != null ? String(cpn.usageLimit) : '',
+                      });
+                    }}
+                    className="p-1.5 text-[#475569] hover:text-[#0F172A] rounded-md hover:bg-[#E2E8F0] cursor-pointer"
+                    aria-label={tr(`Edit ${cpn.code}`, `${cpn.code} এডিট করুন`)}
+                  >
+                    <Pencil className="w-4 h-4" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      if (!await confirmAction(tr(`Coupon "${cpn.code}" will be deleted. This cannot be undone.`, `"${cpn.code}" কুপন মুছে যাবে। এটি আর ফেরত আনা যাবে না।`))) return;
+                      await runAdminAction(
+                        notify,
+                        async () => {
+                          await api.adminDeleteCoupon(cpn.id);
+                          await onDataChanged();
+                        },
+                        tr(`Coupon ${cpn.code} deleted.`, `${cpn.code} কুপন মুছে ফেলা হয়েছে।`)
+                      );
+                    }}
+                    className="p-1.5 text-[#991B1B] hover:bg-[#FEE2E2] rounded-md cursor-pointer"
+                    aria-label={tr(`Delete coupon ${cpn.code}`, `${cpn.code} কুপন মুছুন`)}
+                  >
+                    <Trash2 className="w-4 h-4" />
+                  </button>
+                </div>
+              </div>
+
+              {editing && (
+                <form
+                  onSubmit={async (e) => {
+                    e.preventDefault();
+                    const limit = Number(editDraft.usageLimit);
+                    const ok = await updateCoupon(
+                      cpn,
+                      {
+                        expiresAt: couponDateToIso(editDraft.endDate),
+                        usageLimit: editDraft.usageLimit && limit >= 1 ? Math.round(limit) : null,
+                      },
+                      tr(`${cpn.code} updated.`, `${cpn.code} আপডেট হয়েছে।`)
+                    );
+                    if (ok) setEditingId(null);
+                  }}
+                  className="rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] p-3 grid grid-cols-1 sm:grid-cols-[1fr_1fr_auto] gap-3 items-end"
+                >
+                  <div>
+                    <label className={LABEL_CLS}>{tr('Ends on', 'শেষ তারিখ')}</label>
+                    <div className="flex gap-2">
+                      <input
+                        type="date"
+                        value={editDraft.endDate}
+                        onChange={(e) => setEditDraft({ ...editDraft, endDate: e.target.value })}
+                        className={`${INPUT_CLS} tabular-nums`}
+                      />
+                      {editDraft.endDate && (
+                        <button type="button" onClick={() => setEditDraft({ ...editDraft, endDate: '' })} className={BTN_GHOST}>
+                          {tr('No end', 'শেষ নেই')}
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                  <div>
+                    <label className={LABEL_CLS}>{tr('Max uses', 'সর্বোচ্চ ব্যবহার')}</label>
+                    <input
+                      type="number"
+                      min={1}
+                      value={editDraft.usageLimit}
+                      onChange={(e) => setEditDraft({ ...editDraft, usageLimit: e.target.value })}
+                      placeholder={tr('No limit', 'সীমা নেই')}
+                      className={`${INPUT_CLS} tabular-nums`}
+                    />
+                  </div>
+                  <div className="flex gap-2">
+                    <button type="button" onClick={() => setEditingId(null)} className={BTN_GHOST}>
+                      {tr('Cancel', 'বাতিল')}
+                    </button>
+                    <button type="submit" disabled={busy} className={BTN_PRIMARY}>
+                      {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <Check className="w-4 h-4" />}
+                      {tr('Save', 'সেভ')}
+                    </button>
+                  </div>
+                </form>
+              )}
             </div>
-            <button
-              type="button"
-              onClick={async () => {
-                if (!await confirmAction(tr(`Coupon "${cpn.code}" will be deleted. This cannot be undone.`, `"${cpn.code}" কুপন মুছে যাবে। এটি আর ফেরত আনা যাবে না।`))) return;
-                await runAdminAction(
-                  notify,
-                  async () => {
-                    await api.adminDeleteCoupon(cpn.id);
-                    await onDataChanged();
-                  },
-                  tr(`Coupon ${cpn.code} deleted.`, `${cpn.code} কুপন মুছে ফেলা হয়েছে।`)
-                );
-              }}
-              className="p-1.5 text-[#991B1B] hover:bg-[#FEE2E2] rounded-md cursor-pointer"
-              aria-label={tr(`Delete coupon ${cpn.code}`, `${cpn.code} কুপন মুছুন`)}
-            >
-              <Trash2 className="w-4 h-4" />
-            </button>
-          </div>
-        ))}
+          );
+        })}
       </div>
     </div>
   );
 }
+

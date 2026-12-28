@@ -36,6 +36,7 @@ import { MyMessages } from '@/components/support/MyMessages';
 import { UserAvatar } from '@/components/UserAvatar';
 import type { DeliveryInfo, Order, SavedAddress } from '@/types';
 import { Button, IconButton, Input, PageLoader, PriceText } from '@/components/ui';
+import { NOTIFICATIONS_EVENT, type NotificationsEvent } from '@/lib/notificationText';
 import { confirmDialog } from '@/components/ui/ConfirmDialog';
 
 const LazyLocationSelector = dynamic(
@@ -123,6 +124,11 @@ export function AccountView() {
   const [activeTab, setActiveTab] = useState<AccountTab>(
     tabParam && ACCOUNT_TABS.includes(tabParam) ? tabParam : 'profile'
   );
+  // A notification link (/account?tab=orders) while already on this page switches the tab too.
+  useEffect(() => {
+    if (tabParam && ACCOUNT_TABS.includes(tabParam)) setActiveTab(tabParam);
+  }, [tabParam]);
+
   const [orders, setOrders] = useState<Order[]>([]);
   const [ordersLoading, setOrdersLoading] = useState(false);
   const [expandedOrderId, setExpandedOrderId] = useState<string | null>(null);
@@ -172,6 +178,21 @@ export function AccountView() {
     return () => {
       cancelled = true;
     };
+  }, [userId]);
+
+  // Live: when an order of ours changes status, reload the list quietly (no loader).
+  useEffect(() => {
+    if (!userId) return;
+    const onNotifications = (e: Event) => {
+      const fresh = (e as NotificationsEvent).detail;
+      if (!fresh.some((n) => n.type === 'order_status')) return;
+      api
+        .myOrders()
+        .then(setOrders)
+        .catch(() => {});
+    };
+    window.addEventListener(NOTIFICATIONS_EVENT, onNotifications);
+    return () => window.removeEventListener(NOTIFICATIONS_EVENT, onNotifications);
   }, [userId]);
 
   const [cancellingOrderId, setCancellingOrderId] = useState<string | null>(null);

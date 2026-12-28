@@ -13,6 +13,18 @@ export interface BuilderStepDef {
   category?: string;
   /** Which part of the box config a product step fills. */
   bucket?: BuilderBucket;
+  /** Only with includeDisabled: a fixed step the admin turned off (num is 0). */
+  off?: boolean;
+}
+
+/** Optional fixed steps (wrap, ribbon, message card): each is on unless the admin turned it off. */
+export function enabledFixedSteps(catalog: CatalogSnapshot | null) {
+  const s = catalog?.settings;
+  return {
+    wrap: s?.builderWrapEnabled !== false,
+    ribbon: s?.builderRibbonEnabled !== false,
+    card: s?.builderCardEnabled !== false,
+  };
 }
 
 type Tr = (en: string, bn: string) => string;
@@ -34,7 +46,12 @@ export function builderRoleOf(category: ProductCategory): CategoryBuilderRole {
  * Box → Wrap → Ribbon → one step per "gifts" category → Message card → one step per "extras" category.
  * Category steps use the admin's category order and are left out while they have no available products.
  */
-export function buildBuilderSteps(catalog: CatalogSnapshot | null, tr: Tr): BuilderStepDef[] {
+export function buildBuilderSteps(
+  catalog: CatalogSnapshot | null,
+  tr: Tr,
+  opts: { includeDisabled?: boolean } = {}
+): BuilderStepDef[] {
+  const fixedOn = enabledFixedSteps(catalog);
   const categories = catalog
     ? [...catalog.categories]
         .filter((c) => c.isActive)
@@ -45,8 +62,8 @@ export function buildBuilderSteps(catalog: CatalogSnapshot | null, tr: Tr): Buil
 
   const defs: Omit<BuilderStepDef, 'num'>[] = [
     { kind: 'box', label: tr('Select Gift Box', 'গিফট বক্স বেছে নিন'), short: tr('Box', 'বক্স'), required: true },
-    { kind: 'wrap', label: tr('Wrapping Paper', 'র‍্যাপিং পেপার'), short: tr('Wrap', 'র‍্যাপিং') },
-    { kind: 'ribbon', label: tr('Ribbon & Bow', 'রিবন ও বো'), short: tr('Ribbon', 'রিবন') },
+    { kind: 'wrap', label: tr('Wrapping Paper', 'র‍্যাপিং পেপার'), short: tr('Wrap', 'র‍্যাপিং'), off: !fixedOn.wrap },
+    { kind: 'ribbon', label: tr('Ribbon & Bow', 'রিবন ও বো'), short: tr('Ribbon', 'রিবন'), off: !fixedOn.ribbon },
     ...byRole('gifts').map((c) => ({
       kind: 'products' as const,
       label: c.name,
@@ -54,7 +71,7 @@ export function buildBuilderSteps(catalog: CatalogSnapshot | null, tr: Tr): Buil
       category: c.slug,
       bucket: 'selectedProducts' as const,
     })),
-    { kind: 'card', label: tr('Message Card', 'মেসেজ কার্ড'), short: tr('Message', 'মেসেজ') },
+    { kind: 'card', label: tr('Message Card', 'মেসেজ কার্ড'), short: tr('Message', 'মেসেজ'), off: !fixedOn.card },
     ...byRole('extras').map((c) => ({
       kind: 'products' as const,
       label: c.name,
@@ -64,7 +81,10 @@ export function buildBuilderSteps(catalog: CatalogSnapshot | null, tr: Tr): Buil
     })),
   ];
 
-  return defs.map((d, i) => ({ ...d, num: i + 1 }));
+  let n = 0;
+  return defs
+    .filter((d) => opts.includeDisabled || !d.off)
+    .map((d) => (d.off ? { ...d, num: 0 } : { ...d, off: undefined, num: ++n }));
 }
 
 /** The step that sells products from this category, if the category is in the builder. */
