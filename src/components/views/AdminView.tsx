@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState, useTransition } from 'react';
 import Link from 'next/link';
 import {
   Bell,
@@ -50,6 +50,7 @@ import { api } from '@/lib/api';
 import { friendlyAuthError } from '@/lib/authErrors';
 import { SupportInbox } from '@/components/admin/SupportInbox';
 import { CatalogPending } from '@/components/ui';
+import { AdminTabSkeleton, type AdminSkeletonKind } from '@/components/admin/AdminTabSkeleton';
 import { isValidImageUrl } from '@/lib/safeUrl';
 import { isSyntheticPhoneEmail } from '@/lib/avatar';
 import { formatBDT, formatDate } from '@/lib/format';
@@ -120,8 +121,14 @@ export function AdminView() {
     useStore();
   const { tr, num, statusLabel } = useLanguage();
 
+  // tab/selectedCategorySlug drive the (heavy) panel render inside a transition;
+  // navTab/navCategory update instantly so the sidebar and a skeleton respond at once.
   const [tab, setTab] = useState<AdminTab>('overview');
   const [selectedCategorySlug, setSelectedCategorySlug] = useState<string | null>(null);
+  const [navTab, setNavTab] = useState<AdminTab>('overview');
+  const [navCategory, setNavCategory] = useState<string | null>(null);
+  const [, startTabTransition] = useTransition();
+  const [adminDataLoaded, setAdminDataLoaded] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
   const notifRef = useRef<HTMLDivElement>(null);
@@ -191,6 +198,8 @@ export function AdminView() {
       );
     } catch (err) {
       notify(err instanceof Error ? err.message : 'Failed to load admin data.', 'error');
+    } finally {
+      setAdminDataLoaded(true);
     }
   }, [user, notify]);
 
@@ -309,6 +318,8 @@ export function AdminView() {
     ) {
       setSelectedCategorySlug(null);
       setTab('categories');
+      setNavCategory(null);
+      setNavTab('categories');
     }
   }, [selectedCategorySlug, catalog]);
 
@@ -660,22 +671,44 @@ export function AdminView() {
   ];
 
   const allNavItems = navGroups.flatMap((g) => g.items);
+  const navCategoryItem = navCategory ? sortedCategories.find((c) => c.slug === navCategory) || null : null;
   const currentTabLabel =
-    tab === 'products' && activeCategory
-      ? activeCategory.name
-      : allNavItems.find((i) => i.id === tab)?.label || 'Overview';
+    navTab === 'products' && navCategoryItem
+      ? navCategoryItem.name
+      : allNavItems.find((i) => i.id === navTab)?.label || 'Overview';
 
   const selectTab = (next: AdminTab) => {
-    setTab(next);
-    setSelectedCategorySlug(null);
+    setNavTab(next);
+    setNavCategory(null);
     setSidebarOpen(false);
+    startTabTransition(() => {
+      setTab(next);
+      setSelectedCategorySlug(null);
+    });
   };
 
   const selectCategoryProducts = (slug: string) => {
-    setSelectedCategorySlug(slug);
-    setTab('products');
+    setNavTab('products');
+    setNavCategory(slug);
     setSidebarOpen(false);
+    startTabTransition(() => {
+      setSelectedCategorySlug(slug);
+      setTab('products');
+    });
   };
+
+  // Show a skeleton while the next tab renders, or while its data has not arrived yet.
+  const tabSwitching = navTab !== tab || navCategory !== selectedCategorySlug;
+  const tabNeedsAdminData = ['overview', 'orders', 'users', 'messages', 'coupons'].includes(navTab);
+  const showTabSkeleton = tabSwitching || (tabNeedsAdminData && !adminDataLoaded);
+  const skeletonKind: AdminSkeletonKind =
+    navTab === 'overview'
+      ? 'overview'
+      : ['orders', 'users', 'messages', 'coupons'].includes(navTab)
+        ? 'table'
+        : navTab === 'settings' || navTab === 'capacity'
+          ? 'form'
+          : 'catalog';
 
   return (
     <div className="min-h-screen flex bg-[#F1F5F9] text-[#0F172A]">
@@ -729,7 +762,7 @@ export function AdminView() {
               <div className="space-y-1">
                 <p className="px-3 text-[0.6875rem] font-medium text-[#64748B]">{group.heading}</p>
                 {group.items.map(({ id, label, icon: Icon, badge }) => {
-                  const active = tab === id && !(id === 'products' && selectedCategorySlug);
+                  const active = navTab === id && !(id === 'products' && navCategory);
                   return (
                     <button
                       key={id}
@@ -779,7 +812,7 @@ export function AdminView() {
                     </p>
                   ) : (
                     sortedCategories.map((cat) => {
-                      const active = tab === 'products' && selectedCategorySlug === cat.slug;
+                      const active = navTab === 'products' && navCategory === cat.slug;
                       const count = productCountByCategory.get(cat.slug) || 0;
                       return (
                         <button
@@ -966,6 +999,10 @@ export function AdminView() {
 
         {/* Main Viewport */}
         <main className="flex-1 p-4 sm:p-6 max-w-[1440px] w-full mx-auto space-y-6">
+          {showTabSkeleton ? (
+            <AdminTabSkeleton kind={skeletonKind} label={tr('Loading…', 'লোড হচ্ছে…')} />
+          ) : (
+          <>
           {/* ============ OVERVIEW ============ */}
           {tab === 'overview' && overview && (
             <div className="space-y-6">
@@ -1717,6 +1754,8 @@ export function AdminView() {
                 </button>
               </div>
             </div>
+          )}
+          </>
           )}
         </main>
       </div>

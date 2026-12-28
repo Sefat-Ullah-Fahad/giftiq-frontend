@@ -60,21 +60,21 @@ function settle(ok: boolean) {
 
 const VARIANT_STYLE: Record<
   ConfirmVariant,
-  { icon: React.ComponentType<{ className?: string }>; iconWrap: string; button: string }
+  { icon: React.ComponentType<{ className?: string; strokeWidth?: number }>; iconWrap: string; button: string }
 > = {
   delete: {
     icon: Trash2,
-    iconWrap: 'bg-[#FDECEE] text-[#B3394A]',
+    iconWrap: 'bg-[#FDECEE] text-[#B3394A] ring-[#F4C7CE]',
     button: 'bg-[#B3394A] hover:bg-[#9A2F3F] focus-visible:ring-[#B3394A]/40',
   },
   danger: {
     icon: AlertTriangle,
-    iconWrap: 'bg-[#FDF3E6] text-[#B26A12]',
+    iconWrap: 'bg-[#FDF3E6] text-[#C27C1A] ring-[#F5D9AE]',
     button: 'bg-[#B3394A] hover:bg-[#9A2F3F] focus-visible:ring-[#B3394A]/40',
   },
   default: {
     icon: HelpCircle,
-    iconWrap: 'bg-[#F7ECEE] text-[#B86B77]',
+    iconWrap: 'bg-[#F7ECEE] text-[#B86B77] ring-[#EBC7CC]',
     button: 'bg-[#231F20] hover:bg-[#3A3335] focus-visible:ring-[#231F20]/30',
   },
 };
@@ -120,50 +120,60 @@ export function ConfirmHost() {
       {current && (
         <motion.div
           key={current.id}
-          className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center p-3 sm:p-6"
+          className="fixed inset-0 z-[100] flex items-center justify-center p-4 sm:p-6"
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          transition={{ duration: 0.15 }}
+          transition={{ duration: 0.18 }}
         >
-          <div className="absolute inset-0 bg-[#161112]/45 backdrop-blur-[2px]" onClick={() => settle(false)} aria-hidden="true" />
+          <div className="absolute inset-0 bg-[#161112]/50 backdrop-blur-[3px]" onClick={() => settle(false)} aria-hidden="true" />
           <motion.div
             role="alertdialog"
             aria-modal="true"
             aria-labelledby={`confirm-title-${current.id}`}
             aria-describedby={`confirm-msg-${current.id}`}
-            className="relative w-full max-w-md rounded-2xl bg-white shadow-2xl shadow-black/20 border border-[#E7DDD5] p-5 sm:p-6"
-            initial={{ opacity: 0, y: 16, scale: 0.97 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 10, scale: 0.98 }}
-            transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+            className="relative w-full max-w-[25rem] rounded-3xl bg-white shadow-2xl shadow-black/25 px-6 pt-8 pb-6 sm:px-8 text-center"
+            initial={{ opacity: 0, scale: 0.7 }}
+            animate={{ opacity: 1, scale: 1 }}
+            exit={{ opacity: 0, scale: 0.9 }}
+            transition={{ type: "spring", stiffness: 380, damping: 22 }}
           >
-            <div className="flex items-start gap-4">
-              <span className={`w-11 h-11 shrink-0 rounded-full flex items-center justify-center ${style.iconWrap}`}>
-                <Icon className="w-5 h-5" />
-              </span>
-              <div className="min-w-0 pt-0.5">
-                <h2 id={`confirm-title-${current.id}`} className="text-base sm:text-lg font-semibold text-[#231F20]">
-                  {current.title || defaults[variant].title}
-                </h2>
-                <p id={`confirm-msg-${current.id}`} className="mt-1.5 text-sm text-[#6F6561] leading-relaxed break-words">
-                  {current.message}
-                </p>
-              </div>
-            </div>
-            <div className="mt-6 flex flex-col-reverse sm:flex-row sm:justify-end gap-2.5">
+            {/* Large outlined icon that pops in, in the style of a SweetAlert dialog */}
+            <motion.span
+              className={`mx-auto w-20 h-20 rounded-full flex items-center justify-center ring-4 ${style.iconWrap}`}
+              initial={{ scale: 0.4, rotate: -12 }}
+              animate={{ scale: [0.4, 1.12, 1], rotate: [-12, 6, 0] }}
+              transition={{ duration: 0.5, delay: 0.05, ease: "easeOut" }}
+            >
+              <motion.span
+                animate={variant === "default" ? undefined : { rotate: [0, -10, 10, -6, 6, 0] }}
+                transition={{ duration: 0.6, delay: 0.45 }}
+                className="inline-flex"
+              >
+                <Icon className="w-9 h-9" strokeWidth={1.8} />
+              </motion.span>
+            </motion.span>
+
+            <h2 id={`confirm-title-${current.id}`} className="mt-5 text-xl sm:text-[1.375rem] font-semibold text-[#231F20] leading-snug">
+              {current.title || defaults[variant].title}
+            </h2>
+            <p id={`confirm-msg-${current.id}`} className="mt-2 text-sm sm:text-[0.9375rem] text-[#6F6561] leading-relaxed break-words">
+              {current.message}
+            </p>
+
+            <div className="mt-7 grid grid-cols-2 gap-3">
               <button
                 ref={cancelRef}
                 type="button"
                 onClick={() => settle(false)}
-                className="px-4 py-2.5 text-sm font-medium text-[#231F20] bg-white border border-[#D8CBBF] hover:bg-[#FAF5F1] rounded-xl transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#B86B77]/40"
+                className="px-4 py-3 text-sm font-semibold text-[#4A423F] bg-[#F3EEEA] hover:bg-[#E9E1DB] rounded-xl transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#B86B77]/40"
               >
-                {current.cancelLabel || tr('Cancel', 'বাতিল')}
+                {current.cancelLabel || tr("Cancel", "বাতিল")}
               </button>
               <button
                 type="button"
                 onClick={() => settle(true)}
-                className={`px-4 py-2.5 text-sm font-semibold text-white rounded-xl transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 ${style.button}`}
+                className={`px-4 py-3 text-sm font-semibold text-white rounded-xl shadow-md transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 ${style.button}`}
               >
                 {current.confirmLabel || defaults[variant].confirm}
               </button>
