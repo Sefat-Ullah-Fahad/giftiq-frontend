@@ -11,12 +11,6 @@ export default function BuilderError({
   reset: () => void;
 }) {
   const handleResetAll = () => {
-    try {
-      window.localStorage.removeItem('kb_builder_v2');
-      window.localStorage.removeItem('kb_local_db_v2');
-    } catch {
-      // ignore
-    }
     reset();
     window.location.reload();
   };
@@ -28,7 +22,7 @@ export default function BuilderError({
           Builder ran into an issue
         </h1>
         <p className="text-sm text-[#6F6561]">
-          {error.message || 'Old saved data caused a problem while opening the Gift Box Builder.'}
+          {error.message || 'Something went wrong while opening the Gift Box Builder.'}
         </p>
         <div className="flex flex-wrap items-center justify-center gap-3">
           <Button variant="outline" size="md" onClick={() => reset()}>

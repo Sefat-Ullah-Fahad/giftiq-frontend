@@ -4,7 +4,6 @@ import React, { memo } from 'react';
 import Link from 'next/link';
 import { useStore } from '@/context/StoreContext';
 import { useLanguage } from '@/context/LanguageContext';
-import { BRAND_EMAIL } from '@/lib/i18n';
 import { BrandMark } from '@/components/BrandMark';
 
 export const Footer = memo(function Footer() {
@@ -91,14 +90,9 @@ export const Footer = memo(function Footer() {
             {tr('Studio', 'স্টুডিও')}
           </h4>
           <div className="space-y-2 text-sm text-[#6F6561] leading-relaxed break-words">
-            <p>
-              {tr(
-                s?.address || 'House 18, Road 11, Banani, Dhaka 1213',
-                'বাসা ১৮, রোড ১১, বনানী, ঢাকা ১২১৩, বাংলাদেশ'
-              )}
-            </p>
-            <p className="tabular-nums">{s?.contactPhone || '+880 1711-000842'}</p>
-            <p>{s?.contactEmail || BRAND_EMAIL}</p>
+            {s?.address && <p>{s.address}</p>}
+            {s?.contactPhone && <p className="tabular-nums">{s.contactPhone}</p>}
+            {s?.contactEmail && <p>{s.contactEmail}</p>}
             <div className="pt-2">
               <Link
                 href="/admin"

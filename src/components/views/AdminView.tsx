@@ -46,7 +46,7 @@ import { OrderDetailCard } from '@/components/orders/OrderDetailCard';
 import { useStore } from '@/context/StoreContext';
 import { useLanguage } from '@/context/LanguageContext';
 import { api } from '@/lib/api';
-import { isValidImageUrl } from '@/lib/localDb';
+import { isValidImageUrl } from '@/lib/safeUrl';
 import { formatBDT, formatDate } from '@/lib/format';
 import type {
   ContactMessage,
@@ -117,7 +117,7 @@ export function AdminView() {
   const [notifOpen, setNotifOpen] = useState(false);
   const notifRef = useRef<HTMLDivElement>(null);
 
-  const [loginForm, setLoginForm] = useState({ email: 'fahad.exprovia@gmail.com', password: '' });
+  const [loginForm, setLoginForm] = useState({ email: '', password: '' });
   const [loginErr, setLoginErr] = useState<string | null>(null);
   const [loggingIn, setLoggingIn] = useState(false);
 
@@ -174,25 +174,14 @@ export function AdminView() {
     loadAdminData();
   }, [loadAdminData]);
 
-  // Live order notification sync: poll backend API every 20s in production, or listen to storage events in preview
+  // Live order notification sync: poll the backend every 20s
   useEffect(() => {
     if (!user || user.role !== 'admin') return;
-    if (api.isRemoteMode()) {
-      const intervalId = window.setInterval(() => {
-        loadAdminData();
-      }, 20_000);
-      return () => window.clearInterval(intervalId);
-    }
-    const onStorage = (e: StorageEvent) => {
-      if (e.key === 'kb_local_db_v2') {
-        api.reloadFromStorage();
-        refreshCatalog();
-        loadAdminData();
-      }
-    };
-    window.addEventListener('storage', onStorage);
-    return () => window.removeEventListener('storage', onStorage);
-  }, [user, loadAdminData, refreshCatalog]);
+    const intervalId = window.setInterval(() => {
+      loadAdminData();
+    }, 20_000);
+    return () => window.clearInterval(intervalId);
+  }, [user, loadAdminData]);
 
   useEffect(() => {
     if (!notifOpen) return;
@@ -377,7 +366,7 @@ export function AdminView() {
                 type="email"
                 value={loginForm.email}
                 onChange={(e) => setLoginForm({ ...loginForm, email: e.target.value })}
-                placeholder="fahad.exprovia@gmail.com"
+                placeholder="admin@example.com"
                 className="w-full px-3 py-2.5 text-sm text-[#0F172A] border border-[#CBD5E1] rounded-lg focus:outline-none focus:border-[#0F172A]"
               />
             </div>
@@ -390,7 +379,7 @@ export function AdminView() {
                 type="password"
                 value={loginForm.password}
                 onChange={(e) => setLoginForm({ ...loginForm, password: e.target.value })}
-                placeholder={tr('Enter any password (demo)', 'যেকোনো পাসওয়ার্ড লিখুন (ডেমো)')}
+                placeholder={tr('Enter password', 'পাসওয়ার্ড লিখুন')}
                 className="w-full px-3 py-2.5 text-sm text-[#0F172A] border border-[#CBD5E1] rounded-lg focus:outline-none focus:border-[#0F172A]"
               />
             </div>
@@ -407,7 +396,6 @@ export function AdminView() {
             <Link href="/" className="hover:text-[#0F172A] font-medium">
               ← {tr('Back to Store', 'স্টোরে ফিরে যান')}
             </Link>
-            <span className="font-mono text-[11px]">fahad.exprovia@gmail.com</span>
           </div>
         </div>
       </div>
@@ -676,7 +664,6 @@ export function AdminView() {
             <button
               type="button"
               onClick={() => {
-                api.reloadFromStorage();
                 refreshCatalog();
                 loadAdminData();
                 notify(tr('Refreshed.', 'রিফ্রেশ হয়েছে।'));

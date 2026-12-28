@@ -12,7 +12,7 @@ The customer site and admin panel for Giftiq. It talks to the Express + PostgreS
    - `NEXT_PUBLIC_FIREBASE_*`: the Firebase Web app config (same Firebase project as the backend)
 3. Start the dev server: `npm run dev` → http://localhost:3000
 
-If `NEXT_PUBLIC_API_URL` is empty, the site runs in demo mode and keeps all data in the browser's localStorage. If the Firebase values are empty, catalog data still loads from the backend, but login, checkout and the admin panel will not work.
+All data comes from the backend; nothing is stored in the browser's localStorage and there is no demo mode. `NEXT_PUBLIC_API_URL` and all Firebase values are required.
 
 ## Scripts
 

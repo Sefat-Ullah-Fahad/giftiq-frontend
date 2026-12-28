@@ -18,7 +18,7 @@ import {
 } from 'lucide-react';
 import { api, type UploadFolder } from '@/lib/api';
 import { formatBDT, slugify } from '@/lib/format';
-import { isValidImageUrl } from '@/lib/localDb';
+import { isValidImageUrl } from '@/lib/safeUrl';
 import type {
   BowStyle,
   BoxColorKey,
@@ -131,7 +131,6 @@ function ImageUploadButton({
   const inputRef = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const enabled = api.canUploadImages();
 
   const handleFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -160,16 +159,9 @@ function ImageUploadButton({
       />
       <button
         type="button"
-        disabled={!enabled || uploading}
+        disabled={uploading}
         onClick={() => inputRef.current?.click()}
-        title={
-          enabled
-            ? tr('Upload JPG, PNG or WebP (max 5 MB)', 'JPG, PNG বা WebP আপলোড করুন (সর্বোচ্চ ৫ MB)')
-            : tr(
-                'Connect the backend and Firebase to upload images',
-                'ছবি আপলোড করতে backend ও Firebase কনফিগার করুন'
-              )
-        }
+        title={tr('Upload JPG, PNG or WebP (max 5 MB)', 'JPG, PNG বা WebP আপলোড করুন (সর্বোচ্চ ৫ MB)')}
         className={`${BTN_GHOST} ${compact ? 'px-2 py-1.5 text-xs' : ''} disabled:opacity-50 disabled:cursor-not-allowed`}
       >
         {uploading ? (

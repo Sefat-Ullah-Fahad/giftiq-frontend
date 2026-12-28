@@ -4,10 +4,7 @@ import React, { useEffect, useState } from 'react';
 import { Mail, Phone, ShieldCheck } from 'lucide-react';
 import { useStore } from '@/context/StoreContext';
 import { useLanguage } from '@/context/LanguageContext';
-import { isRemoteApiConfigured } from '@/lib/backendConfig';
-import { isFirebaseConfigured } from '@/lib/firebaseClient';
 import type { UserProfile } from '@/types';
-import { UserAvatar } from '@/components/UserAvatar';
 import { Button, Input } from '@/components/ui';
 
 interface AuthPanelProps {
@@ -18,11 +15,6 @@ interface AuthPanelProps {
   onSuccess?: (user: UserProfile) => void;
   className?: string;
 }
-
-const DEMO_GOOGLE_ACCOUNTS = [
-  { name: 'Fahad (Admin)', email: 'fahad.exprovia@gmail.com' },
-  { name: 'Nusrat Jahan', email: 'nusrat@example.com' },
-];
 
 export function AuthPanel({
   title,
@@ -38,10 +30,6 @@ export function AuthPanel({
 
   const [mode, setMode] = useState<'login' | 'register'>(initialMode);
   const [method, setMethod] = useState<'email' | 'phone'>('email');
-  const [showGooglePicker, setShowGooglePicker] = useState(false);
-  const [googleEmail, setGoogleEmail] = useState('');
-  const [googleName, setGoogleName] = useState('');
-  const [googlePhoto, setGooglePhoto] = useState('');
 
   useEffect(() => {
     setMode(initialMode);
@@ -76,12 +64,11 @@ export function AuthPanel({
     if (onSuccess) onSuccess(loggedUser);
   };
 
-  const handleGoogleSignIn = async (name: string, email: string, avatarUrl?: string) => {
+  const handleGoogleSignIn = async () => {
     setError(null);
     setSubmitting(true);
     try {
-      const logged = await loginWithGoogle({ name, email, avatarUrl });
-      setShowGooglePicker(false);
+      const logged = await loginWithGoogle();
       finishAuth(logged, false);
     } catch (err) {
       setError(
@@ -163,14 +150,7 @@ export function AuthPanel({
       <div className="space-y-2.5">
         <button
           type="button"
-          onClick={() => {
-            if (isFirebaseConfigured && isRemoteApiConfigured) {
-              void handleGoogleSignIn('', '');
-              return;
-            }
-            setShowGooglePicker((prev) => !prev);
-            setError(null);
-          }}
+          onClick={() => void handleGoogleSignIn()}
           disabled={submitting}
           className="w-full flex items-center justify-center gap-2.5 py-2.5 px-4 rounded-xl border border-[#D9CCC1] bg-white hover:bg-[#FAF6F2] text-sm font-medium text-[#231F20] transition-colors cursor-pointer disabled:opacity-60"
         >
@@ -194,75 +174,6 @@ export function AuthPanel({
           </svg>
           <span>{tr('Continue with Google', 'গুগল দিয়ে চালিয়ে যান')}</span>
         </button>
-
-        {showGooglePicker && !(isFirebaseConfigured && isRemoteApiConfigured) && (
-          <div className="p-3.5 rounded-xl bg-[#FAF6F2] border border-[#E7DDD5] space-y-3">
-            <p className="text-[11px] font-medium text-[#6F6561]">
-              {tr(
-                'Demo Google Login — pick an account or enter any Gmail:',
-                'ডেমো গুগল লগইন — একটি অ্যাকাউন্ট বাছুন অথবা যেকোনো জিমেইল লিখুন:'
-              )}
-            </p>
-            <div className="space-y-1.5">
-              {DEMO_GOOGLE_ACCOUNTS.map((acct) => (
-                <button
-                  key={acct.email}
-                  type="button"
-                  disabled={submitting}
-                  onClick={() => handleGoogleSignIn(acct.name, acct.email)}
-                  className="w-full flex items-center justify-between gap-2.5 px-2.5 py-2 rounded-lg bg-white border border-[#E7DDD5] hover:border-[#B86B77] text-left transition-colors cursor-pointer"
-                >
-                  <div className="flex items-center gap-2.5 min-w-0">
-                    <UserAvatar name={acct.name} size="xs" />
-                    <div className="min-w-0">
-                      <p className="text-xs font-semibold text-[#231F20] truncate">{acct.name}</p>
-                      <p className="text-[11px] text-[#6F6561] truncate">{acct.email}</p>
-                    </div>
-                  </div>
-                  <span className="text-[11px] font-medium text-[#B86B77] shrink-0">
-                    {tr('Use', 'বাছুন')}
-                  </span>
-                </button>
-              ))}
-            </div>
-            <div className="pt-2 border-t border-[#E7DDD5] space-y-2">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                <Input
-                  type="text"
-                  value={googleName}
-                  onChange={(e) => setGoogleName(e.target.value)}
-                  placeholder={tr('Your name (optional)', 'আপনার নাম (ঐচ্ছিক)')}
-                  className="py-2 text-xs bg-white"
-                />
-                <Input
-                  type="url"
-                  value={googlePhoto}
-                  onChange={(e) => setGooglePhoto(e.target.value)}
-                  placeholder={tr('Profile photo URL (optional)', 'ছবির লিংক (ঐচ্ছিক)')}
-                  className="py-2 text-xs bg-white"
-                />
-              </div>
-              <div className="flex flex-col sm:flex-row gap-2">
-                <Input
-                  type="email"
-                  value={googleEmail}
-                  onChange={(e) => setGoogleEmail(e.target.value)}
-                  placeholder="you@gmail.com"
-                  className="py-2 text-xs bg-white flex-1"
-                />
-                <Button
-                  type="button"
-                  variant="dark"
-                  size="sm"
-                  disabled={submitting || !googleEmail.trim()}
-                  onClick={() => handleGoogleSignIn(googleName, googleEmail, googlePhoto.trim() || undefined)}
-                >
-                  {tr('Continue', 'এগিয়ে যান')}
-                </Button>
-              </div>
-            </div>
-          </div>
-        )}
       </div>
 
       {/* Divider */}
@@ -480,24 +391,6 @@ export function AuthPanel({
             : tr('Create Account', 'অ্যাকাউন্ট তৈরি করুন')}
         </Button>
       </form>
-
-      {!(isFirebaseConfigured && isRemoteApiConfigured) && (
-        <div className="pt-4 border-t border-[#F0E8E1] text-[11px] text-[#6F6561] space-y-1">
-          <p className="font-medium text-[#5A514D]">
-            {tr('Preview Mode (add .env to go live):', 'প্রিভিউ মোড (লাইভ করতে .env বসান):')}
-          </p>
-          <p>
-            {tr(
-              'Enter any email or phone with any password to sign in.',
-              'যেকোনো ইমেইল বা ফোন নম্বর ও পাসওয়ার্ড দিয়ে লগইন করতে পারবেন।'
-            )}
-          </p>
-          <p>
-            {tr('Initial Admin:', 'প্রাথমিক অ্যাডমিন:')}{' '}
-            <span className="font-mono">fahad.exprovia@gmail.com</span>
-          </p>
-        </div>
-      )}
     </div>
   );
 }

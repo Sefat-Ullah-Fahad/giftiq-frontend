@@ -860,7 +860,7 @@ export function getSmartSuggestions(
 
 /**
  * Enriches catalog entries with explicit physical dimension/weight/packing fields
- * so Admin edits always operate on concrete numbers and legacy localStorage DBs stay compatible.
+ * so Admin edits always operate on concrete numbers and older records stay compatible.
  */
 export function enrichCatalogWithCapacitySpecs(catalog: CatalogSnapshot): CatalogSnapshot {
   const safeBoxes = Array.isArray(catalog?.boxes) ? catalog.boxes : [];

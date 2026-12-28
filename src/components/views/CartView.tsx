@@ -266,12 +266,12 @@ export function CartView() {
             {tr('Proceed to Checkout', 'চেকআউট করুন')}
           </Button>
 
-          <p className="text-[11px] text-[#6F6561] text-center">
+          {catalog.delivery.freeDeliveryThreshold > 0 && (<p className="text-[11px] text-[#6F6561] text-center">
             {tr(
               `Free Dhaka delivery on orders above ${price(catalog.delivery.freeDeliveryThreshold)}.`,
               `${price(catalog.delivery.freeDeliveryThreshold)}-এর বেশি অর্ডারে ঢাকা জুড়ে ফ্রি ডেলিভারি।`
             )}
-          </p>
+          </p>)}
         </aside>
       </div>
 

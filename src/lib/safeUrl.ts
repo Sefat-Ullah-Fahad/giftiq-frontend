@@ -23,6 +23,10 @@ export function sanitizeImageUrl(raw?: string | null): string {
   }
 }
 
+export function isValidImageUrl(raw?: string | null): boolean {
+  return Boolean(sanitizeImageUrl(raw));
+}
+
 export function sanitizeCssUrl(raw?: string | null): string | null {
   const clean = sanitizeImageUrl(raw);
   if (!clean) return null;

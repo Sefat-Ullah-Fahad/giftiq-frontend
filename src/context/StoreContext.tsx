@@ -1,9 +1,9 @@
 'use client';
 
-import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
-import { api, setStoredToken } from '@/lib/api';
-import { subscribeToFirebaseAuth } from '@/lib/firebaseClient';
+import { api } from '@/lib/api';
+import { isFirebaseConfigured, subscribeToFirebaseAuth } from '@/lib/firebaseClient';
 import {
   calculateBoxCapacity,
   validateAddItem,
@@ -69,9 +69,9 @@ interface StoreContextValue {
   user: UserProfile | null;
   authReady: boolean;
   login: (email: string, password: string) => Promise<UserProfile>;
-  loginWithPhone: (phone: string, passwordOrOtp: string) => Promise<UserProfile>;
+  loginWithPhone: (phone: string, password: string) => Promise<UserProfile>;
   registerWithPhone: (payload: { name: string; phone: string; password: string; email?: string }) => Promise<UserProfile>;
-  loginWithGoogle: (payload: { name: string; email: string; avatarUrl?: string }) => Promise<UserProfile>;
+  loginWithGoogle: () => Promise<UserProfile>;
   register: (payload: { name: string; email: string; phone: string; password: string }) => Promise<UserProfile>;
   logout: () => Promise<void>;
   updateProfile: (payload: {
@@ -84,7 +84,7 @@ interface StoreContextValue {
   saveBoxToAccount: (config: GiftBoxConfig) => Promise<void>;
   updateSavedBoxes: (savedBoxes: GiftBoxConfig[]) => Promise<void>;
 
-  // Builder State (persisted to localStorage)
+  // Builder State (kept in memory only)
   builderConfig: GiftBoxConfig;
   setBuilderConfig: React.Dispatch<React.SetStateAction<GiftBoxConfig>>;
   resetBuilder: () => void;
@@ -137,64 +137,6 @@ interface StoreContextValue {
 
 const StoreContext = createContext<StoreContextValue | null>(null);
 
-const CART_STORAGE_KEY = 'kb_cart_v1';
-const BUILDER_STORAGE_KEY = 'kb_builder_v2';
-
-function readStorage<T>(key: string, fallback: T): T {
-  if (typeof window === 'undefined') return fallback;
-  try {
-    const raw = window.localStorage.getItem(key);
-    return raw ? (JSON.parse(raw) as T) : fallback;
-  } catch {
-    return fallback;
-  }
-}
-
-function normalizeGiftBoxConfig(raw: unknown): GiftBoxConfig {
-  const empty = createEmptyGiftBox(`box-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`);
-  if (!raw || typeof raw !== 'object') return empty;
-  const obj = raw as Partial<GiftBoxConfig>;
-  return {
-    id: typeof obj.id === 'string' && obj.id ? obj.id : empty.id,
-    boxId: typeof obj.boxId === 'string' ? obj.boxId : null,
-    wrappingPaperId: typeof obj.wrappingPaperId === 'string' ? obj.wrappingPaperId : null,
-    ribbonTypeId: typeof obj.ribbonTypeId === 'string' ? obj.ribbonTypeId : null,
-    ribbonColorId: typeof obj.ribbonColorId === 'string' ? obj.ribbonColorId : null,
-    bowStyleId: typeof obj.bowStyleId === 'string' ? obj.bowStyleId : null,
-    selectedProducts: Array.isArray(obj.selectedProducts)
-      ? obj.selectedProducts.filter(
-          (i): i is SelectedProductItem =>
-            Boolean(i && typeof i.productId === 'string' && typeof i.variantId === 'string' && Number(i.quantity) > 0)
-        )
-      : [],
-    packagingExtras: Array.isArray(obj.packagingExtras)
-      ? obj.packagingExtras.filter(
-          (i): i is SelectedProductItem =>
-            Boolean(i && typeof i.productId === 'string' && typeof i.variantId === 'string' && Number(i.quantity) > 0)
-        )
-      : [],
-    messageCard: {
-      designId: typeof obj.messageCard?.designId === 'string' ? obj.messageCard.designId : null,
-      message: typeof obj.messageCard?.message === 'string' ? obj.messageCard.message : '',
-      toName: typeof obj.messageCard?.toName === 'string' ? obj.messageCard.toName : '',
-      fromName: typeof obj.messageCard?.fromName === 'string' ? obj.messageCard.fromName : '',
-      fontFamily:
-        obj.messageCard?.fontFamily === 'sans' || obj.messageCard?.fontFamily === 'script'
-          ? obj.messageCard.fontFamily
-          : 'serif',
-      fontSize:
-        obj.messageCard?.fontSize === 'sm' || obj.messageCard?.fontSize === 'lg'
-          ? obj.messageCard.fontSize
-          : 'md',
-      fontColor: typeof obj.messageCard?.fontColor === 'string' ? obj.messageCard.fontColor : '#231F20',
-      alignment:
-        obj.messageCard?.alignment === 'left' || obj.messageCard?.alignment === 'right'
-          ? obj.messageCard.alignment
-          : 'center',
-    },
-  };
-}
-
 export function routeToHref(
   route: PageRoute,
   opts?: { category?: string; productSlug?: string; step?: number }
@@ -233,6 +175,25 @@ export function routeToHref(
   }
 }
 
+/** Adds guest cart lines to a saved cart; the same product or ready-made box adds up its quantity. */
+function mergeCartEntries(saved: CartEntry[], guest: CartEntry[]): CartEntry[] {
+  const merged = [...saved];
+  for (const item of guest) {
+    const idx = merged.findIndex(
+      (e) =>
+        e.type === item.type &&
+        ((item.type === 'ready-made' && e.readyMadeId === item.readyMadeId) ||
+          (item.type === 'single-product' && e.productId === item.productId && e.variantId === item.variantId))
+    );
+    if (idx !== -1) {
+      merged[idx] = { ...merged[idx], quantity: Math.min(50, merged[idx].quantity + item.quantity) };
+    } else if (!merged.some((e) => e.id === item.id)) {
+      merged.unshift(item);
+    }
+  }
+  return merged.slice(0, 50);
+}
+
 function pathnameToRoute(pathname: string): PageRoute {
   if (!pathname || pathname === '/') return 'home';
   if (pathname.startsWith('/builder')) return 'builder';
@@ -257,7 +218,6 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const [catalog, setCatalog] = useState<CatalogSnapshot | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [hydrated, setHydrated] = useState(false);
 
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
   const [selectedProductSlug, setSelectedProductSlug] = useState<string | null>(null);
@@ -309,73 +269,29 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     }
   }, []);
 
-  // Hydrate catalog, auth, cart & builder draft on client mount only (zero SSR mismatch)
+  // Load the catalog and the signed-in user from the backend on mount
   useEffect(() => {
-    try {
-      window.localStorage.removeItem('kb_builder_v1');
-    } catch {
-      // ignore
-    }
-    setBuilderConfig(normalizeGiftBoxConfig(readStorage<unknown>(BUILDER_STORAGE_KEY, null)));
-    const storedCart = readStorage<unknown>(CART_STORAGE_KEY, []);
-    setCart(Array.isArray(storedCart) ? (storedCart as CartEntry[]) : []);
-    setHydrated(true);
-
     refreshCatalog();
 
-    if (api.isFirebaseAuthMode()) {
-      const unsubscribe = subscribeToFirebaseAuth((fbUser) => {
-        if (!fbUser) {
-          setUser(null);
-          setAuthReady(true);
-          return;
-        }
-        api
-          .me()
-          .then((res) => setUser(res.user))
-          .catch(() => setUser(null))
-          .finally(() => setAuthReady(true));
-      });
-      return () => unsubscribe();
+    if (!isFirebaseConfigured) {
+      setUser(null);
+      setAuthReady(true);
+      return undefined;
     }
-
-    api
-      .me()
-      .then((res) => setUser(res.user))
-      .catch(() => setUser(null))
-      .finally(() => setAuthReady(true));
-
-    if (!api.isRemoteMode()) {
-      const handleStorage = (e: StorageEvent) => {
-        if (e.key === 'kb_local_db_v2' || e.key === 'kb_auth_user_id_v2') {
-          api.reloadFromStorage();
-          refreshCatalog();
-          api.me().then((res) => setUser(res.user)).catch(() => setUser(null));
-        }
-      };
-      window.addEventListener('storage', handleStorage);
-      return () => window.removeEventListener('storage', handleStorage);
-    }
-    return undefined;
+    const unsubscribe = subscribeToFirebaseAuth((fbUser) => {
+      if (!fbUser) {
+        setUser(null);
+        setAuthReady(true);
+        return;
+      }
+      api
+        .me()
+        .then((res) => setUser(res.user))
+        .catch(() => setUser(null))
+        .finally(() => setAuthReady(true));
+    });
+    return () => unsubscribe();
   }, [refreshCatalog]);
-
-  useEffect(() => {
-    if (!hydrated) return;
-    try {
-      window.localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(cart));
-    } catch {
-      // ignore
-    }
-  }, [cart, hydrated]);
-
-  useEffect(() => {
-    if (!hydrated) return;
-    try {
-      window.localStorage.setItem(BUILDER_STORAGE_KEY, JSON.stringify(builderConfig));
-    } catch {
-      // ignore
-    }
-  }, [builderConfig, hydrated]);
 
   const navigate = useCallback(
     (next: PageRoute, opts?: { category?: string; productSlug?: string; step?: number }) => {
@@ -402,14 +318,12 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   // Auth helpers
   const login = useCallback(async (email: string, password: string) => {
     const res = await api.login(email, password);
-    setStoredToken(res.token);
     setUser(res.user);
     return res.user;
   }, []);
 
-  const loginWithPhone = useCallback(async (phone: string, passwordOrOtp: string) => {
-    const res = await api.loginWithPhone(phone, passwordOrOtp);
-    setStoredToken(res.token);
+  const loginWithPhone = useCallback(async (phone: string, password: string) => {
+    const res = await api.loginWithPhone(phone, password);
     setUser(res.user);
     return res.user;
   }, []);
@@ -417,33 +331,26 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const registerWithPhone = useCallback(
     async (payload: { name: string; phone: string; password: string; email?: string }) => {
       const res = await api.registerWithPhone(payload);
-      setStoredToken(res.token);
       setUser(res.user);
       return res.user;
     },
     []
   );
 
-  const loginWithGoogle = useCallback(
-    async (payload: { name: string; email: string; avatarUrl?: string }) => {
-      const res = await api.loginWithGoogle(payload);
-      setStoredToken(res.token);
-      setUser(res.user);
-      return res.user;
-    },
-    []
-  );
+  const loginWithGoogle = useCallback(async () => {
+    const res = await api.loginWithGoogle();
+    setUser(res.user);
+    return res.user;
+  }, []);
 
   const register = useCallback(async (payload: { name: string; email: string; phone: string; password: string }) => {
     const res = await api.register(payload);
-    setStoredToken(res.token);
     setUser(res.user);
     return res.user;
   }, []);
 
   const logout = useCallback(async () => {
     await api.logout().catch(() => undefined);
-    setStoredToken(null);
     setUser(null);
     notify('You have been signed out.');
   }, [notify]);
@@ -713,7 +620,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       setCart((prev) => {
         const existing = prev.find((e) => e.type === 'ready-made' && e.readyMadeId === box.id);
         if (existing) {
-          return prev.map((e) => (e.id === existing.id ? { ...e, quantity: e.quantity + 1 } : e));
+          return prev.map((e) => (e.id === existing.id ? { ...e, quantity: Math.min(50, e.quantity + 1) } : e));
         }
         return [
           {
@@ -741,14 +648,14 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
           (e) => e.type === 'single-product' && e.productId === product.id && e.variantId === variant.id
         );
         if (existing) {
-          return prev.map((e) => (e.id === existing.id ? { ...e, quantity: e.quantity + qty } : e));
+          return prev.map((e) => (e.id === existing.id ? { ...e, quantity: Math.min(50, e.quantity + qty) } : e));
         }
         return [
           {
             id: `cart-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
             type: 'single-product',
             title: `${product.name} — ${variant.label}`,
-            quantity: qty,
+            quantity: Math.max(1, Math.min(50, qty)),
             unitPrice: variant.price,
             productId: product.id,
             variantId: variant.id,
@@ -764,7 +671,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const updateCartQty = useCallback((entryId: string, delta: number) => {
     setCart((prev) =>
       prev
-        .map((e) => (e.id === entryId ? { ...e, quantity: e.quantity + delta } : e))
+        .map((e) => (e.id === entryId ? { ...e, quantity: Math.min(50, e.quantity + delta) } : e))
         .filter((e) => e.quantity > 0)
     );
   }, []);
@@ -778,8 +685,97 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     setAppliedCoupon(null);
   }, []);
 
-  // Load the wishlist whenever the signed-in user changes
+  // ---- Cart saved in the database (signed-in users) ----
+  // A guest's cart lives in memory only; when they sign in it is merged into their saved cart.
   const userId = user?.id ?? null;
+  const cartRef = useRef<CartEntry[]>(cart);
+  useEffect(() => {
+    cartRef.current = cart;
+  }, [cart]);
+  const cartLoadedFor = useRef<string | null>(null); // user whose saved cart is loaded
+  const lastSavedCart = useRef<string>('[]');
+  const prevUserId = useRef<string | null>(null);
+
+  useEffect(() => {
+    const previous = prevUserId.current;
+    prevUserId.current = userId;
+    cartLoadedFor.current = null;
+
+    if (!userId) {
+      // Signed out: the cart stays saved in the database, so clear it from this screen
+      if (previous) {
+        setCart([]);
+        setAppliedCoupon(null);
+      }
+      return;
+    }
+
+    // Items added before signing in (a different account's cart is never carried over)
+    const guestItems = previous ? [] : cartRef.current;
+    let cancelled = false;
+
+    (async () => {
+      try {
+        const saved = await api.getCart();
+        let result = saved;
+        if (guestItems.length > 0) {
+          result = await api.saveCart(mergeCartEntries(saved.items, guestItems));
+        }
+        if (cancelled) return;
+        lastSavedCart.current = JSON.stringify(result.items);
+        setCart(result.items);
+        cartLoadedFor.current = userId;
+        const removed = saved.removed + (result === saved ? 0 : result.removed);
+        if (removed > 0) {
+          notify(
+            `${removed} item${removed === 1 ? ' was' : 's were'} removed from your bag because ${
+              removed === 1 ? 'it is' : 'they are'
+            } no longer available.`,
+            'error'
+          );
+        }
+      } catch {
+        if (cancelled) return;
+        // Saving stays off so the saved cart is not overwritten with an incomplete one
+        notify('Could not load your saved bag. Please refresh the page.', 'error');
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [userId, notify]);
+
+  // Save every change of a signed-in user's cart (debounced)
+  useEffect(() => {
+    if (!userId || cartLoadedFor.current !== userId) return undefined;
+    const sent = JSON.stringify(cart);
+    if (sent === lastSavedCart.current) return undefined;
+
+    const timer = window.setTimeout(() => {
+      api
+        .saveCart(cart)
+        .then((res) => {
+          if (cartLoadedFor.current !== userId) return;
+          const saved = JSON.stringify(res.items);
+          lastSavedCart.current = saved;
+          // Show the server's prices, unless the cart changed while saving
+          if (JSON.stringify(cartRef.current) === sent && saved !== sent) {
+            setCart(res.items);
+          }
+          if (res.removed > 0) {
+            notify('Some items in your bag are no longer available and were removed.', 'error');
+          }
+        })
+        .catch(() => {
+          notify('Could not save your bag. Please check your connection.', 'error');
+        });
+    }, 500);
+
+    return () => window.clearTimeout(timer);
+  }, [cart, userId, notify]);
+
+  // Load the wishlist whenever the signed-in user changes
   useEffect(() => {
     if (!userId) {
       setWishlistIds([]);

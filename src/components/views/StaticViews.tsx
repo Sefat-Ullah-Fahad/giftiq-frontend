@@ -5,7 +5,9 @@ import { ChevronDown, Mail, MapPin, Phone } from 'lucide-react';
 import { useStore } from '@/context/StoreContext';
 import { useLanguage } from '@/context/LanguageContext';
 import { api } from '@/lib/api';
-import { BOX_REF_IMAGE, WRAP_REF_IMAGE } from '@/data/seedCatalog';
+// Static artwork for the About page (files in public/assets)
+const BOX_REF_IMAGE = '/assets/aistudio/image_33fbcc20.png';
+const WRAP_REF_IMAGE = '/assets/aistudio/wraper_2_f6bac625.png';
 import { BrandMark } from '@/components/BrandMark';
 import { Button, Input, Textarea } from '@/components/ui';
 

@@ -22,7 +22,7 @@ import type { CartEntry, CatalogSnapshot, Order, OrderStatus } from '@/types';
 import { useLanguage } from '@/context/LanguageContext';
 import { formatFullDeliveryAddress } from '@/lib/bdLocations';
 import { findProductAndVariant, formatBDT, formatDate } from '@/lib/format';
-import { isValidImageUrl } from '@/lib/localDb';
+import { isValidImageUrl } from '@/lib/safeUrl';
 import { sanitizeTelHref } from '@/lib/safeUrl';
 
 const TRACKING_STEPS: OrderStatus[] = [

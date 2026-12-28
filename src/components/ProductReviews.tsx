@@ -63,7 +63,7 @@ export function ProductReviews({ productId }: { productId: string }) {
   }, [loadReviews]);
 
   useEffect(() => {
-    if (!user || !api.isRemoteMode()) {
+    if (!user) {
       setCanReview(false);
       return;
     }

@@ -886,7 +886,7 @@ export function AccountView() {
                     {isOpen && catalog && (
                       <div className="px-3.5 sm:px-5 pb-4 pt-3 border-t border-[#F0E8E1] bg-white">
                         <OrderDetailCard order={ord} catalog={catalog} variant="storefront" />
-                        {ord.status === 'Pending' && api.isRemoteMode() && (
+                        {ord.status === 'Pending' && (
                           <div className="mt-3 pt-3 border-t border-[#F0E8E1] flex justify-end">
                             <Button
                               variant="danger"
