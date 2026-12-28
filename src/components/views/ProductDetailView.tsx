@@ -8,7 +8,7 @@ import { ProductCard } from '@/components/ProductCard';
 import { ProductReviews } from '@/components/ProductReviews';
 import { WishlistButton } from '@/components/WishlistButton';
 import { Button, CatalogPending, PriceText, QuantityStepper } from '@/components/ui';
-import { BUILDER_STEPS } from '@/components/builder/BuilderControls';
+import { buildBuilderSteps, findCategoryStep } from '@/lib/builderSteps';
 import { useLanguage } from '@/context/LanguageContext';
 
 export function ProductDetailView({ slug }: { slug: string }) {
@@ -57,12 +57,14 @@ export function ProductDetailView({ slug }: { slug: string }) {
     .filter((p) => p.category === product.category && p.id !== product.id)
     .slice(0, 4);
 
+  // Only categories the admin put in the gift box builder can be added to a box.
+  const boxStep = findCategoryStep(buildBuilderSteps(catalog, tr), product.category);
+
   const totalLinePrice = (activeVariant?.price ?? 0) * qty;
   const outOfStock = !activeVariant || activeVariant.stock <= 0;
 
   const handleAddToBox = () => {
-    if (!activeVariant) return;
-    const isPackaging = product.category === 'packaging';
+    if (!activeVariant || !boxStep) return;
     if (!builderConfig.boxId) {
       notify(
         tr(
@@ -74,10 +76,10 @@ export function ProductDetailView({ slug }: { slug: string }) {
       navigate('builder', { step: 1 });
     } else {
       // If the item does not fit, the store shows the box-full dialog; stay on this page.
-      const added = toggleBoxItem(isPackaging ? 'packagingExtras' : 'selectedProducts', product.id, activeVariant.id, qty);
+      const added = toggleBoxItem(boxStep.bucket ?? 'selectedProducts', product.id, activeVariant.id, qty);
       if (!added) return;
       notify(tr('Added to your gift box.', 'আপনার গিফট বক্সে যোগ হয়েছে।'), 'success');
-      const targetStep = BUILDER_STEPS.find((s) => s.category === product.category)?.num ?? 4;
+      const targetStep = boxStep.num;
       setBuilderStep(targetStep);
       navigate('builder', { step: targetStep });
     }
@@ -178,16 +180,18 @@ export function ProductDetailView({ slug }: { slug: string }) {
           </div>
 
           <div className="space-y-2.5">
-            <Button
-              variant="primary"
-              size="lg"
-              fullWidth
-              disabled={outOfStock}
-              onClick={handleAddToBox}
-              leftIcon={<Gift className="w-4 h-4" />}
-            >
-              {tr('Add to Gift Box', 'গিফট বক্সে যোগ করুন')}
-            </Button>
+            {boxStep && (
+              <Button
+                variant="primary"
+                size="lg"
+                fullWidth
+                disabled={outOfStock}
+                onClick={handleAddToBox}
+                leftIcon={<Gift className="w-4 h-4" />}
+              >
+                {tr('Add to Gift Box', 'গিফট বক্সে যোগ করুন')}
+              </Button>
+            )}
             <Button
               variant="outline"
               size="lg"
@@ -251,16 +255,18 @@ export function ProductDetailView({ slug }: { slug: string }) {
       {/* Sticky Mobile Action Bar */}
       <div className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/98 backdrop-blur-md border-t border-[#E7DDD5] shadow-[0_-6px_24px_rgba(35,31,32,0.08)] px-3 sm:px-4 py-2.5 sm:py-3 pb-safe">
         <div className="flex items-center gap-2 sm:gap-2.5">
-          <Button
-            variant="soft"
-            size="sm"
-            disabled={outOfStock}
-            onClick={handleAddToBox}
-            leftIcon={<Gift className="w-3.5 h-3.5 sm:w-4 sm:h-4" />}
-            className="flex-1 min-w-0 py-2.5 sm:py-3 px-2.5 sm:px-4 text-xs sm:text-sm rounded-xl"
-          >
-            {tr('Add to Box', 'বক্সে যোগ')}
-          </Button>
+          {boxStep && (
+            <Button
+              variant="soft"
+              size="sm"
+              disabled={outOfStock}
+              onClick={handleAddToBox}
+              leftIcon={<Gift className="w-3.5 h-3.5 sm:w-4 sm:h-4" />}
+              className="flex-1 min-w-0 py-2.5 sm:py-3 px-2.5 sm:px-4 text-xs sm:text-sm rounded-xl"
+            >
+              {tr('Add to Box', 'বক্সে যোগ')}
+            </Button>
+          )}
           <Button
             variant="primary"
             size="sm"

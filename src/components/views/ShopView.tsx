@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { ArrowRight, Search } from 'lucide-react';
 import { useStore } from '@/context/StoreContext';
 import { useLanguage } from '@/context/LanguageContext';
+import { builderRoleOf } from '@/lib/builderSteps';
 import { ProductCard } from '@/components/ProductCard';
 import {
   Button,
@@ -140,9 +141,9 @@ export function ShopView({
                   )}
                   <div className="p-3.5 sm:p-6 pb-0">
                     <span className="text-xs text-[#8A756E]">
-                      {cat.stepNumber
-                        ? tr(`Step ${String(cat.stepNumber).padStart(2, '0')}`, `ধাপ ${num(String(cat.stepNumber).padStart(2, '0'))}`)
-                        : tr('Collection', 'কালেকশন')}
+                      {builderRoleOf(cat) === 'none'
+                        ? tr('Collection', 'কালেকশন')
+                        : tr('Goes in your gift box', 'গিফট বক্সে দেওয়া যায়')}
                     </span>
                     <h2 className="mt-2 type-subheading text-[#231F20] group-hover:text-[#B86B77] transition-colors">
                       {categoryName(cat.slug, cat.name)}

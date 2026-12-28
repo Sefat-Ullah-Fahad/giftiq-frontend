@@ -6,7 +6,6 @@ import {
   formatNumberForLang,
   formatPriceForLang,
   STATUS_BN,
-  STEP_LABELS_BN,
   type Language,
 } from '@/lib/i18n';
 
@@ -21,8 +20,6 @@ interface LanguageContextValue {
   num: (value: string | number) => string;
   price: (amount: number) => string;
   statusLabel: (status: string) => string;
-  stepLabel: (num: number, fallbackLabel: string) => string;
-  stepShort: (num: number, fallbackShort: string) => string;
   categoryName: (slug: string, fallback: string) => string;
   categoryShort: (slug: string, fallback: string) => string;
 }
@@ -82,8 +79,6 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
       num: (v) => formatNumberForLang(v, lang),
       price: (amt) => formatPriceForLang(amt, lang),
       statusLabel: (status) => (isBn ? STATUS_BN[status] || status : status),
-      stepLabel: (n, fallback) => (isBn ? STEP_LABELS_BN[n]?.label || fallback : fallback),
-      stepShort: (n, fallback) => (isBn ? STEP_LABELS_BN[n]?.short || fallback : fallback),
       categoryName: (slug, fallback) => (isBn ? CATEGORY_BN[slug]?.name || fallback : fallback),
       categoryShort: (slug, fallback) => (isBn ? CATEGORY_BN[slug]?.short || fallback : fallback),
     };

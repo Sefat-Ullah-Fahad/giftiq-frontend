@@ -8,6 +8,7 @@ import type {
   SelectedProductItem,
 } from '@/types';
 import { findProductAndVariant } from '@/lib/format';
+import { giftCategorySlugs } from '@/lib/builderSteps';
 
 export type CapacityStatus = 'normal' | 'warning' | 'almost-full' | 'full';
 
@@ -824,10 +825,12 @@ export function getSmartSuggestions(
   }
 
   const alreadySelectedIds = new Set(config.selectedProducts.map((i) => i.productId));
+  // Suggest only gifts: products from categories the admin put in the builder as gift steps.
+  const giftCategories = giftCategorySlugs(catalog);
   const candidates: SmartSuggestionItem[] = [];
 
   for (const product of catalog.products) {
-    if (!product.isAvailable || product.category === 'packaging') continue;
+    if (!product.isAvailable || !giftCategories.has(product.category)) continue;
     if (alreadySelectedIds.has(product.id)) continue;
 
     for (const variant of product.variants) {

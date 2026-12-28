@@ -7,49 +7,31 @@ import type { BoxFullAlert } from '@/context/StoreContext';
 import { useLanguage } from '@/context/LanguageContext';
 import { formatDimsCm, formatWeight, type BoxUpgradeOption } from '@/lib/capacityEngine';
 import type { GiftBoxItem } from '@/types';
+import type { BuilderStepDef } from '@/lib/builderSteps';
 import { Button, HorizontalScrollRow, PriceText } from '@/components/ui';
 
-export interface BuilderStepDef {
-  num: number;
-  label: string;
-  short: string;
-  category?: string;
-  required?: boolean;
-}
-
-export const BUILDER_STEPS: BuilderStepDef[] = [
-  { num: 1, label: 'Select Gift Box', short: 'Box', required: true },
-  { num: 2, label: 'Wrapping Paper', short: 'Wrap' },
-  { num: 3, label: 'Ribbon & Bow', short: 'Ribbon' },
-  { num: 4, label: 'Chocolates & Sweets', short: 'Chocolates', category: 'chocolates' },
-  { num: 5, label: 'Fashion & Accessories', short: 'Fashion', category: 'fashion' },
-  { num: 6, label: 'Flowers & Decor', short: 'Flowers', category: 'flowers' },
-  { num: 7, label: 'Message Card', short: 'Message' },
-  { num: 8, label: 'Packaging Extras', short: 'Extras', category: 'packaging' },
-];
-
-export const TOTAL_BUILDER_STEPS = BUILDER_STEPS.length;
-export const MESSAGE_CARD_STEP = 7;
-export const PACKAGING_EXTRAS_STEP = 8;
+export type { BuilderStepDef } from '@/lib/builderSteps';
 
 export const BuilderStepRail = memo(function BuilderStepRail({
+  steps,
   activeStep,
   hasBox,
   isCompleted,
   onGoStep,
 }: {
+  steps: BuilderStepDef[];
   activeStep: number;
   hasBox: boolean;
   isCompleted: (num: number) => boolean;
   onGoStep: (num: number) => void;
 }) {
-  const { tr, num, stepShort } = useLanguage();
+  const { tr, num } = useLanguage();
   return (
     <>
       {/* Mobile horizontal step strip */}
       <div className="lg:hidden min-w-0 w-full -mt-1 mb-1">
         <HorizontalScrollRow activeKey={activeStep} ariaLabel={tr('Gift box builder steps', 'গিফট বক্স সাজানোর ধাপ')}>
-          {BUILDER_STEPS.map((st) => {
+          {steps.map((st) => {
             const active = st.num === activeStep;
             const done = isCompleted(st.num);
             const locked = st.num > 1 && !hasBox;
@@ -81,7 +63,7 @@ export const BuilderStepRail = memo(function BuilderStepRail({
                 >
                   {done && !active ? <Check className="w-3.5 h-3.5" /> : num(st.num)}
                 </span>
-                <span>{stepShort(st.num, st.short)}</span>
+                <span>{st.short}</span>
               </button>
             );
           })}
@@ -95,11 +77,11 @@ export const BuilderStepRail = memo(function BuilderStepRail({
           className="bg-white border border-[#E7DDD5] rounded-2xl p-2"
         >
           <ol>
-            {BUILDER_STEPS.map((st, idx) => {
+            {steps.map((st, idx) => {
               const active = st.num === activeStep;
               const done = isCompleted(st.num);
               const locked = st.num > 1 && !hasBox;
-              const isLast = idx === BUILDER_STEPS.length - 1;
+              const isLast = idx === steps.length - 1;
               const status = done
                 ? tr('Done', 'হয়ে গেছে')
                 : st.required
@@ -146,7 +128,7 @@ export const BuilderStepRail = memo(function BuilderStepRail({
                             : 'font-medium text-[#3F3835]'
                         }`}
                       >
-                        {stepShort(st.num, st.short)}
+                        {st.short}
                       </span>
                       <span
                         className={`block text-[0.6875rem] leading-tight mt-0.5 ${
@@ -168,18 +150,21 @@ export const BuilderStepRail = memo(function BuilderStepRail({
 });
 
 export const BuilderStepNav = memo(function BuilderStepNav({
+  steps,
   step,
   onPrev,
   onNext,
   onFinish,
 }: {
+  steps: BuilderStepDef[];
   step: number;
   onPrev: () => void;
   onNext: () => void;
   onFinish: () => void;
 }) {
-  const { tr, num, stepShort } = useLanguage();
-  const nextDef = BUILDER_STEPS.find((s) => s.num === step + 1);
+  const { tr, num } = useLanguage();
+  const total = steps.length;
+  const nextDef = steps.find((s) => s.num === step + 1);
   return (
     <div className="mt-8 pt-6 border-t border-[#E7DDD5] flex items-center justify-between gap-3">
       <Button
@@ -195,10 +180,10 @@ export const BuilderStepNav = memo(function BuilderStepNav({
       </Button>
 
       <span className="hidden sm:inline text-xs text-[#8A7E79] tabular-nums">
-        {tr(`Step ${step} of ${TOTAL_BUILDER_STEPS}`, `ধাপ ${num(step)} / ${num(TOTAL_BUILDER_STEPS)}`)}
+        {tr(`Step ${step} of ${total}`, `ধাপ ${num(step)} / ${num(total)}`)}
       </span>
 
-      {step < TOTAL_BUILDER_STEPS ? (
+      {step < total ? (
         <Button
           variant="dark"
           size="md"
@@ -207,7 +192,7 @@ export const BuilderStepNav = memo(function BuilderStepNav({
           className="h-12 px-5 rounded-xl flex-1 sm:flex-none max-w-xs"
         >
           {nextDef
-            ? tr(`Next: ${nextDef.short}`, `এরপর: ${stepShort(nextDef.num, nextDef.short)}`)
+            ? tr(`Next: ${nextDef.short}`, `এরপর: ${nextDef.short}`)
             : tr('Next Step', 'পরের ধাপ')}
         </Button>
       ) : (

@@ -156,7 +156,7 @@ export function routeToHref(
     case 'home':
       return '/';
     case 'builder':
-      return opts?.step && opts.step > 1 ? `/builder?step=${Math.min(8, Math.max(1, opts.step))}` : '/builder';
+      return opts?.step && opts.step > 1 ? `/builder?step=${Math.min(50, Math.max(1, opts.step))}` : '/builder';
     case 'shop':
       return opts?.category && opts.category !== 'all'
         ? `/shop?category=${encodeURIComponent(opts.category)}`
@@ -333,7 +333,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         setSelectedProductSlug(opts.productSlug);
       }
       if (opts?.step) {
-        setBuilderStep(Math.min(8, Math.max(1, opts.step)));
+        setBuilderStep(Math.min(50, Math.max(1, opts.step)));
       }
       const href = routeToHref(next, opts);
       router.push(href);

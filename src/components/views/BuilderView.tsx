@@ -39,13 +39,10 @@ import {
 } from '@/components/builder/BuilderOptionCards';
 import {
   BoxFullModal,
-  BUILDER_STEPS,
   BuilderStepNav,
   BuilderStepRail,
-  MESSAGE_CARD_STEP,
-  PACKAGING_EXTRAS_STEP,
-  TOTAL_BUILDER_STEPS,
 } from '@/components/builder/BuilderControls';
+import { buildBuilderSteps } from '@/lib/builderSteps';
 import {
   Button,
   FilterChipBar,
@@ -90,7 +87,7 @@ export function BuilderView({ initialStep }: { initialStep?: number }) {
     navigate,
     notify,
   } = useStore();
-  const { tr, num, price, stepLabel } = useLanguage();
+  const { tr, num, price } = useLanguage();
 
   const [boxColorFilter, setBoxColorFilter] = useState<BoxColorKey | 'all'>('all');
   const [searchQuery, setSearchQuery] = useState('');
@@ -106,16 +103,26 @@ export function BuilderView({ initialStep }: { initialStep?: number }) {
     setVisibleLimit(ITEMS_PER_PAGE);
   }, [builderStep, boxColorFilter, subFilter, searchQuery, compatibleOnly]);
 
+  const steps = useMemo(() => buildBuilderSteps(catalog, tr), [catalog, tr]);
+  const totalSteps = steps.length;
+  const messageCardStep = steps.find((s) => s.kind === 'card')?.num ?? 4;
+
   useEffect(() => {
-    if (initialStep && initialStep >= 1 && initialStep <= TOTAL_BUILDER_STEPS) {
+    if (initialStep && initialStep >= 1) {
       setBuilderStep(initialStep);
     }
   }, [initialStep, setBuilderStep]);
 
+  // Steps come from the catalog; keep the current step inside the list once it loads.
+  useEffect(() => {
+    if (catalog && builderStep > totalSteps) setBuilderStep(totalSteps);
+  }, [catalog, builderStep, totalSteps, setBuilderStep]);
+
   const activeStepDef = useMemo(
-    () => BUILDER_STEPS.find((s) => s.num === builderStep) || BUILDER_STEPS[0],
-    [builderStep]
+    () => steps.find((s) => s.num === builderStep) || steps[0],
+    [steps, builderStep]
   );
+  const isExtrasStep = activeStepDef.bucket === 'packagingExtras';
 
   const filteredBoxes = useMemo(() => {
     if (!catalog) return [];
@@ -189,11 +196,11 @@ export function BuilderView({ initialStep }: { initialStep?: number }) {
   }, [activeCategoryProducts, tr]);
 
   const incompatibleHiddenCount = useMemo(() => {
-    if (!selectedBox || builderStep === PACKAGING_EXTRAS_STEP) return 0;
+    if (!selectedBox || isExtrasStep) return 0;
     return activeCategoryProducts.filter(
       (p) => !p.variants.some((v) => checkVariantBoxCompatibility(p, v, selectedBox).compatible)
     ).length;
-  }, [activeCategoryProducts, selectedBox, builderStep]);
+  }, [activeCategoryProducts, selectedBox, isExtrasStep]);
 
   const visibleProducts = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -208,11 +215,11 @@ export function BuilderView({ initialStep }: { initialStep?: number }) {
       const matchCompat =
         !compatibleOnly ||
         !selectedBox ||
-        builderStep === PACKAGING_EXTRAS_STEP ||
+        isExtrasStep ||
         p.variants.some((v) => checkVariantBoxCompatibility(p, v, selectedBox).compatible);
       return matchSub && matchQ && matchCompat;
     });
-  }, [activeCategoryProducts, subFilter, searchQuery, compatibleOnly, selectedBox, builderStep]);
+  }, [activeCategoryProducts, subFilter, searchQuery, compatibleOnly, selectedBox, isExtrasStep]);
 
   const handleGoStep = useCallback(
     (target: number) => {
@@ -224,7 +231,7 @@ export function BuilderView({ initialStep }: { initialStep?: number }) {
         setBuilderStep(1);
         return;
       }
-      setBuilderStep(Math.min(TOTAL_BUILDER_STEPS, Math.max(1, target)));
+      setBuilderStep(Math.min(totalSteps, Math.max(1, target)));
       setSearchQuery('');
       setSubFilter('all');
       if (typeof window !== 'undefined') {
@@ -285,19 +292,20 @@ export function BuilderView({ initialStep }: { initialStep?: number }) {
   const isStepCompleted = useCallback(
     (num: number): boolean => {
       if (!catalog) return false;
-      if (num === 1) return Boolean(builderConfig.boxId);
-      if (num === 2) return Boolean(builderConfig.wrappingPaperId);
-      if (num === 3) return Boolean(builderConfig.ribbonTypeId || builderConfig.ribbonColorId || builderConfig.bowStyleId);
-      if (num === MESSAGE_CARD_STEP) return builderConfig.messageCard.message.trim().length > 0;
-      const def = BUILDER_STEPS.find((s) => s.num === num);
-      if (!def?.category) return false;
-      const bucket = num === PACKAGING_EXTRAS_STEP ? builderConfig.packagingExtras : builderConfig.selectedProducts;
+      const def = steps.find((s) => s.num === num);
+      if (!def) return false;
+      if (def.kind === 'box') return Boolean(builderConfig.boxId);
+      if (def.kind === 'wrap') return Boolean(builderConfig.wrappingPaperId);
+      if (def.kind === 'ribbon') return Boolean(builderConfig.ribbonTypeId || builderConfig.ribbonColorId || builderConfig.bowStyleId);
+      if (def.kind === 'card') return builderConfig.messageCard.message.trim().length > 0;
+      if (!def.category) return false;
+      const bucket = def.bucket === 'packagingExtras' ? builderConfig.packagingExtras : builderConfig.selectedProducts;
       return bucket.some((sel) => {
         const prod = catalog.products.find((p) => p.id === sel.productId);
         return prod?.category === def.category;
       });
     },
-    [catalog, builderConfig]
+    [catalog, builderConfig, steps]
   );
 
   const updateMessageCard = useCallback(
@@ -355,7 +363,7 @@ export function BuilderView({ initialStep }: { initialStep?: number }) {
   const selectedRibbonType = catalog.ribbonTypes.find((r) => r.id === builderConfig.ribbonTypeId) || null;
   const selectedRibbonColor = catalog.ribbonColors.find((c) => c.id === builderConfig.ribbonColorId) || null;
   const selectedCard = catalog.cardDesigns.find((c) => c.id === builderConfig.messageCard.designId) || null;
-  const progressPercent = Math.round((builderStep / TOTAL_BUILDER_STEPS) * 100);
+  const progressPercent = Math.round((Math.min(builderStep, totalSteps) / totalSteps) * 100);
 
   const getQtyInBox = (bucket: 'selectedProducts' | 'packagingExtras', productId: string, variantId: string) =>
     builderConfig[bucket].find((i) => i.productId === productId && i.variantId === variantId)?.quantity ?? 0;
@@ -562,7 +570,7 @@ export function BuilderView({ initialStep }: { initialStep?: number }) {
             ) : (
               <button
                 type="button"
-                onClick={() => handleGoStep(MESSAGE_CARD_STEP)}
+                onClick={() => handleGoStep(messageCardStep)}
                 className="text-xs text-[#B86B77] underline cursor-pointer"
               >
                 {tr('Choose card', 'কার্ড বেছে নিন')}
@@ -680,14 +688,14 @@ export function BuilderView({ initialStep }: { initialStep?: number }) {
             <p className="inline-flex items-center gap-2 text-xs xl:text-sm font-medium text-[#8A756E] tabular-nums">
               <span className="px-2 py-0.5 rounded-full bg-[#F7ECEE] text-[#9F5561] font-semibold">
                 {tr(
-                  `Step ${builderStep} of ${TOTAL_BUILDER_STEPS}`,
-                  `ধাপ ${num(builderStep)} / ${num(TOTAL_BUILDER_STEPS)}`
+                  `Step ${builderStep} of ${totalSteps}`,
+                  `ধাপ ${num(builderStep)} / ${num(totalSteps)}`
                 )}
               </span>
               <span className="hidden min-[380px]:inline">{tr('Build Your Gift Box', 'নিজের মতো গিফট বক্স সাজান')}</span>
             </p>
             <h1 className="mt-2 font-display text-[1.625rem] min-[400px]:text-3xl sm:text-4xl font-semibold text-[#231F20] text-balance">
-              {stepLabel(activeStepDef.num, activeStepDef.label)}
+              {activeStepDef.label}
             </h1>
           </div>
           <p className="hidden sm:block shrink-0 text-right">
@@ -698,8 +706,12 @@ export function BuilderView({ initialStep }: { initialStep?: number }) {
           </p>
         </div>
         {/* Segmented progress: one segment per step */}
-        <div className="mt-4 grid grid-cols-8 gap-1 sm:gap-1.5" aria-hidden="true">
-          {Array.from({ length: TOTAL_BUILDER_STEPS }, (_, i) => {
+        <div
+          className="mt-4 grid gap-1 sm:gap-1.5"
+          style={{ gridTemplateColumns: `repeat(${totalSteps}, minmax(0, 1fr))` }}
+          aria-hidden="true"
+        >
+          {Array.from({ length: totalSteps }, (_, i) => {
             const n = i + 1;
             const tone =
               n === builderStep
@@ -717,6 +729,7 @@ export function BuilderView({ initialStep }: { initialStep?: number }) {
       {/* Main 3-Column Builder Grid */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-7 items-start">
         <BuilderStepRail
+          steps={steps}
           activeStep={builderStep}
           hasBox={Boolean(builderConfig.boxId)}
           isCompleted={isStepCompleted}
@@ -733,8 +746,8 @@ export function BuilderView({ initialStep }: { initialStep?: number }) {
               exit={{ opacity: 0, y: -6 }}
               transition={{ duration: 0.18 }}
             >
-              {/* STEP 01: SELECT GIFT BOX */}
-              {builderStep === 1 && (
+              {/* BOX STEP */}
+              {activeStepDef.kind === 'box' && (
                 <div>
                   <p className="text-sm xl:text-base text-[#6F6561] mb-4">
                     {tr(
@@ -814,8 +827,8 @@ export function BuilderView({ initialStep }: { initialStep?: number }) {
                 </div>
               )}
 
-              {/* STEP 02: WRAPPING PAPER */}
-              {builderStep === 2 && (
+              {/* WRAPPING PAPER STEP */}
+              {activeStepDef.kind === 'wrap' && (
                 <div>
                   <p className="text-sm xl:text-base text-[#6F6561] mb-4 sm:mb-5">
                     {tr(
@@ -856,8 +869,8 @@ export function BuilderView({ initialStep }: { initialStep?: number }) {
                 </div>
               )}
 
-              {/* STEP 03: RIBBON & BOW */}
-              {builderStep === 3 && (
+              {/* RIBBON & BOW STEP */}
+              {activeStepDef.kind === 'ribbon' && (
                 <div className="space-y-8">
                   <div>
                     <h2 className="font-display text-xl xl:text-2xl font-semibold text-[#231F20] mb-1">
@@ -973,7 +986,7 @@ export function BuilderView({ initialStep }: { initialStep?: number }) {
                 </div>
               )}
 
-              {/* STEPS 04–06 & 08: PRODUCT PICKERS */}
+              {/* CATEGORY PRODUCT STEPS (from admin categories) */}
               {activeStepDef.category && (
                 <div>
                   {selectedBox && (
@@ -995,13 +1008,13 @@ export function BuilderView({ initialStep }: { initialStep?: number }) {
                         onChange={(e) => setSearchQuery(e.target.value)}
                         placeholder={tr(
                           `Search ${activeStepDef.label.toLowerCase()}…`,
-                          `${stepLabel(activeStepDef.num, activeStepDef.label)} খুঁজুন…`
+                          `${activeStepDef.label} খুঁজুন…`
                         )}
                         className="pl-9 py-2"
                       />
                     </div>
                     <div className="flex items-center justify-between sm:justify-end gap-3 shrink-0">
-                      {selectedBox && builderStep !== PACKAGING_EXTRAS_STEP && incompatibleHiddenCount > 0 && (
+                      {selectedBox && !isExtrasStep && incompatibleHiddenCount > 0 && (
                         <label className="inline-flex items-center gap-1.5 text-xs text-[#5A514D] cursor-pointer whitespace-nowrap">
                           <input
                             type="checkbox"
@@ -1048,10 +1061,7 @@ export function BuilderView({ initialStep }: { initialStep?: number }) {
                     <>
                       <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-2 xl:grid-cols-3 gap-2.5 sm:gap-4">
                         {visibleProducts.slice(0, visibleLimit).map((product) => {
-                          const bucket =
-                            builderStep === PACKAGING_EXTRAS_STEP
-                              ? 'packagingExtras'
-                              : 'selectedProducts';
+                          const bucket = isExtrasStep ? 'packagingExtras' : 'selectedProducts';
                           return (
                             <ProductCard
                               key={product.id}
@@ -1077,7 +1087,7 @@ export function BuilderView({ initialStep }: { initialStep?: number }) {
                     </>
                   )}
 
-                  {builderStep !== PACKAGING_EXTRAS_STEP && smartSuggestions.length > 0 && (
+                  {!isExtrasStep && smartSuggestions.length > 0 && (
                     <SmartSuggestions
                       suggestions={smartSuggestions}
                       remainingUnits={capacitySummary.remainingCapacityUnits}
@@ -1088,8 +1098,8 @@ export function BuilderView({ initialStep }: { initialStep?: number }) {
                 </div>
               )}
 
-              {/* STEP 07: MESSAGE CARD */}
-              {builderStep === MESSAGE_CARD_STEP && (
+              {/* MESSAGE CARD STEP */}
+              {activeStepDef.kind === 'card' && (
                 <div className="space-y-6">
                   <div>
                     <h2 className="font-display text-xl xl:text-2xl font-semibold text-[#231F20] mb-1">
@@ -1286,6 +1296,7 @@ export function BuilderView({ initialStep }: { initialStep?: number }) {
           </AnimatePresence>
 
           <BuilderStepNav
+            steps={steps}
             step={builderStep}
             onPrev={() => handleGoStep(builderStep - 1)}
             onNext={() => handleGoStep(builderStep + 1)}

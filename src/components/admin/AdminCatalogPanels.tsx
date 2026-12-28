@@ -20,6 +20,7 @@ import {
 import { api, type ReadyMadePayload, type UploadFolder } from '@/lib/api';
 import { formatBDT, slugify } from '@/lib/format';
 import { isValidImageUrl } from '@/lib/safeUrl';
+import { builderRoleOf } from '@/lib/builderSteps';
 import type {
   BowStyle,
   BoxColorKey,
@@ -30,6 +31,7 @@ import type {
   GiftBoxItem,
   Product,
   ProductCategory,
+  CategoryBuilderRole,
   ProductVariant,
   ReadyMadeBox,
   RibbonColor,
@@ -2828,12 +2830,33 @@ export function CategoriesPanel({
 }) {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
-  const [form, setForm] = useState({ name: '', shortName: '', description: '', image: '' });
+  const emptyForm = { name: '', shortName: '', description: '', image: '', builderRole: 'gifts' as CategoryBuilderRole };
+  const [form, setForm] = useState(emptyForm);
+  const [reordering, setReordering] = useState(false);
 
   const resetForm = () => {
     setEditingId(null);
-    setForm({ name: '', shortName: '', description: '', image: '' });
+    setForm(emptyForm);
   };
+
+  const roleOptions: { value: CategoryBuilderRole; label: string; hint: string }[] = [
+    {
+      value: 'gifts',
+      label: tr('Gift step', 'গিফট ধাপ'),
+      hint: tr('Its own step before the message card. Products go inside the box.', 'মেসেজ কার্ডের আগে আলাদা ধাপ। পণ্য বক্সের ভেতরে যাবে।'),
+    },
+    {
+      value: 'extras',
+      label: tr('Extras step', 'এক্সট্রা ধাপ'),
+      hint: tr('A step after the message card for add-ons like bags or tissue.', 'মেসেজ কার্ডের পরে একটি ধাপ, ব্যাগ বা টিস্যুর মতো বাড়তি জিনিসের জন্য।'),
+    },
+    {
+      value: 'none',
+      label: tr('Not in builder', 'বিল্ডারে নেই'),
+      hint: tr('Shop only. Customers can buy these but not put them in a gift box.', 'শুধু শপে। কেনা যাবে, কিন্তু গিফট বক্সে দেওয়া যাবে না।'),
+    },
+  ];
+  const roleLabel = (role: CategoryBuilderRole) => roleOptions.find((o) => o.value === role)?.label ?? role;
 
   const startEdit = (cat: ProductCategory) => {
     setEditingId(cat.id);
@@ -2842,6 +2865,7 @@ export function CategoriesPanel({
       shortName: cat.shortName,
       description: cat.description || '',
       image: cat.image || '',
+      builderRole: builderRoleOf(cat),
     });
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
@@ -2849,6 +2873,29 @@ export function CategoriesPanel({
   const sortedCategories = [...catalog.categories].sort(
     (a, b) => (a.displayOrder ?? 0) - (b.displayOrder ?? 0)
   );
+
+  // Category order is also the order of the builder steps.
+  const moveCategory = async (index: number, dir: -1 | 1) => {
+    const target = index + dir;
+    if (reordering || target < 0 || target >= sortedCategories.length) return;
+    const next = [...sortedCategories];
+    [next[index], next[target]] = [next[target], next[index]];
+    setReordering(true);
+    await runAdminAction(
+      notify,
+      async () => {
+        await Promise.all(
+          next
+            .map((c, i) => ({ c, order: i + 1 }))
+            .filter(({ c, order }) => c.displayOrder !== order)
+            .map(({ c, order }) => api.adminUpdateCategory(c.id, { displayOrder: order }))
+        );
+        await refreshCatalog();
+      },
+      tr('Order updated.', 'ক্রম আপডেট হয়েছে।')
+    );
+    setReordering(false);
+  };
 
   return (
     <div className="space-y-6">
@@ -2867,6 +2914,7 @@ export function CategoriesPanel({
                 shortName: form.shortName.trim(),
                 description: form.description.trim(),
                 image: validImage,
+                builderRole: form.builderRole,
               });
               notify(tr('Category updated.', 'ক্যাটাগরি আপডেট হয়েছে।'), 'success');
             } else {
@@ -2945,6 +2993,29 @@ export function CategoriesPanel({
               className={INPUT_CLS}
             />
           </div>
+          <div className="sm:col-span-2 lg:col-span-4">
+            <label className={LABEL_CLS}>{tr('Gift box builder', 'গিফট বক্স বিল্ডার')}</label>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2" role="radiogroup">
+              {roleOptions.map((opt) => {
+                const active = form.builderRole === opt.value;
+                return (
+                  <button
+                    key={opt.value}
+                    type="button"
+                    role="radio"
+                    aria-checked={active}
+                    onClick={() => setForm({ ...form, builderRole: opt.value })}
+                    className={`text-left rounded-lg border px-3 py-2.5 transition-colors cursor-pointer ${
+                      active ? 'border-[#0F172A] bg-[#F8FAFC] ring-1 ring-[#0F172A]' : 'border-[#CBD5E1] bg-white hover:bg-[#F8FAFC]'
+                    }`}
+                  >
+                    <span className="block text-sm font-semibold text-[#0F172A]">{opt.label}</span>
+                    <span className="block text-xs text-[#64748B] mt-0.5 leading-snug">{opt.hint}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
           <ImageUrlField
             value={form.image}
             onChange={(image) => setForm({ ...form, image })}
@@ -2963,7 +3034,8 @@ export function CategoriesPanel({
       </form>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-        {sortedCategories.map((cat: ProductCategory) => {
+        {sortedCategories.map((cat: ProductCategory, index: number) => {
+          const role = builderRoleOf(cat);
           const count =
             productCounts?.get(cat.slug) ??
             catalog.products.filter((p) => p.category === cat.slug).length;
@@ -2979,12 +3051,41 @@ export function CategoriesPanel({
                   <div className="min-w-0">
                     <p className="font-semibold text-sm text-[#0F172A] truncate">{cat.name}</p>
                     <p className="text-xs text-[#64748B] mt-0.5 truncate">{cat.slug}</p>
+                    <span
+                      className={`inline-block mt-1.5 px-2 py-0.5 rounded-full text-[11px] font-semibold ${
+                        role === 'gifts'
+                          ? 'bg-[#DCFCE7] text-[#166534]'
+                          : role === 'extras'
+                          ? 'bg-[#E0E7FF] text-[#3730A3]'
+                          : 'bg-[#F1F5F9] text-[#475569]'
+                      }`}
+                    >
+                      {roleLabel(role)}
+                    </span>
                     {cat.description && (
                       <p className="text-xs text-[#475569] mt-1.5 line-clamp-2">{cat.description}</p>
                     )}
                   </div>
                 </div>
                 <div className="flex items-center gap-1 shrink-0">
+                  <button
+                    type="button"
+                    disabled={reordering || index === 0}
+                    onClick={() => moveCategory(index, -1)}
+                    className="p-1.5 text-[#475569] hover:text-[#0F172A] rounded-md hover:bg-[#E2E8F0] cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed"
+                    aria-label={tr(`Move ${cat.name} up`, `${cat.name} উপরে নিন`)}
+                  >
+                    <ChevronUp className="w-3.5 h-3.5" />
+                  </button>
+                  <button
+                    type="button"
+                    disabled={reordering || index === sortedCategories.length - 1}
+                    onClick={() => moveCategory(index, 1)}
+                    className="p-1.5 text-[#475569] hover:text-[#0F172A] rounded-md hover:bg-[#E2E8F0] cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed"
+                    aria-label={tr(`Move ${cat.name} down`, `${cat.name} নিচে নিন`)}
+                  >
+                    <ChevronDown className="w-3.5 h-3.5" />
+                  </button>
                   <button
                     type="button"
                     onClick={() => startEdit(cat)}

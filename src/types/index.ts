@@ -109,7 +109,11 @@ export interface ProductCategory {
   displayOrder: number;
   isActive: boolean;
   image?: string;
+  /** Where the category appears in the gift box builder: shop only, a gift step, or the packaging extras step. */
+  builderRole?: CategoryBuilderRole;
 }
+
+export type CategoryBuilderRole = 'none' | 'gifts' | 'extras';
 
 export interface ProductVariant {
   id: string;

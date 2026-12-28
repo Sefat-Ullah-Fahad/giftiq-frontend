@@ -26,17 +26,6 @@ export const STATUS_BN: Record<string, string> = {
   Cancelled: 'বাতিল হয়েছে',
 };
 
-export const STEP_LABELS_BN: Record<number, { label: string; short: string }> = {
-  1: { label: 'গিফট বক্স বেছে নিন', short: 'বক্স' },
-  2: { label: 'র‍্যাপিং পেপার', short: 'র‍্যাপিং' },
-  3: { label: 'রিবন ও বো', short: 'রিবন' },
-  4: { label: 'চকলেট ও মিষ্টি', short: 'চকলেট' },
-  5: { label: 'ফ্যাশন ও এক্সেসরিজ', short: 'ফ্যাশন' },
-  6: { label: 'ফুল ও সাজসজ্জা', short: 'ফুল' },
-  7: { label: 'মেসেজ কার্ড', short: 'মেসেজ' },
-  8: { label: 'প্যাকেজিং এক্সট্রা', short: 'এক্সট্রা' },
-};
-
 export const CATEGORY_BN: Record<string, { name: string; short: string }> = {
   chocolates: { name: 'চকলেট ও মিষ্টি', short: 'চকলেট' },
   fashion: { name: 'ফ্যাশন ও এক্সেসরিজ', short: 'ফ্যাশন' },
