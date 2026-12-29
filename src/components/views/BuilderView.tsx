@@ -397,7 +397,7 @@ export function BuilderView({ initialStep }: { initialStep?: number }) {
     navigate('checkout');
   };
 
-  const renderSummaryBody = () => (
+  const renderSummaryBody = (withFooter = true) => (
     <div className="space-y-4">
       <GiftBoxPreview config={builderConfig} catalog={catalog} compact />
 
@@ -637,6 +637,12 @@ export function BuilderView({ initialStep }: { initialStep?: number }) {
         )}
       </div>
 
+      {withFooter && renderSummaryFooter()}
+    </div>
+  );
+
+  const renderSummaryFooter = () => (
+    <div className="space-y-3">
       <div className="pt-3 border-t border-[#D9CCC1] space-y-1">
         <div className="flex items-baseline justify-between">
           <span className="text-sm font-medium text-[#5A514D]">
@@ -1341,9 +1347,9 @@ export function BuilderView({ initialStep }: { initialStep?: number }) {
         </section>
 
         {/* RIGHT: Sticky Live Order Summary */}
-        <aside className="hidden lg:block lg:col-span-4 xl:col-span-3 sticky top-24">
-          <div className="bg-white border border-[#E7DDD5] rounded-2xl p-4 shadow-[0_14px_34px_-22px_rgba(35,31,32,0.2)] max-h-[calc(100dvh-7rem)] overflow-y-auto scroll-subtle">
-            <div className="flex items-center justify-between gap-2 mb-3">
+        <aside className="hidden lg:block lg:col-span-4 xl:col-span-3 sticky top-24 self-start">
+          <div className="flex flex-col bg-white border border-[#E7DDD5] rounded-2xl shadow-[0_14px_34px_-22px_rgba(35,31,32,0.2)] max-h-[calc(100dvh-8rem)] overflow-hidden">
+            <div className="flex items-center justify-between gap-2 px-4 pt-4 pb-3 shrink-0">
               <h2 className="font-display text-lg xl:text-xl font-semibold text-[#231F20]">
                 {tr('Your Gift Box', 'আপনার গিফট বক্স')}
               </h2>
@@ -1356,7 +1362,12 @@ export function BuilderView({ initialStep }: { initialStep?: number }) {
                 </span>
               )}
             </div>
-            {renderSummaryBody()}
+            <div className="flex-1 min-h-0 overflow-y-auto scroll-subtle px-4 pb-4">
+              {renderSummaryBody(false)}
+            </div>
+            <div className="shrink-0 px-4 pb-4 bg-white shadow-[0_-10px_18px_-14px_rgba(35,31,32,0.25)]">
+              {renderSummaryFooter()}
+            </div>
           </div>
         </aside>
       </div>

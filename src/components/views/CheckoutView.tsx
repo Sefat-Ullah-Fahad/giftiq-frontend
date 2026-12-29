@@ -669,9 +669,9 @@ export function CheckoutView() {
           <div className="px-4 pb-4 pt-2 border-t border-[#F0E8E1] space-y-3 text-sm bg-[#FCF9F6]/60">
             <div className="space-y-2 max-h-48 overflow-y-auto scroll-subtle pr-1">
               {cart.map((item) => (
-                <div key={item.id} className="flex justify-between gap-2 min-w-0">
-                  <span className="text-[#231F20] truncate min-w-0">
-                    {num(item.quantity)}× {item.title}
+                <div key={item.id} className="flex items-start justify-between gap-3 min-w-0">
+                  <span className="text-[#231F20] min-w-0 line-clamp-2 break-words leading-snug">
+                    <span className="font-semibold tabular-nums">{num(item.quantity)}×</span> {item.title}
                   </span>
                   <PriceText amount={item.unitPrice * item.quantity} size="sm" className="shrink-0" />
                 </div>
@@ -773,7 +773,7 @@ export function CheckoutView() {
         noValidate
         className="mt-5 sm:mt-6 grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-8 items-start"
       >
-        <div className="lg:col-span-8 space-y-4 sm:space-y-5 min-w-0">
+        <div className="lg:col-span-7 xl:col-span-8 space-y-4 sm:space-y-5 min-w-0">
           {error && (
             <div
               role="alert"
@@ -1308,15 +1308,15 @@ export function CheckoutView() {
         </div>
 
         {/* Desktop Sticky Order Summary Sidebar */}
-        <aside className="hidden lg:block lg:col-span-4 lg:sticky lg:top-24 bg-white border border-[#E7DDD5] rounded-2xl p-6 space-y-4 min-w-0">
+        <aside className="hidden lg:block lg:col-span-5 xl:col-span-4 lg:sticky lg:top-24 self-start bg-white border border-[#E7DDD5] rounded-2xl p-5 xl:p-6 space-y-4 min-w-0">
           <h2 className="font-display text-xl font-semibold text-[#231F20]">
             {tr('Order Summary', 'অর্ডার সামারি')}
           </h2>
           <div className="space-y-2.5 text-sm max-h-60 overflow-y-auto scroll-subtle pr-1">
             {cart.map((item) => (
-              <div key={item.id} className="flex justify-between gap-2 min-w-0">
-                <span className="text-[#231F20] truncate min-w-0">
-                  {num(item.quantity)}× {item.title}
+              <div key={item.id} className="flex items-start justify-between gap-3 min-w-0">
+                <span className="text-[#231F20] min-w-0 line-clamp-2 break-words leading-snug" title={item.title}>
+                  <span className="font-semibold tabular-nums">{num(item.quantity)}×</span> {item.title}
                 </span>
                 <PriceText
                   amount={item.unitPrice * item.quantity}
