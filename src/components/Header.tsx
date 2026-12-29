@@ -31,7 +31,7 @@ export const Header = memo(function Header() {
   const settings = catalog?.settings;
   const navLinks: Array<{ label: string; route: PageRoute }> = [
     { label: tr('Build a Box', 'বক্স সাজান'), route: 'builder' },
-    { label: tr('Shop Gifts', 'গিফট শপ'), route: 'shop' },
+    { label: tr('Products', 'প্রোডাক্ট'), route: 'shop' },
     { label: tr('Ready-Made', 'রেডি-মেড'), route: 'ready-made' },
     { label: tr('About Us', 'আমাদের সম্পর্কে'), route: 'about' },
   ];
@@ -122,14 +122,21 @@ export const Header = memo(function Header() {
                 <Link
                   key={item.route}
                   href={routeToHref(item.route)}
-                  className={`relative py-1 whitespace-nowrap shrink-0 transition-colors ${
+                  aria-current={active ? 'page' : undefined}
+                  className={`nav-link group relative py-1 whitespace-nowrap shrink-0 transition-colors duration-300 ease-out ${
                     active ? 'text-[#231F20]' : 'hover:text-[#231F20]'
                   }`}
                 >
-                  {item.label}
-                  {active && (
-                    <span className="absolute left-0 right-0 -bottom-0.5 h-[1.5px] bg-[#B86B77]" />
-                  )}
+                  <span className="inline-block transition-transform duration-300 ease-out group-hover:-translate-y-px">
+                    {item.label}
+                  </span>
+                  {/* Underline grows from the centre on hover; stays full under the current page. */}
+                  <span
+                    aria-hidden="true"
+                    className={`absolute left-0 right-0 -bottom-0.5 h-[2px] rounded-full bg-[#B86B77] origin-center transition-transform duration-300 ease-out ${
+                      active ? 'scale-x-100' : 'scale-x-0 group-hover:scale-x-100'
+                    }`}
+                  />
                 </Link>
               );
             })}
@@ -357,10 +364,10 @@ export const Header = memo(function Header() {
                       key={item.route}
                       href={routeToHref(item.route)}
                       onClick={closeMobile}
-                      className={`block w-full text-left px-3.5 py-3 rounded-xl text-[0.9375rem] font-medium transition-colors ${
+                      className={`block w-full text-left px-3.5 py-3 rounded-xl text-[0.9375rem] font-medium transition-[background-color,color,padding] duration-300 ease-out ${
                         route === item.route
                           ? 'bg-[#F7ECEE] text-[#231F20]'
-                          : 'text-[#5A514D] hover:bg-[#F4EDE7]'
+                          : 'text-[#5A514D] hover:bg-[#F4EDE7] hover:text-[#231F20] hover:pl-4'
                       }`}
                     >
                       {item.label}

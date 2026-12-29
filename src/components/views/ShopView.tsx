@@ -97,10 +97,10 @@ export function ShopView({ initialCategory }: { initialCategory?: string }) {
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
       <div className="pb-6 border-b border-[#E7DDD5]">
         <SectionHeader
-          eyebrow={tr('Giftiq Shop', 'Giftiq শপ')}
+          eyebrow={tr('Products', 'প্রোডাক্ট')}
           title={
             activeCat === 'all'
-              ? tr('All Gifts', 'সব উপহার')
+              ? tr('All Products', 'সব প্রোডাক্ট')
               : activeCategoryObj
               ? categoryName(activeCategoryObj.slug, activeCategoryObj.name)
               : tr('Gifts', 'উপহার')

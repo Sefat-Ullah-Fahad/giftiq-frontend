@@ -1,6 +1,7 @@
 'use client';
 
 import { getApiBaseUrl, phoneToSyntheticEmail } from '@/lib/backendConfig';
+import { trackBusy } from '@/lib/busy';
 import {
   firebaseRegisterWithEmail,
   firebaseSendPasswordReset,
@@ -45,7 +46,16 @@ function requireApiBaseUrl(): string {
   return baseUrl;
 }
 
-async function apiRequest<T>(
+function apiRequest<T>(
+  path: string,
+  options: Parameters<typeof sendRequest>[1] = {}
+): Promise<T> {
+  const request = sendRequest<T>(path, options);
+  const method = options.method || 'GET';
+  return method === 'GET' ? request : trackBusy(request);
+}
+
+async function sendRequest<T>(
   path: string,
   options: {
     method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';

@@ -14,4 +14,5 @@ export { EmptyState, LoadingSpinner } from './Feedback';
 export { PageLoader, CatalogPending } from './PageLoader';
 export { ToastStack } from './ToastStack';
 export { ConfirmHost, confirmDialog } from './ConfirmDialog';
+export { BusyIndicator } from './BusyIndicator';
 export type { ConfirmOptions, ConfirmVariant } from './ConfirmDialog';

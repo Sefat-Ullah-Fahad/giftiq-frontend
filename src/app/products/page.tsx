@@ -5,16 +5,16 @@ import { useSearchParams } from 'next/navigation';
 import { ShopView } from '@/components/views/ShopView';
 import { PageLoader } from '@/components/ui';
 
-function ShopRouteContent() {
+function ProductsRouteContent() {
   const searchParams = useSearchParams();
   const category = searchParams?.get('category') || undefined;
   return <ShopView initialCategory={category} />;
 }
 
-export default function ShopPage() {
+export default function ProductsPage() {
   return (
     <Suspense fallback={<PageLoader />}>
-      <ShopRouteContent />
+      <ProductsRouteContent />
     </Suspense>
   );
 }

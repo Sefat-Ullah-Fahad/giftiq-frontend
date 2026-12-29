@@ -21,6 +21,7 @@ import {
 import { api, type ReadyMadePayload, type UploadFolder } from '@/lib/api';
 import { formatBDT, slugify } from '@/lib/format';
 import { isValidImageUrl } from '@/lib/safeUrl';
+import { trackBusy } from '@/lib/busy';
 import { buildBuilderSteps, builderRoleOf, type BuilderStepDef } from '@/lib/builderSteps';
 import type {
   BowStyle,
@@ -59,7 +60,7 @@ export async function runAdminAction(
   okMsg?: string
 ): Promise<boolean> {
   try {
-    await fn();
+    await trackBusy(fn());
     if (okMsg) notify(okMsg, 'success');
     return true;
   } catch (err) {

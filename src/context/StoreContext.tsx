@@ -161,10 +161,10 @@ export function routeToHref(
       return opts?.step && opts.step > 1 ? `/builder?step=${Math.min(50, Math.max(1, opts.step))}` : '/builder';
     case 'shop':
       return opts?.category && opts.category !== 'all'
-        ? `/shop?category=${encodeURIComponent(opts.category)}`
-        : '/shop';
+        ? `/products?category=${encodeURIComponent(opts.category)}`
+        : '/products';
     case 'product':
-      return opts?.productSlug ? `/product/${encodeURIComponent(opts.productSlug)}` : '/shop';
+      return opts?.productSlug ? `/product/${encodeURIComponent(opts.productSlug)}` : '/products';
     case 'ready-made':
       return '/ready-made';
     case 'about':
@@ -208,7 +208,7 @@ function mergeCartEntries(saved: CartEntry[], guest: CartEntry[]): CartEntry[] {
 function pathnameToRoute(pathname: string): PageRoute {
   if (!pathname || pathname === '/') return 'home';
   if (pathname.startsWith('/builder')) return 'builder';
-  if (pathname.startsWith('/shop')) return 'shop';
+  if (pathname.startsWith('/products') || pathname.startsWith('/shop')) return 'shop';
   if (pathname.startsWith('/product/')) return 'product';
   if (pathname.startsWith('/ready-made')) return 'ready-made';
   if (pathname.startsWith('/about')) return 'about';

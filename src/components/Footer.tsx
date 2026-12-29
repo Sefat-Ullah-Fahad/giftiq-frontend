@@ -37,8 +37,8 @@ export const Footer = memo(function Footer() {
               </Link>
             </li>
             <li>
-              <Link href="/shop" className="hover:text-[#231F20]">
-                {tr('Shop All Gifts', 'সব গিফট দেখুন')}
+              <Link href="/products" className="hover:text-[#231F20]">
+                {tr('All Products', 'সব প্রোডাক্ট')}
               </Link>
             </li>
           </ul>

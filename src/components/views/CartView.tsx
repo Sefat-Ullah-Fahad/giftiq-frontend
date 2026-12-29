@@ -62,7 +62,7 @@ export function CartView() {
               {tr('Build Your Gift Box', 'গিফট বক্স তৈরি করুন')}
             </Button>
             <Button variant="outline" size="lg" onClick={() => navigate('shop')}>
-              {tr('Shop All Gifts', 'সব গিফট দেখুন')}
+              {tr('See All Products', 'সব প্রোডাক্ট দেখুন')}
             </Button>
           </>
         }

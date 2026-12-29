@@ -22,7 +22,7 @@ export const MobileBottomNav = memo(function MobileBottomNav() {
   }> = [
     { label: tr('Home', 'হোম'), route: 'home', icon: Home },
     { label: tr('Build', 'সাজান'), route: 'builder', icon: Gift },
-    { label: tr('Shop', 'শপ'), route: 'shop', icon: Store },
+    { label: tr('Products', 'প্রোডাক্ট'), route: 'shop', icon: Store },
     { label: tr('Ready-Made', 'রেডি-মেড'), route: 'ready-made', icon: PackageCheck },
     { label: tr('Bag', 'ব্যাগ'), route: 'cart', icon: ShoppingBag },
   ];

@@ -8,7 +8,7 @@ import { NotificationProvider } from '@/context/NotificationContext';
 import { Header } from '@/components/Header';
 import { Footer } from '@/components/Footer';
 import { MobileBottomNav } from '@/components/MobileBottomNav';
-import { ConfirmHost, ToastStack } from '@/components/ui';
+import { BusyIndicator, ConfirmHost, ToastStack } from '@/components/ui';
 
 function ShellLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname() || '/';
@@ -21,6 +21,7 @@ function ShellLayout({ children }: { children: React.ReactNode }) {
         <main className="flex-1">{children}</main>
         <ToastStack />
         <ConfirmHost />
+        <BusyIndicator tone="admin" />
       </div>
     );
   }
@@ -33,6 +34,7 @@ function ShellLayout({ children }: { children: React.ReactNode }) {
       <MobileBottomNav />
       <ToastStack />
       <ConfirmHost />
+      <BusyIndicator />
     </div>
   );
 }
