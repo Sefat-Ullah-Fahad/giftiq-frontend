@@ -168,7 +168,11 @@ export const MAX_UPLOAD_BYTES = 5 * 1024 * 1024;
 const UPLOAD_IMAGE_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp']);
 
 // Sends a multipart/form-data request (image uploads) with the Firebase ID token.
-async function multipartRequest<T>(path: string, form: FormData): Promise<T> {
+function multipartRequest<T>(path: string, form: FormData): Promise<T> {
+  return trackBusy(sendMultipart<T>(path, form));
+}
+
+async function sendMultipart<T>(path: string, form: FormData): Promise<T> {
   const token = await getFirebaseIdToken();
   if (!token) {
     throw new Error('Please sign in to continue.');

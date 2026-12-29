@@ -4,6 +4,7 @@ import React, { useEffect, useState, useSyncExternalStore } from 'react';
 import { Loader2 } from 'lucide-react';
 import { useLanguage } from '@/context/LanguageContext';
 import { getBusyCount, subscribeBusy } from '@/lib/busy';
+import { installBusyTargets } from '@/lib/busyTarget';
 
 /** Quick saves never show it; only work still running after this long does. */
 const SHOW_AFTER_MS = 400;
@@ -12,6 +13,9 @@ export function BusyIndicator({ tone = 'store' }: { tone?: 'store' | 'admin' }) 
   const { tr } = useLanguage();
   const busy = useSyncExternalStore(subscribeBusy, getBusyCount, () => 0) > 0;
   const [visible, setVisible] = useState(false);
+
+  // Admin: also spin the very button or field that started the save/edit/delete.
+  useEffect(() => (tone === 'admin' ? installBusyTargets() : undefined), [tone]);
 
   useEffect(() => {
     if (!busy) {
