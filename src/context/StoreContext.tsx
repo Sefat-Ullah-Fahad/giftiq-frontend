@@ -2,7 +2,7 @@
 
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
-import { api } from '@/lib/api';
+import { api, CATALOG_CHANGED_CHANNEL } from '@/lib/api';
 import { confirmDialog } from '@/components/ui/ConfirmDialog';
 import { useLanguage } from '@/context/LanguageContext';
 import { toBnDigits } from '@/lib/i18n';
@@ -300,10 +300,16 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     setToasts((prev) => prev.filter((t) => t.id !== id));
   }, []);
 
+  // The last catalog as JSON: a refresh that brings nothing new does not re-render the site.
+  const catalogJsonRef = useRef<string>('');
   const refreshCatalog = useCallback(async () => {
     try {
       const data = await api.getCatalog();
-      setCatalog(data);
+      const json = JSON.stringify(data);
+      if (json !== catalogJsonRef.current) {
+        catalogJsonRef.current = json;
+        setCatalog(data);
+      }
       setError(null);
     } catch (err) {
       setError(
@@ -339,6 +345,33 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     });
     return () => unsubscribe();
   }, [refreshCatalog]);
+
+  // Live shop: admin changes (products, prices, stock, boxes, delivery charges…) show up
+  // without a page reload. Checked every few seconds while the tab is open, again when the
+  // visitor comes back to the tab, and at once in other tabs of this browser after an admin save.
+  // The server answers "nothing changed" with a tiny 304, so this costs almost nothing.
+  const onAdminPage = pathname.startsWith('/admin');
+  useEffect(() => {
+    if (onAdminPage) return undefined; // the admin screen reloads its data after each save itself
+    const CATALOG_POLL_MS = 20_000;
+    const refreshIfVisible = () => {
+      if (!document.hidden) void refreshCatalog();
+    };
+    const id = window.setInterval(refreshIfVisible, CATALOG_POLL_MS);
+    document.addEventListener('visibilitychange', refreshIfVisible);
+    window.addEventListener('focus', refreshIfVisible);
+    let channel: BroadcastChannel | null = null;
+    if (typeof BroadcastChannel !== 'undefined') {
+      channel = new BroadcastChannel(CATALOG_CHANGED_CHANNEL);
+      channel.onmessage = () => void refreshCatalog();
+    }
+    return () => {
+      window.clearInterval(id);
+      document.removeEventListener('visibilitychange', refreshIfVisible);
+      window.removeEventListener('focus', refreshIfVisible);
+      channel?.close();
+    };
+  }, [onAdminPage, refreshCatalog]);
 
   const navigate = useCallback(
     (next: PageRoute, opts?: { category?: string; productSlug?: string; step?: number }) => {

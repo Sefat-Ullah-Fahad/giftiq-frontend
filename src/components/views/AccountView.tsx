@@ -9,11 +9,13 @@ import {
   ChevronDown,
   ChevronUp,
   LayoutDashboard,
+  LifeBuoy,
   Link2,
   Lock,
   LogOut,
   Mail,
   MapPin,
+  MessageCircle,
   Package,
   Pencil,
   Phone,
@@ -870,6 +872,34 @@ export function AccountView() {
                 </Button>
               </div>
             )}
+          </section>
+
+          {/* Support: opens the Contact page; replies arrive in the Messages tab */}
+          <section className="lg:col-span-12 bg-white border border-[#E7DDD5] rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center gap-3.5 sm:gap-4">
+            <span className="w-11 h-11 rounded-xl bg-[#FBF4F5] border border-[#EBD3D7] text-[#B86B77] flex items-center justify-center shrink-0">
+              <LifeBuoy className="w-5 h-5" />
+            </span>
+            <div className="min-w-0 flex-1">
+              <h3 className="text-sm sm:text-base font-semibold text-[#231F20]">
+                {tr('Need any support?', 'কোনো সাহায্য লাগবে?')}
+              </h3>
+              <p className="mt-0.5 text-xs sm:text-sm text-[#6F6561] leading-relaxed">
+                {tr(
+                  'A question or a problem with an order? Send us a message. Our reply will show in your Messages tab.',
+                  'কোনো প্রশ্ন বা অর্ডার নিয়ে সমস্যা? আমাদের একটা মেসেজ পাঠান। উত্তর আপনার মেসেজ ট্যাবে দেখতে পাবেন।'
+                )}
+              </p>
+            </div>
+            <Button
+              type="button"
+              variant="dark"
+              size="md"
+              onClick={() => navigate('contact')}
+              leftIcon={<MessageCircle className="w-4 h-4" />}
+              className="shrink-0 w-full sm:w-auto"
+            >
+              {tr('Contact Support', 'সাপোর্টে যোগাযোগ করুন')}
+            </Button>
           </section>
         </div>
       )}

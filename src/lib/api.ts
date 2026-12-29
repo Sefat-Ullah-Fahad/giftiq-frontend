@@ -61,13 +61,28 @@ function withGiftsInsideBox(catalog: CatalogSnapshot): CatalogSnapshot {
   };
 }
 
+/** Other tabs of this browser listen here and reload the shop data after an admin save. */
+export const CATALOG_CHANGED_CHANNEL = 'giftiq-catalog-changed';
+
+function announceCatalogChange() {
+  if (typeof BroadcastChannel === 'undefined') return;
+  const channel = new BroadcastChannel(CATALOG_CHANGED_CHANNEL);
+  channel.postMessage(Date.now());
+  channel.close();
+}
+
 function apiRequest<T>(
   path: string,
   options: Parameters<typeof sendRequest>[1] = {}
 ): Promise<T> {
-  const request = sendRequest<T>(path, options);
   const method = options.method || 'GET';
-  return method === 'GET' ? request : trackBusy(request);
+  if (method === 'GET') return sendRequest<T>(path, options);
+  return trackBusy(
+    sendRequest<T>(path, options).then((result) => {
+      if (path.startsWith('/api/admin')) announceCatalogChange();
+      return result;
+    })
+  );
 }
 
 async function sendRequest<T>(
