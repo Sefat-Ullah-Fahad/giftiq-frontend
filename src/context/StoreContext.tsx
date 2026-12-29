@@ -699,13 +699,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
           'error',
           { title: switchedTitle }
         );
-      } else {
-        notify(
-          tr('Everything you picked is still in your box.', 'আগে বাছাই করা সবকিছু বক্সে রয়ে গেছে।'),
-          'success',
-          { title: switchedTitle }
-        );
       }
+      // When everything still fits, no message: the preview already shows the new box.
     },
     [builderConfig, catalog, notify, tr, num]
   );
@@ -765,12 +760,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         unitPrice: breakdown.subtotal,
         giftConfig: JSON.parse(JSON.stringify(config)),
       };
+      // No success message: the builder opens the bag (or checkout) right after this.
       setCart((prev) => [entry, ...prev]);
-      notify(
-        tr('Your gift box is in your bag.', 'আপনার গিফট বক্সটি ব্যাগে যোগ হয়েছে।'),
-        'success',
-        { title: tr('Added to bag', 'ব্যাগে যোগ হয়েছে') }
-      );
     },
     [catalog, notify, tr]
   );
