@@ -131,6 +131,14 @@ interface StoreContextValue {
   addProductToCart: (product: Product, variantId: string, qty?: number) => void;
   updateCartQty: (entryId: string, delta: number) => void;
   removeCartEntry: (entryId: string) => void;
+  /** Lowers (or removes, with delta <= -quantity) one item inside a custom gift box in the bag. */
+  changeBoxItemInCart: (
+    entryId: string,
+    bucket: 'selectedProducts' | 'packagingExtras',
+    productId: string,
+    variantId: string,
+    delta: number
+  ) => void;
   clearCart: () => void;
 
   // Wishlist (product ids of the signed-in user)
@@ -835,6 +843,31 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     setCart((prev) => prev.filter((e) => e.id !== entryId));
   }, []);
 
+  const changeBoxItemInCart = useCallback(
+    (
+      entryId: string,
+      bucket: 'selectedProducts' | 'packagingExtras',
+      productId: string,
+      variantId: string,
+      delta: number
+    ) => {
+      if (!catalog || delta >= 0) return; // only taking items out here; adding goes through the builder
+      setCart((prev) =>
+        prev.map((e) => {
+          if (e.id !== entryId || e.type !== 'custom-box' || !e.giftConfig) return e;
+          const list = e.giftConfig[bucket]
+            .map((i) =>
+              i.productId === productId && i.variantId === variantId ? { ...i, quantity: i.quantity + delta } : i
+            )
+            .filter((i) => i.quantity > 0);
+          const giftConfig = { ...e.giftConfig, [bucket]: list };
+          return { ...e, giftConfig, unitPrice: calculateGiftBoxPrice(giftConfig, catalog).subtotal };
+        })
+      );
+    },
+    [catalog]
+  );
+
   const clearCart = useCallback(() => {
     setCart([]);
     setAppliedCoupon(null);
@@ -1055,6 +1088,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       addProductToCart,
       updateCartQty,
       removeCartEntry,
+      changeBoxItemInCart,
       clearCart,
       wishlistIds,
       isInWishlist,
@@ -1105,6 +1139,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       addProductToCart,
       updateCartQty,
       removeCartEntry,
+      changeBoxItemInCart,
       clearCart,
       wishlistIds,
       isInWishlist,

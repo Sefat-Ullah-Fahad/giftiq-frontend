@@ -4,19 +4,16 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Building2, MapPin, Search, Trees, X } from 'lucide-react';
 import { useLanguage } from '@/context/LanguageContext';
 import {
-  findMatchingPostcode,
   formatFullDeliveryAddress,
   isInsideDhakaCityCorp,
   loadBdCityCorps,
   loadBdGeoCore,
-  loadBdPostcodes,
   loadBdUnions,
   toBnNumber,
   UNION_WARD_NUMBERS,
   type BdAreaTuple,
   type BdCityCorpDetail,
   type BdGeoCore,
-  type BdPostcodeTuple,
 } from '@/lib/bdLocations';
 import type { DeliveryInfo } from '@/types';
 import { Input, Select } from '@/components/ui';
@@ -41,7 +38,6 @@ export function BangladeshLocationSelector({
   const [core, setCore] = useState<BdGeoCore | null>(null);
   const [unionsMap, setUnionsMap] = useState<Record<string, BdAreaTuple[]> | null>(null);
   const [cityCorpsMap, setCityCorpsMap] = useState<Record<string, BdCityCorpDetail> | null>(null);
-  const [postcodesMap, setPostcodesMap] = useState<Record<string, BdPostcodeTuple[]> | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [areaSearch, setAreaSearch] = useState('');
   const [customAreaMode, setCustomAreaMode] = useState(false);
@@ -57,11 +53,6 @@ export function BangladeshLocationSelector({
       .catch(() => {
         if (active) setLoadError('Could not load Bangladesh location list. Please refresh.');
       });
-    loadBdPostcodes()
-      .then((data) => {
-        if (active) setPostcodesMap(data);
-      })
-      .catch(() => undefined);
     return () => {
       active = false;
     };
@@ -201,14 +192,6 @@ export function BangladeshLocationSelector({
     return results;
   }, [areaSearch, selectedCityCorpDetail]);
 
-  const applyPostcodeIfFound = (
-    districtId: string,
-    opts: { upazilaId?: string; thana?: string; area?: string; cityCorpId?: string }
-  ) => {
-    const code = findMatchingPostcode(postcodesMap?.[districtId], opts);
-    return code || undefined;
-  };
-
   // Handlers
   const handleDivisionSelect = (divId: string) => {
     if (!core) return;
@@ -316,24 +299,16 @@ export function BangladeshLocationSelector({
       union: '',
       ward: '',
       area: '',
-      postalCode: applyPostcodeIfFound(selectedDistrict.id, { cityCorpId: cc.id }) || '',
       zone: isInsideDhakaCityCorp(cc.name, selectedDistrict.name) ? 'inside-dhaka' : 'outside-dhaka',
     });
   };
 
   const handleCcThanaSelect = (thana: string) => {
     if (!selectedDistrict) return;
-    const suggestedCode = thana
-      ? applyPostcodeIfFound(selectedDistrict.id, {
-          thana,
-          cityCorpId: selectedCityCorpSummary?.id,
-        })
-      : undefined;
     onChange({
       thana,
       ward: '',
       area: '',
-      ...(suggestedCode ? { postalCode: suggestedCode } : {}),
     });
   };
 
@@ -344,19 +319,10 @@ export function BangladeshLocationSelector({
     const autoArea = wardObj && wardObj.areas.length === 1 ? wardObj.areas[0][0] : '';
     const autoThana =
       !delivery.thana && wardObj?.thanas && wardObj.thanas.length > 0 ? wardObj.thanas[0] : delivery.thana;
-    const suggestedCode =
-      selectedDistrict && (autoArea || autoThana)
-        ? applyPostcodeIfFound(selectedDistrict.id, {
-            area: autoArea,
-            thana: autoThana,
-            cityCorpId: selectedCityCorpSummary?.id,
-          })
-        : undefined;
     onChange({
       ward: wardObj ? wardObj.label : wardValue ? `Ward ${wardValue}` : '',
       area: autoArea,
       ...(autoThana && !delivery.thana ? { thana: autoThana } : {}),
-      ...(suggestedCode ? { postalCode: suggestedCode } : {}),
     });
   };
 
@@ -367,16 +333,8 @@ export function BangladeshLocationSelector({
       return;
     }
     setCustomAreaMode(false);
-    const suggestedCode = selectedDistrict
-      ? applyPostcodeIfFound(selectedDistrict.id, {
-          area: areaValue,
-          thana: delivery.thana,
-          cityCorpId: selectedCityCorpSummary?.id,
-        })
-      : undefined;
     onChange({
       area: areaValue,
-      ...(suggestedCode ? { postalCode: suggestedCode } : {}),
     });
   };
 
@@ -389,18 +347,10 @@ export function BangladeshLocationSelector({
   }) => {
     setAreaSearch('');
     setCustomAreaMode(false);
-    const suggestedCode = selectedDistrict
-      ? applyPostcodeIfFound(selectedDistrict.id, {
-          area: match.areaEn,
-          thana: match.thana || delivery.thana,
-          cityCorpId: selectedCityCorpSummary?.id,
-        })
-      : undefined;
     onChange({
       ward: match.wardLabel || `Ward ${match.ward}`,
       area: match.areaEn,
       ...(match.thana ? { thana: match.thana } : {}),
-      ...(suggestedCode ? { postalCode: suggestedCode } : {}),
     });
   };
 
@@ -411,16 +361,11 @@ export function BangladeshLocationSelector({
       onChange({ thana: '', union: '', ward: '', area: '' });
       return;
     }
-    const suggestedCode = applyPostcodeIfFound(selectedDistrict.id, {
-      upazilaId: up.id,
-      thana: up.name,
-    });
     onChange({
       thana: up.name,
       union: '',
       ward: '',
       area: '',
-      postalCode: suggestedCode || '',
     });
   };
 
@@ -892,8 +837,9 @@ export function BangladeshLocationSelector({
             type="text"
             inputMode="numeric"
             value={delivery.postalCode}
-            onChange={(e) => onChange({ postalCode: e.target.value })}
-            placeholder={tr('e.g. 1213', 'যেমন: 1213')}
+            maxLength={4}
+            autoComplete="postal-code"
+            onChange={(e) => onChange({ postalCode: e.target.value.replace(/\D/g, '').slice(0, 4) })}
           />
         </div>
       </div>

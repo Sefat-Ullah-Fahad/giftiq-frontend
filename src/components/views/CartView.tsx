@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import { ArrowRight, Mail, ShoppingBag, Tag, Trash2 } from 'lucide-react';
+import { ArrowRight, Mail, Minus, ShoppingBag, Tag, Trash2, X } from 'lucide-react';
 import { useStore } from '@/context/StoreContext';
 import { useLanguage } from '@/context/LanguageContext';
 import { findProductAndVariant } from '@/lib/format';
@@ -20,6 +20,7 @@ export function CartView() {
     clearCoupon,
     updateCartQty,
     removeCartEntry,
+    changeBoxItemInCart,
     navigate,
   } = useStore();
   const { tr, num, price } = useLanguage();
@@ -171,24 +172,45 @@ export function CartView() {
                                 {rows.map(({ sel, extra, product, variant }) => (
                                   <li
                                     key={`${extra ? 'ex-' : ''}${sel.productId}-${sel.variantId}`}
-                                    className="flex items-center gap-3 min-w-0"
+                                    className="flex items-center gap-2.5 sm:gap-3 min-w-0"
                                   >
                                     <div className="w-11 h-11 shrink-0 rounded-lg overflow-hidden bg-white border border-[#E7DDD5]">
                                       <ProductArtwork product={product!} fit="contain" className="w-full h-full !p-1" />
                                     </div>
                                     <div className="flex-1 min-w-0">
-                                      <p className="text-sm text-[#231F20] font-medium truncate">{product!.name}</p>
+                                      <p className="text-sm text-[#231F20] font-medium line-clamp-2 break-words leading-snug">{product!.name}</p>
                                       <p className="text-[0.6875rem] sm:text-xs text-[#8A756E] truncate">
                                         {extra && <span className="font-medium text-[#9F5561]">{tr('Extra', 'এক্সট্রা')} · </span>}
                                         {[product!.company || product!.brand, variant?.label].filter(Boolean).join(' · ')}
                                       </p>
                                     </div>
                                     <div className="text-right shrink-0 tabular-nums">
-                                      <p className="text-[0.6875rem] sm:text-xs text-[#8A756E]">× {num(sel.quantity)}</p>
                                       <p className="text-xs sm:text-sm font-semibold text-[#231F20]">
                                         {price((variant?.price || 0) * sel.quantity)}
                                       </p>
+                                      <div className="mt-1 inline-flex items-center rounded-md border border-[#E3D6CC] bg-white">
+                                        <button
+                                          type="button"
+                                          onClick={() => changeBoxItemInCart(entry.id, extra ? 'packagingExtras' : 'selectedProducts', sel.productId, sel.variantId, -1)}
+                                          aria-label={tr(`Take one ${product!.name} out`, `একটি ${product!.name} কমান`)}
+                                          className="w-6 h-6 flex items-center justify-center text-[#5A514D] hover:text-[#231F20] hover:bg-[#F4EDE7] rounded-l-md cursor-pointer transition-colors"
+                                        >
+                                          <Minus className="w-3 h-3" />
+                                        </button>
+                                        <span className="min-w-[1.75rem] px-1 text-[0.6875rem] sm:text-xs font-medium text-[#231F20] text-center">
+                                          × {num(sel.quantity)}
+                                        </span>
+                                      </div>
                                     </div>
+                                    <IconButton
+                                      label={tr(`Remove ${product!.name} from the box`, `বক্স থেকে ${product!.name} সরান`)}
+                                      tone="danger"
+                                      size="sm"
+                                      onClick={() => changeBoxItemInCart(entry.id, extra ? 'packagingExtras' : 'selectedProducts', sel.productId, sel.variantId, -sel.quantity)}
+                                      className="shrink-0 -mr-1"
+                                    >
+                                      <X className="w-4 h-4" />
+                                    </IconButton>
                                   </li>
                                 ))}
                               </ul>
