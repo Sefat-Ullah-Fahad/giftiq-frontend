@@ -1067,15 +1067,26 @@ export function ProductsPanel({
                 />
                 <span>{tr('Allow rotation inside gift box', 'বক্সের ভেতরে ঘোরানো যাবে')}</span>
               </label>
-              <label className="inline-flex items-center gap-2 text-xs font-medium text-[#334155] cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={form.isInternalPackaging}
-                  onChange={(e) => setForm({ ...form, isInternalPackaging: e.target.checked })}
-                  className="rounded border-[#CBD5E1]"
-                />
-                <span>{tr('Internal packaging / filler item', 'ভেতরের প্যাকিং / ফিলার আইটেম')}</span>
-              </label>
+              {/* Gifts always go inside the box; the switch only matters for packaging add-ons. */}
+              {(() => {
+                const cat = catalog.categories.find((c) => c.slug === form.category);
+                return cat && builderRoleOf(cat) === 'extras';
+              })() && (
+                <label className="inline-flex items-center gap-2 text-xs font-medium text-[#334155] cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={form.isInternalPackaging}
+                    onChange={(e) => setForm({ ...form, isInternalPackaging: e.target.checked })}
+                    className="rounded border-[#CBD5E1]"
+                  />
+                  <span>
+                    {tr(
+                      'Goes inside the box and takes space (e.g. tissue, shred filler)',
+                      'বক্সের ভেতরে যায় ও জায়গা নেয় (যেমন টিস্যু, ফিলার)'
+                    )}
+                  </span>
+                </label>
+              )}
             </div>
 
             {/* Box Compatibility */}

@@ -1,11 +1,12 @@
 'use client';
 
 import React, { useState } from 'react';
-import { ArrowRight, ChevronDown, ShoppingBag, Tag, Trash2 } from 'lucide-react';
+import { ArrowRight, Mail, ShoppingBag, Tag, Trash2 } from 'lucide-react';
 import { useStore } from '@/context/StoreContext';
 import { useLanguage } from '@/context/LanguageContext';
 import { findProductAndVariant } from '@/lib/format';
 import { GiftBoxPreview } from '@/components/GiftBoxPreview';
+import { ProductArtwork } from '@/components/VisualAsset';
 import { Button, Card, CatalogPending, EmptyState, IconButton, Input, PriceText, QuantityStepper } from '@/components/ui';
 
 export function CartView() {
@@ -26,7 +27,6 @@ export function CartView() {
   const [couponInput, setCouponInput] = useState('');
   const [couponError, setCouponError] = useState<string | null>(null);
   const [applying, setApplying] = useState(false);
-  const [expanded, setExpanded] = useState<Record<string, boolean>>({});
 
   if (!catalog) return <CatalogPending />;
 
@@ -90,16 +90,15 @@ export function CartView() {
         <div className="lg:col-span-8 space-y-4">
           {cart.map((entry) => {
             const isCustom = entry.type === 'custom-box' && entry.giftConfig;
-            const isOpen = expanded[entry.id];
             const box = isCustom ? catalog.boxes.find((b) => b.id === entry.giftConfig?.boxId) : null;
             const paper = isCustom ? catalog.wrappingPapers.find((w) => w.id === entry.giftConfig?.wrappingPaperId) : null;
             const ribbon = isCustom ? catalog.ribbonColors.find((c) => c.id === entry.giftConfig?.ribbonColorId) : null;
 
             return (
               <Card key={entry.id} padded>
-                <div className="flex flex-col sm:flex-row gap-5">
+                <div className="flex flex-col sm:flex-row gap-4 sm:gap-5">
                   {isCustom && entry.giftConfig ? (
-                    <div className="sm:w-44 shrink-0">
+                    <div className="w-full sm:w-60 md:w-64 shrink-0 min-w-0">
                       <GiftBoxPreview config={entry.giftConfig} catalog={catalog} compact />
                     </div>
                   ) : (
@@ -150,45 +149,63 @@ export function CartView() {
                       <PriceText amount={entry.unitPrice * entry.quantity} size="lg" />
                     </div>
 
-                    {isCustom && entry.giftConfig && (
-                      <div className="mt-3">
-                        <button
-                          type="button"
-                          onClick={() => setExpanded((prev) => ({ ...prev, [entry.id]: !prev[entry.id] }))}
-                          className="inline-flex items-center gap-1 text-xs font-medium text-[#6F6561] hover:text-[#231F20] cursor-pointer"
-                        >
-                          {isOpen
-                            ? tr("Hide what's inside", 'ভেতরের জিনিস লুকান')
-                            : tr("See what's inside and the card message", 'ভেতরে কী আছে ও কার্ডের লেখা দেখুন')}
-                          <ChevronDown className={`w-3.5 h-3.5 transition-transform ${isOpen ? 'rotate-180' : ''}`} />
-                        </button>
-                        {isOpen && (
-                          <div className="mt-3 p-3.5 rounded-lg bg-[#FAF6F2] border border-[#E7DDD5] text-xs space-y-1.5 text-[#5A514D]">
-                            {entry.giftConfig.selectedProducts.map((sel) => {
-                              const { product, variant } = findProductAndVariant(catalog.products, sel.productId, sel.variantId);
-                              return product ? (
-                                <p key={`${sel.productId}-${sel.variantId}`}>
-                                  {num(sel.quantity)}× {product.name} ({variant?.label}) · {price((variant?.price || 0) * sel.quantity)}
-                                </p>
-                              ) : null;
-                            })}
-                            {entry.giftConfig.packagingExtras.map((sel) => {
-                              const { product, variant } = findProductAndVariant(catalog.products, sel.productId, sel.variantId);
-                              return product ? (
-                                <p key={`ex-${sel.productId}-${sel.variantId}`}>
-                                  {tr('Extra', 'এক্সট্রা')}: {num(sel.quantity)}× {product.name} · {price((variant?.price || 0) * sel.quantity)}
-                                </p>
-                              ) : null;
-                            })}
-                            {entry.giftConfig.messageCard.message && (
-                              <p className="pt-1.5 border-t border-[#E7DDD5] italic">
-                                {tr('Card', 'কার্ড')}: “{entry.giftConfig.messageCard.message}”
+                    {/* What is inside the box: always shown, no click needed */}
+                    {isCustom && entry.giftConfig && (() => {
+                      const cfg = entry.giftConfig;
+                      const rows = [
+                        ...cfg.selectedProducts.map((sel) => ({ sel, extra: false })),
+                        ...cfg.packagingExtras.map((sel) => ({ sel, extra: true })),
+                      ]
+                        .map(({ sel, extra }) => ({ sel, extra, ...findProductAndVariant(catalog.products, sel.productId, sel.variantId) }))
+                        .filter((r) => r.product);
+                      const message = cfg.messageCard.message?.trim();
+                      if (rows.length === 0 && !message) return null;
+                      return (
+                        <div className="mt-4 rounded-xl bg-[#FAF6F2] border border-[#EFE5DD] p-3 sm:p-4">
+                          {rows.length > 0 && (
+                            <>
+                              <p className="text-xs font-semibold text-[#231F20]">
+                                {tr(`Inside the box (${rows.length})`, `বক্সের ভেতরে (${num(rows.length)})`)}
                               </p>
-                            )}
-                          </div>
-                        )}
-                      </div>
-                    )}
+                              <ul className="mt-2.5 space-y-2">
+                                {rows.map(({ sel, extra, product, variant }) => (
+                                  <li
+                                    key={`${extra ? 'ex-' : ''}${sel.productId}-${sel.variantId}`}
+                                    className="flex items-center gap-3 min-w-0"
+                                  >
+                                    <div className="w-11 h-11 shrink-0 rounded-lg overflow-hidden bg-white border border-[#E7DDD5]">
+                                      <ProductArtwork product={product!} fit="contain" className="w-full h-full !p-1" />
+                                    </div>
+                                    <div className="flex-1 min-w-0">
+                                      <p className="text-sm text-[#231F20] font-medium truncate">{product!.name}</p>
+                                      <p className="text-[0.6875rem] sm:text-xs text-[#8A756E] truncate">
+                                        {extra && <span className="font-medium text-[#9F5561]">{tr('Extra', 'এক্সট্রা')} · </span>}
+                                        {[product!.company || product!.brand, variant?.label].filter(Boolean).join(' · ')}
+                                      </p>
+                                    </div>
+                                    <div className="text-right shrink-0 tabular-nums">
+                                      <p className="text-[0.6875rem] sm:text-xs text-[#8A756E]">× {num(sel.quantity)}</p>
+                                      <p className="text-xs sm:text-sm font-semibold text-[#231F20]">
+                                        {price((variant?.price || 0) * sel.quantity)}
+                                      </p>
+                                    </div>
+                                  </li>
+                                ))}
+                              </ul>
+                            </>
+                          )}
+                          {message && (
+                            <div className={`flex items-start gap-2 text-xs text-[#5A514D] ${rows.length > 0 ? 'mt-3 pt-3 border-t border-[#E7DDD5]' : ''}`}>
+                              <Mail className="w-3.5 h-3.5 shrink-0 mt-0.5 text-[#9F5561]" aria-hidden="true" />
+                              <p className="min-w-0 break-words">
+                                <span className="font-semibold text-[#231F20]">{tr('Card message', 'কার্ডের লেখা')}: </span>
+                                <span className="italic">“{message}”</span>
+                              </p>
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })()}
                   </div>
                 </div>
               </Card>

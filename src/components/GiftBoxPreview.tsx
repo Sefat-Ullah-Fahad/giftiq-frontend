@@ -77,14 +77,17 @@ export function GiftBoxPreview({ config, catalog, compact = false }: GiftBoxPrev
   const hasRibbon = Boolean(ribbonColor || ribbonType);
 
   return (
-    <div className="rounded-xl bg-[#F6F0EB] border border-[#E7DDD5] overflow-hidden">
-      <div className="flex items-center justify-between gap-2 px-3 xl:px-3.5 py-2.5 border-b border-[#E7DDD5]/80 bg-[#FFFFFF]/75">
-        <span className="text-xs font-medium text-[#5A514D] whitespace-nowrap shrink-0">{tr('Live Preview', 'লাইভ প্রিভিউ')}</span>
-        <div className="inline-flex items-center gap-0.5 p-0.5 rounded-md bg-[#F0E8E1]">
+    <div className="@container rounded-xl bg-[#F6F0EB] border border-[#E7DDD5] overflow-hidden">
+      <div className="flex flex-wrap items-center justify-between gap-2 px-3 xl:px-3.5 py-2.5 border-b border-[#E7DDD5]/80 bg-[#FFFFFF]/75">
+        {/* When the frame is narrow the label hides and the toggle takes the whole row instead of being squeezed. */}
+        <span className="hidden @[18rem]:inline text-xs font-medium text-[#5A514D] whitespace-nowrap shrink-0">
+          {tr('Live Preview', 'লাইভ প্রিভিউ')}
+        </span>
+        <div className="flex w-full @[18rem]:w-auto items-center gap-0.5 p-0.5 rounded-md bg-[#F0E8E1]">
           <button
             type="button"
             onClick={() => setViewMode('wrapped')}
-            className={`inline-flex items-center gap-1 px-2 xl:px-2.5 py-1 text-[0.6875rem] font-medium rounded transition-colors cursor-pointer ${
+            className={`inline-flex items-center justify-center gap-1 px-2 xl:px-2.5 py-1 text-[0.6875rem] font-medium rounded transition-colors cursor-pointer whitespace-nowrap flex-1 @[18rem]:flex-none ${
               viewMode === 'wrapped' ? 'bg-white text-[#231F20] shadow-xs' : 'text-[#6F6561] hover:text-[#231F20]'
             }`}
           >
@@ -94,7 +97,7 @@ export function GiftBoxPreview({ config, catalog, compact = false }: GiftBoxPrev
           <button
             type="button"
             onClick={() => setViewMode('open')}
-            className={`inline-flex items-center gap-1 px-2 xl:px-2.5 py-1 text-[0.6875rem] font-medium rounded transition-colors cursor-pointer ${
+            className={`inline-flex items-center justify-center gap-1 px-2 xl:px-2.5 py-1 text-[0.6875rem] font-medium rounded transition-colors cursor-pointer whitespace-nowrap flex-1 @[18rem]:flex-none ${
               viewMode === 'open' ? 'bg-white text-[#231F20] shadow-xs' : 'text-[#6F6561] hover:text-[#231F20]'
             }`}
           >

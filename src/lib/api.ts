@@ -2,6 +2,7 @@
 
 import { getApiBaseUrl, phoneToSyntheticEmail } from '@/lib/backendConfig';
 import { trackBusy } from '@/lib/busy';
+import { builderRoleOf } from '@/lib/builderSteps';
 import {
   firebaseRegisterWithEmail,
   firebaseSendPasswordReset,
@@ -44,6 +45,20 @@ function requireApiBaseUrl(): string {
     throw new Error('Backend is not configured. Set NEXT_PUBLIC_API_URL in frontend/.env and restart the frontend.');
   }
   return baseUrl;
+}
+
+/**
+ * Gifts always sit inside the box and take up its space. The "internal packaging / filler" switch
+ * only decides that for packaging add-ons (categories in the Extras step), so it is ignored elsewhere.
+ */
+function withGiftsInsideBox(catalog: CatalogSnapshot): CatalogSnapshot {
+  const extras = new Set(catalog.categories.filter((c) => builderRoleOf(c) === 'extras').map((c) => c.slug));
+  return {
+    ...catalog,
+    products: catalog.products.map((p) =>
+      extras.has(p.category) || p.isInternalPackaging ? p : { ...p, isInternalPackaging: true }
+    ),
+  };
 }
 
 function apiRequest<T>(
@@ -231,8 +246,8 @@ export const api = {
     return multipartRequest<UploadedImage>('/api/uploads', form);
   },
 
-  getCatalog: (): Promise<CatalogSnapshot> =>
-    apiRequest<CatalogSnapshot>('/api/catalog', { cache: 'no-cache' }),
+  getCatalog: async (): Promise<CatalogSnapshot> =>
+    withGiftsInsideBox(await apiRequest<CatalogSnapshot>('/api/catalog', { cache: 'no-cache' })),
 
   validateCoupon: (code: string, subtotal: number): Promise<{ coupon: Coupon; discount: number }> =>
     apiRequest<{ coupon: Coupon; discount: number }>('/api/coupons/validate', {
