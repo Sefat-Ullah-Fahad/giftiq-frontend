@@ -337,9 +337,12 @@ export function BowSvg({
 export function ProductArtwork({
   product,
   className = 'w-full h-full',
+  fit = 'cover',
 }: {
   product: Pick<Product, 'name' | 'visualKey' | 'accentColor' | 'secondaryColor' | 'image' | 'brand'>;
   className?: string;
+  /** 'contain' shows the whole photo (packshots); 'cover' fills the frame. */
+  fit?: 'cover' | 'contain';
 }) {
   const [imgFailed, setImgFailed] = useState(false);
   useEffect(() => {
@@ -356,7 +359,7 @@ export function ProductArtwork({
         loading="lazy"
         decoding="async"
         onError={() => setImgFailed(true)}
-        className={`object-cover ${className}`}
+        className={`${fit === 'contain' ? 'object-contain p-3 sm:p-4' : 'object-cover'} ${className}`}
       />
     );
   }

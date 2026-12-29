@@ -1,13 +1,16 @@
 'use client';
 
 import React, { memo, useState } from 'react';
-import { AlertCircle, Check, Plus, ShoppingBag } from 'lucide-react';
+import { AlertCircle, BadgeCheck, Check, Plus, ShoppingBag, Sparkles } from 'lucide-react';
 import type { GiftBoxItem, Product } from '@/types';
-import { checkVariantBoxCompatibility, formatWeight, getVariantPhysicalSpecs } from '@/lib/capacityEngine';
+import { checkVariantBoxCompatibility } from '@/lib/capacityEngine';
 import { ProductArtwork } from '@/components/VisualAsset';
 import { WishlistButton } from '@/components/WishlistButton';
 import { Button, PriceText, QuantityStepper } from '@/components/ui';
 import { useLanguage } from '@/context/LanguageContext';
+
+/** At or below this many pieces left, the card warns that stock is running low. */
+const LOW_STOCK_AT = 5;
 
 interface ProductCardProps {
   product: Product;
@@ -34,7 +37,10 @@ export const ProductCard = memo(function ProductCard({
   const qtyInBox = mode === 'builder' && getQtyInBox && selectedVariant ? getQtyInBox(product.id, selectedVariant.id) : 0;
   const outOfStock = !product.isAvailable || (selectedVariant ? selectedVariant.stock <= 0 : product.stock <= 0);
 
-  const specs = selectedVariant ? getVariantPhysicalSpecs(product, selectedVariant) : null;
+  const stockLeft = selectedVariant ? selectedVariant.stock : product.stock;
+  const lowStock = !outOfStock && stockLeft > 0 && stockLeft <= LOW_STOCK_AT;
+  const brand = (product.company || product.brand || '').trim();
+  const sizeLabel = (product.variants.length > 1 ? '' : product.weight || selectedVariant?.label || '').trim();
   const compat =
     mode === 'builder' && selectedBox && selectedVariant
       ? checkVariantBoxCompatibility(product, selectedVariant, selectedBox)
@@ -42,35 +48,69 @@ export const ProductCard = memo(function ProductCard({
 
   return (
     <article
-      className={`group min-w-0 flex flex-col bg-white border rounded-xl overflow-hidden transition-transform duration-200 hover:-translate-y-0.5 hover:shadow-[0_12px_28px_-14px_rgba(35,31,32,0.16)] ${
-        !compat.compatible ? 'border-[#EBC7CC]' : 'border-[#E7DDD5]'
+      className={`group min-w-0 flex flex-col bg-white border rounded-2xl overflow-hidden transition-[transform,box-shadow,border-color] duration-300 ease-out hover:-translate-y-1 hover:shadow-[0_18px_40px_-20px_rgba(35,31,32,0.28)] ${
+        !compat.compatible
+          ? 'border-[#EBC7CC]'
+          : qtyInBox > 0
+          ? 'border-[#B86B77] ring-1 ring-[#B86B77]/30'
+          : 'border-[#E7DDD5] hover:border-[#D9C6BC]'
       }`}
     >
       <div className="relative">
         <button
           type="button"
           onClick={() => onOpenDetail?.(product.slug)}
-          className={`relative block aspect-[4/3] w-full overflow-hidden bg-[#F5EFEA] ${onOpenDetail ? 'cursor-pointer' : 'cursor-default'}`}
+          aria-label={onOpenDetail ? tr(`View details of ${product.name}`, `${product.name}-এর বিস্তারিত দেখুন`) : undefined}
+          className={`relative block aspect-square w-full overflow-hidden bg-white border-b border-[#F0E8E1] ${onOpenDetail ? 'cursor-pointer' : 'cursor-default'}`}
         >
-          <ProductArtwork product={product} className="w-full h-full transition-transform duration-300 group-hover:scale-105" />
+          <ProductArtwork
+            product={product}
+            fit="contain"
+            className={`w-full h-full transition-transform duration-500 ease-out group-hover:scale-[1.04] ${outOfStock ? 'opacity-60 grayscale-[35%]' : ''}`}
+          />
         </button>
-        {mode === 'shop' && (
-          <WishlistButton productId={product.id} size="sm" className="absolute top-2 right-2" />
-        )}
-      </div>
 
-      <div className="flex flex-col flex-1 p-2.5 sm:p-4 min-w-0">
-        <div className="text-xs text-[#6F6561] truncate">
-          {product.subcategory || product.brand || product.category}
-          {outOfStock && (
-            <>
-              <span aria-hidden="true"> · </span>
-              <span className="text-[#9E3D47] font-medium">{tr('Out of stock', 'স্টক শেষ')}</span>
-            </>
+        {/* Status badges on the picture */}
+        <div className="pointer-events-none absolute top-2 left-2 flex flex-col items-start gap-1">
+          {outOfStock ? (
+            <span className="rounded-full bg-[#231F20]/85 px-2 py-0.5 text-[0.625rem] sm:text-[0.6875rem] font-semibold text-white">
+              {tr('Out of stock', 'স্টক শেষ')}
+            </span>
+          ) : lowStock ? (
+            <span className="rounded-full bg-[#9E3D47] px-2 py-0.5 text-[0.625rem] sm:text-[0.6875rem] font-semibold text-white tabular-nums">
+              {tr(`Only ${stockLeft} left`, `মাত্র ${num(stockLeft)}টি বাকি`)}
+            </span>
+          ) : null}
+          {product.isFeatured && !outOfStock && (
+            <span className="inline-flex items-center gap-1 rounded-full bg-white/90 px-2 py-0.5 text-[0.625rem] sm:text-[0.6875rem] font-semibold text-[#9F5561] shadow-sm">
+              <Sparkles className="w-3 h-3" aria-hidden="true" />
+              {tr('Featured', 'বাছাই করা')}
+            </span>
           )}
         </div>
 
-        <h3 className="mt-1 type-product-name text-[#231F20] line-clamp-2 sm:line-clamp-1">
+        {mode === 'shop' && (
+          <WishlistButton productId={product.id} size="sm" className="absolute top-2 right-2" />
+        )}
+        {mode === 'builder' && qtyInBox > 0 && (
+          <span className="pointer-events-none absolute top-2 right-2 inline-flex items-center gap-1 rounded-full bg-[#B86B77] px-2 py-0.5 text-[0.625rem] sm:text-[0.6875rem] font-semibold text-white shadow-sm tabular-nums">
+            <Check className="w-3 h-3" aria-hidden="true" />
+            {tr(`In box · ${qtyInBox}`, `বক্সে · ${num(qtyInBox)}`)}
+          </span>
+        )}
+      </div>
+
+      <div className="flex flex-col flex-1 p-3 sm:p-4 min-w-0">
+        {brand ? (
+          <p className="flex items-center gap-1 text-[0.6875rem] sm:text-xs font-semibold uppercase tracking-[0.06em] text-[#9F5561] min-w-0">
+            <BadgeCheck className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+            <span className="truncate" title={brand}>{brand}</span>
+          </p>
+        ) : (
+          <p className="text-[0.6875rem] sm:text-xs text-[#8A756E] truncate">{product.subcategory || '\u00A0'}</p>
+        )}
+
+        <h3 className="mt-1 type-product-name text-[#231F20] line-clamp-2 min-h-[2.5em]">
           {onOpenDetail ? (
             <button
               type="button"
@@ -84,8 +124,24 @@ export const ProductCard = memo(function ProductCard({
           )}
         </h3>
 
-        <div className="mt-1.5 sm:mt-2 min-h-[28px] sm:min-h-[32px]">
-          {product.variants.length > 1 ? (
+        {/* Type and size, so shoppers know exactly what they get */}
+        {(brand && product.subcategory) || sizeLabel ? (
+          <div className="mt-1.5 flex flex-wrap items-center gap-1">
+            {brand && product.subcategory && (
+              <span className="max-w-full truncate rounded-md bg-[#F7F2EE] px-1.5 py-0.5 text-[0.625rem] sm:text-[0.6875rem] text-[#6F6561]">
+                {product.subcategory}
+              </span>
+            )}
+            {sizeLabel && (
+              <span className="max-w-full truncate rounded-md bg-[#F7F2EE] px-1.5 py-0.5 text-[0.625rem] sm:text-[0.6875rem] text-[#6F6561] tabular-nums">
+                {sizeLabel}
+              </span>
+            )}
+          </div>
+        ) : null}
+
+        {product.variants.length > 1 && (
+          <div className="mt-2">
             <select
               aria-label={tr(`Choose an option for ${product.name}`, `${product.name}-এর সাইজ বা ধরন বেছে নিন`)}
               value={selectedVariant?.id || ''}
@@ -98,35 +154,18 @@ export const ProductCard = memo(function ProductCard({
                 </option>
               ))}
             </select>
-          ) : (
-            <p className="text-xs sm:text-[0.8125rem] text-[#6F6561] truncate">
-              {selectedVariant?.label || tr('Standard', 'স্ট্যান্ডার্ড')}
-            </p>
-          )}
-        </div>
-
-        {mode === 'builder' && specs && (
-          <p className="mt-1 text-xs text-[#6F6561] truncate tabular-nums">
-            {specs.isInternalPackaging
-              ? tr(
-                  `${specs.packingUnits} unit${specs.packingUnits === 1 ? '' : 's'} of space · ${formatWeight(specs.weightGrams)}`,
-                  `${num(specs.packingUnits)} ইউনিট · ${num(formatWeight(specs.weightGrams))}`
-                )
-              : tr(
-                  `Goes outside the box · ${formatWeight(specs.weightGrams)}`,
-                  `বক্সের বাইরে থাকে · ${num(formatWeight(specs.weightGrams))}`
-                )}
-          </p>
+          </div>
         )}
 
         {mode === 'builder' && !compat.compatible && (
-          <p className="mt-1 inline-flex items-start gap-1 text-xs font-medium text-[#9E3D47] leading-snug">
+          <p className="mt-1.5 inline-flex items-start gap-1 text-xs font-medium text-[#9E3D47] leading-snug">
             <AlertCircle className="w-3.5 h-3.5 shrink-0 mt-0.5" />
             <span>{tr('Needs a bigger box', 'বড় বক্স লাগবে')}</span>
           </p>
         )}
 
-        <div className="mt-auto pt-2.5 sm:pt-3 flex flex-wrap items-center justify-between gap-1.5 sm:gap-2 border-t border-[#F0E8E1]">
+        <div className="flex-1 min-h-2" />
+        <div className="pt-2.5 sm:pt-3 mt-2.5 flex flex-wrap items-center justify-between gap-1.5 sm:gap-2 border-t border-[#F0E8E1]">
           <PriceText amount={selectedVariant?.price ?? product.basePrice} size="md" />
 
           {mode === 'builder' && onAdjustBox && selectedVariant ? (
@@ -172,12 +211,6 @@ export const ProductCard = memo(function ProductCard({
           )}
         </div>
 
-        {mode === 'builder' && qtyInBox > 0 && (
-          <div className="mt-1 flex items-center gap-1 text-[0.625rem] sm:text-[0.6875rem] font-medium text-[#9F5561]">
-            <Check className="w-3 h-3" />
-            <span>{tr(`In box (${qtyInBox})`, `বক্সে আছে (${num(qtyInBox)})`)}</span>
-          </div>
-        )}
       </div>
     </article>
   );

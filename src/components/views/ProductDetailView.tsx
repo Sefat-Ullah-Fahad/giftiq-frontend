@@ -1,7 +1,18 @@
 'use client';
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { ArrowLeft, Gift, ShoppingBag } from 'lucide-react';
+import Link from 'next/link';
+import {
+  BadgeCheck,
+  Banknote,
+  ChevronRight,
+  Gift,
+  MessageCircle,
+  PackageCheck,
+  ShoppingBag,
+  Sparkles,
+  Truck,
+} from 'lucide-react';
 import { useStore } from '@/context/StoreContext';
 import { ProductArtwork } from '@/components/VisualAsset';
 import { ProductCard } from '@/components/ProductCard';
@@ -22,6 +33,7 @@ export function ProductDetailView({ slug }: { slug: string }) {
     notify,
   } = useStore();
   const { tr, num, price, categoryName } = useLanguage();
+  const { user } = useStore();
 
   const product = useMemo(
     () => catalog?.products.find((p) => p.slug === slug) || catalog?.products[0],
@@ -85,147 +97,267 @@ export function ProductDetailView({ slug }: { slug: string }) {
     }
   };
 
-  return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 pb-28 lg:py-12 lg:pb-12">
-      <Button
-        variant="ghost"
-        size="sm"
-        onClick={() => navigate('shop', { category: product.category })}
-        leftIcon={<ArrowLeft className="w-4 h-4" />}
-        className="mb-6 px-0 hover:bg-transparent text-[#6F6561] hover:text-[#231F20]"
-      >
-        {tr(
-          `Back to ${category?.name || 'Shop'}`,
-          `${category ? categoryName(category.slug, category.name) : 'শপ'}-এ ফিরুন`
-        )}
-      </Button>
+  const brand = (product.company || product.brand || '').trim();
+  const stockLeft = activeVariant?.stock ?? 0;
+  const lowStock = !outOfStock && stockLeft <= 5;
+  const sizeLabel = (product.weight || activeVariant?.label || '').trim();
+  const netWeight = Number(activeVariant?.weightGrams ?? product.weightGrams ?? 0);
+  const dims = activeVariant?.dimensionsCm ?? product.dimensionsCm;
+  const categoryLabel = category ? categoryName(category.slug, category.name) : product.category;
+  const fitsIn = product.boxCompatibility.includes('all')
+    ? tr('Any gift box with enough room', 'জায়গা থাকলে যেকোনো গিফট বক্সে')
+    : product.boxCompatibility.map((id) => catalog.boxes.find((b) => b.id === id)?.name || id).join(', ');
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
+  // Only facts the admin entered are listed; empty rows are left out.
+  const specs: { label: string; value: string }[] = [
+    brand && { label: tr('Brand / Company', 'ব্র্যান্ড / কোম্পানি'), value: brand },
+    product.subcategory && { label: tr('Type', 'ধরন'), value: product.subcategory },
+    { label: tr('Category', 'ক্যাটাগরি'), value: categoryLabel },
+    sizeLabel && { label: tr('Size / Weight', 'সাইজ / ওজন'), value: sizeLabel },
+    product.variants.length > 1 && activeVariant && { label: tr('Selected option', 'বাছাই করা অপশন'), value: activeVariant.label },
+    netWeight > 0 && { label: tr('Net weight', 'নেট ওজন'), value: netWeight >= 1000 ? `${num(+(netWeight / 1000).toFixed(2))} kg` : `${num(netWeight)} g` },
+    dims && dims.length > 0 && dims.width > 0 && dims.height > 0 && {
+      label: tr('Dimensions', 'মাপ'),
+      value: `${num(dims.length)} × ${num(dims.width)} × ${num(dims.height)} cm`,
+    },
+    boxStep && { label: tr('Gift box', 'গিফট বক্স'), value: fitsIn },
+  ].filter(Boolean) as { label: string; value: string }[];
+
+  const delivery = catalog.delivery;
+  const etaIn = (delivery.estimatedInsideDhaka || '').trim();
+  const etaOut = (delivery.estimatedOutsideDhaka || '').trim();
+
+  const stockPill = outOfStock ? (
+    <span className="inline-flex items-center gap-1.5 rounded-full bg-[#F4EDE7] px-2.5 py-1 text-xs font-semibold text-[#6F6561]">
+      <span className="w-1.5 h-1.5 rounded-full bg-[#A39893]" aria-hidden="true" />
+      {tr('Out of stock right now', 'এখন স্টকে নেই')}
+    </span>
+  ) : lowStock ? (
+    <span className="inline-flex items-center gap-1.5 rounded-full bg-[#FBEDEF] px-2.5 py-1 text-xs font-semibold text-[#9E3D47] tabular-nums">
+      <span className="w-1.5 h-1.5 rounded-full bg-[#9E3D47] animate-pulse" aria-hidden="true" />
+      {tr(`Only ${stockLeft} left`, `মাত্র ${num(stockLeft)}টি বাকি`)}
+    </span>
+  ) : (
+    <span className="inline-flex items-center gap-1.5 rounded-full bg-[#EAF5EE] px-2.5 py-1 text-xs font-semibold text-[#2F6B45] tabular-nums">
+      <span className="w-1.5 h-1.5 rounded-full bg-[#3E8E5B]" aria-hidden="true" />
+      {tr(`In stock · ${stockLeft} available`, `স্টকে আছে · ${num(stockLeft)}টি`)}
+    </span>
+  );
+
+  return (
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 pb-28 lg:py-10 lg:pb-12">
+      <nav aria-label={tr('Breadcrumb', 'পথনির্দেশ')} className="mb-5 sm:mb-7 flex items-center gap-1 text-xs sm:text-sm text-[#8A756E] min-w-0">
+        <Link href="/" className="hover:text-[#231F20] transition-colors shrink-0">{tr('Home', 'হোম')}</Link>
+        <ChevronRight className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+        <Link href="/products" className="hover:text-[#231F20] transition-colors shrink-0">{tr('Products', 'প্রোডাক্ট')}</Link>
+        <ChevronRight className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+        <button
+          type="button"
+          onClick={() => navigate('shop', { category: product.category })}
+          className="hover:text-[#231F20] transition-colors cursor-pointer truncate"
+        >
+          {categoryLabel}
+        </button>
+      </nav>
+
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-10 items-start">
         <div className="lg:col-span-6 lg:sticky lg:top-24">
-          <div className="aspect-[4/3] w-full rounded-2xl overflow-hidden bg-white border border-[#E7DDD5]">
-            <ProductArtwork product={product} className="w-full h-full" />
+          <div className="relative aspect-square w-full rounded-2xl overflow-hidden bg-white border border-[#E7DDD5]">
+            <ProductArtwork product={product} fit="contain" className={`w-full h-full ${outOfStock ? 'opacity-60' : ''}`} />
+            {product.isFeatured && (
+              <span className="absolute top-3 left-3 inline-flex items-center gap-1 rounded-full bg-white/95 px-2.5 py-1 text-xs font-semibold text-[#9F5561] shadow-sm">
+                <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
+                {tr('Featured', 'বাছাই করা')}
+              </span>
+            )}
           </div>
         </div>
 
-        <div className="lg:col-span-6 lg:sticky lg:top-24 bg-white border border-[#E7DDD5] rounded-2xl p-6 sm:p-8 space-y-6">
-          <div>
-            <p className="type-label text-[#8A756E]">
-              {category ? categoryName(category.slug, category.name) : product.category}
-              {product.subcategory && (
-                <>
-                  <span aria-hidden="true"> · </span>
-                  <span>{product.subcategory}</span>
-                </>
-              )}
-              {product.brand && (
-                <>
-                  <span aria-hidden="true"> · </span>
-                  <span>{product.brand}</span>
-                </>
-              )}
-            </p>
-            <div className="mt-2 flex items-start justify-between gap-3">
-              <h1 className="type-section-heading text-[#231F20] break-words">{product.name}</h1>
-              <WishlistButton productId={product.id} className="shrink-0" />
-            </div>
-            <div className="mt-3">
-              <PriceText amount={activeVariant?.price ?? product.basePrice} size="2xl" />
-            </div>
-          </div>
-
-          <p className="text-[0.9375rem] text-[#6F6561] leading-[1.6]">{product.description}</p>
-
-          {product.variants.length > 0 && (
+        <div className="lg:col-span-6 space-y-5">
+          <div className="bg-white border border-[#E7DDD5] rounded-2xl p-5 sm:p-7 space-y-5">
             <div>
-              <p className="type-label font-semibold text-[#231F20] mb-2">
-                {tr('Choose an Option', 'সাইজ বা ধরন বেছে নিন')}
-              </p>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                {product.variants.map((v) => {
-                  const selected = activeVariant?.id === v.id;
-                  return (
-                    <button
-                      key={v.id}
-                      type="button"
-                      onClick={() => setVariantId(v.id)}
-                      className={`flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-lg border text-left text-xs transition-colors cursor-pointer ${
-                        selected
-                          ? 'bg-[#FBF4F5] border-[#B86B77] text-[#231F20] font-semibold'
-                          : 'bg-white border-[#E7DDD5] text-[#5A514D] hover:border-[#C9B3A9]'
-                      }`}
-                    >
-                      <span>{v.label}</span>
-                      <PriceText amount={v.price} size="xs" className="text-current" />
-                    </button>
-                  );
-                })}
+              {brand && (
+                <p className="flex items-center gap-1.5 text-xs sm:text-sm font-semibold uppercase tracking-[0.06em] text-[#9F5561]">
+                  <BadgeCheck className="w-4 h-4 shrink-0" aria-hidden="true" />
+                  <span className="break-words">{brand}</span>
+                </p>
+              )}
+              <div className="mt-2 flex items-start justify-between gap-3">
+                <h1 className="type-section-heading text-[#231F20] break-words">{product.name}</h1>
+                <WishlistButton productId={product.id} className="shrink-0" />
+              </div>
+              {(product.subcategory || sizeLabel) && (
+                <div className="mt-2.5 flex flex-wrap gap-1.5">
+                  {product.subcategory && (
+                    <span className="rounded-md bg-[#F7F2EE] px-2 py-1 text-xs text-[#5A514D]">{product.subcategory}</span>
+                  )}
+                  {sizeLabel && (
+                    <span className="rounded-md bg-[#F7F2EE] px-2 py-1 text-xs text-[#5A514D] tabular-nums">{sizeLabel}</span>
+                  )}
+                </div>
+              )}
+              <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2">
+                <PriceText amount={activeVariant?.price ?? product.basePrice} size="2xl" />
+                {stockPill}
               </div>
             </div>
-          )}
 
-          <div className="flex items-center justify-between gap-4 pt-2 border-t border-[#F0E8E1]">
-            <QuantityStepper
-              value={qty}
-              onDecrement={() => setQty((q) => Math.max(1, q - 1))}
-              onIncrement={() => setQty((q) => Math.min(activeVariant?.stock || 20, q + 1))}
-              disableDecrement={qty <= 1}
-              disableIncrement={qty >= (activeVariant?.stock || 20)}
-              size="md"
-            />
-            <span className="text-xs text-[#6F6561] tabular-nums">
-              {activeVariant && activeVariant.stock > 0
-                ? tr(`${activeVariant.stock} in stock`, `${num(activeVariant.stock)}টি স্টকে আছে`)
-                : tr('Out of stock right now', 'এখন স্টকে নেই')}
-            </span>
-          </div>
+            {product.description && (
+              <p className="text-[0.9375rem] text-[#5A514D] leading-[1.7] whitespace-pre-line">{product.description}</p>
+            )}
 
-          <div className="space-y-2.5">
-            {boxStep && (
+            {product.variants.length > 1 && (
+              <div>
+                <p className="type-label font-semibold text-[#231F20] mb-2">
+                  {tr('Choose an Option', 'সাইজ বা ধরন বেছে নিন')}
+                </p>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  {product.variants.map((v) => {
+                    const selected = activeVariant?.id === v.id;
+                    return (
+                      <button
+                        key={v.id}
+                        type="button"
+                        onClick={() => setVariantId(v.id)}
+                        aria-pressed={selected}
+                        className={`flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-lg border text-left text-xs transition-colors cursor-pointer ${
+                          selected
+                            ? 'bg-[#FBF4F5] border-[#B86B77] text-[#231F20] font-semibold'
+                            : 'bg-white border-[#E7DDD5] text-[#5A514D] hover:border-[#C9B3A9]'
+                        }`}
+                      >
+                        <span>{v.label}</span>
+                        <PriceText amount={v.price} size="xs" className="text-current" />
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
+            <div className="flex items-center justify-between gap-4 pt-4 border-t border-[#F0E8E1]">
+              <span className="text-sm font-medium text-[#231F20]">{tr('Quantity', 'পরিমাণ')}</span>
+              <QuantityStepper
+                value={qty}
+                onDecrement={() => setQty((q) => Math.max(1, q - 1))}
+                onIncrement={() => setQty((q) => Math.min(activeVariant?.stock || 20, q + 1))}
+                disableDecrement={qty <= 1}
+                disableIncrement={qty >= (activeVariant?.stock || 20)}
+                size="md"
+              />
+            </div>
+
+            <div className="space-y-2.5">
+              {boxStep && (
+                <Button
+                  variant="primary"
+                  size="lg"
+                  fullWidth
+                  disabled={outOfStock}
+                  onClick={handleAddToBox}
+                  leftIcon={<Gift className="w-4 h-4" />}
+                >
+                  {tr('Add to Gift Box', 'গিফট বক্সে যোগ করুন')}
+                </Button>
+              )}
               <Button
-                variant="primary"
+                variant="outline"
                 size="lg"
                 fullWidth
                 disabled={outOfStock}
-                onClick={handleAddToBox}
-                leftIcon={<Gift className="w-4 h-4" />}
+                onClick={() => activeVariant && addProductToCart(product, activeVariant.id, qty)}
+                leftIcon={<ShoppingBag className="w-4 h-4" />}
+                className="border-[#231F20] text-[#231F20] hover:bg-[#231F20] hover:text-white"
               >
-                {tr('Add to Gift Box', 'গিফট বক্সে যোগ করুন')}
+                {tr(`Add to Bag · ${price(totalLinePrice)}`, `ব্যাগে যোগ করুন · ${price(totalLinePrice)}`)}
               </Button>
-            )}
-            <Button
-              variant="outline"
-              size="lg"
-              fullWidth
-              disabled={outOfStock}
-              onClick={() => activeVariant && addProductToCart(product, activeVariant.id, qty)}
-              leftIcon={<ShoppingBag className="w-4 h-4" />}
-              className="border-[#231F20] text-[#231F20] hover:bg-[#231F20] hover:text-white"
-            >
-              {tr(
-                `Add to Bag · ${price(totalLinePrice)}`,
-                `ব্যাগে যোগ করুন · ${price(totalLinePrice)}`
-              )}
-            </Button>
-          </div>
+            </div>
 
-          <div className="pt-4 border-t border-[#F0E8E1] text-xs text-[#6F6561] space-y-1">
-            <p className="break-words">
-              {tr('Fits in: ', 'যে বক্সে আঁটবে: ')}
-              {product.boxCompatibility.includes('all')
-                ? tr('any gift box with enough room', 'জায়গা থাকলে যেকোনো গিফট বক্সে')
-                : product.boxCompatibility
-                    .map((id) => catalog.boxes.find((b) => b.id === id)?.name || id)
-                    .join(', ')}
-              {tr('.', '।')}
-            </p>
-            <p>
-              {tr(
-                `Delivery all over Bangladesh. Inside Dhaka: ${catalog.delivery.estimatedInsideDhaka}. Outside Dhaka: ${catalog.delivery.estimatedOutsideDhaka}.`,
-                `সারা বাংলাদেশে ডেলিভারি। ঢাকার ভেতরে ${catalog.delivery.estimatedInsideDhaka}, ঢাকার বাইরে ${catalog.delivery.estimatedOutsideDhaka}।`
-              )}
-            </p>
+            {/* What every order gets, taken from the store's real delivery settings */}
+            <ul className="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-1">
+              <li className="flex items-center gap-2 rounded-xl bg-[#FAF6F2] px-3 py-2.5 text-xs text-[#5A514D]">
+                <Truck className="w-4 h-4 shrink-0 text-[#9F5561]" aria-hidden="true" />
+                <span>{tr('Delivery all over Bangladesh', 'সারা বাংলাদেশে ডেলিভারি')}</span>
+              </li>
+              <li className="flex items-center gap-2 rounded-xl bg-[#FAF6F2] px-3 py-2.5 text-xs text-[#5A514D]">
+                <Banknote className="w-4 h-4 shrink-0 text-[#9F5561]" aria-hidden="true" />
+                <span>{tr('Cash on delivery', 'ক্যাশ অন ডেলিভারি')}</span>
+              </li>
+              <li className="flex items-center gap-2 rounded-xl bg-[#FAF6F2] px-3 py-2.5 text-xs text-[#5A514D]">
+                <PackageCheck className="w-4 h-4 shrink-0 text-[#9F5561]" aria-hidden="true" />
+                <span>{tr('Track your order online', 'অনলাইনে অর্ডার ট্র্যাক করুন')}</span>
+              </li>
+            </ul>
           </div>
         </div>
+      </div>
+
+      {/* Details + delivery */}
+      <div className="mt-6 lg:mt-10 grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-6 items-start">
+        <section className="lg:col-span-7 bg-white border border-[#E7DDD5] rounded-2xl p-5 sm:p-7">
+          <h2 className="font-display text-lg sm:text-xl font-semibold text-[#231F20]">
+            {tr('Product details', 'পণ্যের বিস্তারিত')}
+          </h2>
+          <dl className="mt-4 divide-y divide-[#F0E8E1] border-y border-[#F0E8E1]">
+            {specs.map((row) => (
+              <div key={row.label} className="grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] gap-3 py-2.5 text-sm">
+                <dt className="text-[#8A756E]">{row.label}</dt>
+                <dd className="text-[#231F20] font-medium break-words">{row.value}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+
+        <section className="lg:col-span-5 bg-white border border-[#E7DDD5] rounded-2xl p-5 sm:p-7 space-y-4">
+          <h2 className="font-display text-lg sm:text-xl font-semibold text-[#231F20]">
+            {tr('Delivery & payment', 'ডেলিভারি ও পেমেন্ট')}
+          </h2>
+          <div className="flex items-start gap-3">
+            <Truck className="w-5 h-5 shrink-0 mt-0.5 text-[#9F5561]" aria-hidden="true" />
+            <div className="text-sm text-[#5A514D] space-y-1 min-w-0">
+              <p className="font-medium text-[#231F20]">{tr('Delivery charge', 'ডেলিভারি চার্জ')}</p>
+              <p className="tabular-nums">
+                {tr('Inside Dhaka', 'ঢাকার ভেতরে')}: <span className="font-semibold text-[#231F20]">{price(delivery.insideDhakaCharge)}</span>
+                {etaIn && <span className="text-[#8A756E]"> · {etaIn}</span>}
+              </p>
+              <p className="tabular-nums">
+                {tr('Outside Dhaka', 'ঢাকার বাইরে')}: <span className="font-semibold text-[#231F20]">{price(delivery.outsideDhakaCharge)}</span>
+                {etaOut && <span className="text-[#8A756E]"> · {etaOut}</span>}
+              </p>
+              {delivery.freeDeliveryThreshold > 0 && (
+                <p className="text-xs text-[#2F6B45]">
+                  {tr(
+                    `Free delivery inside Dhaka on orders of ${price(delivery.freeDeliveryThreshold)} or more.`,
+                    `${price(delivery.freeDeliveryThreshold)} বা তার বেশি অর্ডারে ঢাকার ভেতরে ডেলিভারি ফ্রি।`
+                  )}
+                </p>
+              )}
+            </div>
+          </div>
+          <div className="flex items-start gap-3">
+            <Banknote className="w-5 h-5 shrink-0 mt-0.5 text-[#9F5561]" aria-hidden="true" />
+            <div className="text-sm text-[#5A514D] min-w-0">
+              <p className="font-medium text-[#231F20]">{tr('Cash on delivery', 'ক্যাশ অন ডেলিভারি')}</p>
+              <p>{tr('Pay in cash when your order arrives. No advance payment.', 'অর্ডার হাতে পেয়ে টাকা দিন। আগে কোনো টাকা দিতে হবে না।')}</p>
+            </div>
+          </div>
+          <div className="flex items-start gap-3">
+            <MessageCircle className="w-5 h-5 shrink-0 mt-0.5 text-[#9F5561]" aria-hidden="true" />
+            <div className="text-sm text-[#5A514D] min-w-0">
+              <p className="font-medium text-[#231F20]">{tr('Have a question?', 'কোনো প্রশ্ন আছে?')}</p>
+              <p>
+                {tr('Send us a message', 'আমাদের মেসেজ পাঠান')}{' '}
+                <Link href="/contact" className="font-medium text-[#9F5561] underline-offset-2 hover:underline">
+                  {tr('from the Contact page', 'যোগাযোগ পেজ থেকে')}
+                </Link>
+                {tr(
+                  user ? '. The reply comes to your account.' : '. Sign in first; the reply comes to your account.',
+                  user ? '। উত্তর আপনার অ্যাকাউন্টে আসবে।' : '। আগে সাইন ইন করুন, উত্তর আপনার অ্যাকাউন্টে আসবে।'
+                )}
+              </p>
+            </div>
+          </div>
+        </section>
       </div>
 
       <ProductReviews productId={product.id} />
