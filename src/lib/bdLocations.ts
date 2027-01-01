@@ -177,7 +177,12 @@ export function isInsideDhakaCityCorp(cityCorpName?: string, districtName?: stri
 export function formatFullDeliveryAddress(delivery: Partial<DeliveryInfo>): string {
   const parts: string[] = [];
   if (delivery.recipientAddress?.trim()) parts.push(delivery.recipientAddress.trim());
-  if (delivery.area?.trim() && delivery.area.trim() !== delivery.recipientAddress?.trim()) {
+  const areaText = delivery.area?.trim() || '';
+  const unionText = delivery.union?.trim() || '';
+  // For a union address the area holds the union name (or 'Pourashava'), which the union part already says
+  const areaRepeatsUnion =
+    Boolean(unionText) && (areaText === unionText || /^pourashava$/i.test(areaText));
+  if (areaText && !areaRepeatsUnion && areaText !== delivery.recipientAddress?.trim()) {
     parts.push(delivery.area.trim());
   }
   if (delivery.ward?.trim()) {

@@ -17,7 +17,7 @@ import {
 import { useStore } from '@/context/StoreContext';
 import { useLanguage } from '@/context/LanguageContext';
 import { api } from '@/lib/api';
-import { formatFullDeliveryAddress } from '@/lib/bdLocations';
+import { formatFullDeliveryAddress, isInsideDhakaCityCorp } from '@/lib/bdLocations';
 import { isValidBdMobile, toBdMobileInput } from '@/lib/phone';
 import { AuthPanel } from '@/components/auth/AuthPanel';
 import { BangladeshLocationSelector } from '@/components/checkout/BangladeshLocationSelector';
@@ -77,7 +77,18 @@ export function CheckoutView() {
     instructions: '',
     zone: 'inside-dhaka',
   });
-  const [zoneSelected, setZoneSelected] = useState(false);
+  // Inside / outside Dhaka follows the address itself; the customer cannot pick it.
+  const detectedZone: DeliveryInfo['zone'] | null = (() => {
+    const district = delivery.district.trim().toLowerCase();
+    if (!district) return null;
+    if (district !== 'dhaka' && district !== 'dhaka city') return 'outside-dhaka';
+    if (delivery.areaType === 'city-corporation' && delivery.cityCorporation) {
+      return isInsideDhakaCityCorp(delivery.cityCorporation, delivery.district) ? 'inside-dhaka' : 'outside-dhaka';
+    }
+    if (delivery.areaType === 'upazila' && delivery.thana) return 'outside-dhaka';
+    return null;
+  })();
+  const zoneSelected = detectedZone !== null;
 
   useEffect(() => {
     const defaultDate = new Date(Date.now() + 86400000 * 2).toISOString().slice(0, 10);
@@ -99,14 +110,13 @@ export function CheckoutView() {
       cityCorporation: prev.cityCorporation || addr?.cityCorporation || '',
       thana: prev.thana || addr?.thana || '',
       union: prev.union || addr?.union || '',
-      ward: prev.ward || addr?.ward || '',
+      // Ward and postal code are no longer asked for, so an old saved value is not carried along.
+      ward: '',
       area: prev.area || addr?.area || '',
-      postalCode: prev.postalCode || addr?.postalCode || '',
+      postalCode: '',
       recipientAddress: prev.recipientAddress || addr?.recipientAddress || '',
       zone: prev.division ? prev.zone : addr?.zone || prev.zone,
     }));
-    // A saved address already says where the box goes, so the delivery charge is known.
-    if (addr?.district) setZoneSelected(true);
   }, [user]);
 
   const [submitting, setSubmitting] = useState(false);
@@ -334,13 +344,13 @@ export function CheckoutView() {
     zoneSelected &&
     catalog.delivery.freeDeliveryThreshold > 0 &&
     cartSubtotal >= catalog.delivery.freeDeliveryThreshold &&
-    delivery.zone === 'inside-dhaka';
+    detectedZone === 'inside-dhaka';
 
   const deliveryCharge = !zoneSelected
     ? 0
     : isFreeDhaka
     ? 0
-    : delivery.zone === 'outside-dhaka'
+    : detectedZone === 'outside-dhaka'
     ? catalog.delivery.outsideDhakaCharge
     : catalog.delivery.insideDhakaCharge;
 
@@ -348,11 +358,6 @@ export function CheckoutView() {
   const totalItems = cart.reduce((sum, item) => sum + item.quantity, 0);
 
   const handleLocationPatch = (patch: Partial<DeliveryInfo>) => {
-    if ('district' in patch) {
-      setZoneSelected(Boolean(patch.district));
-    } else if (patch.zone) {
-      setZoneSelected(true);
-    }
     setDelivery((prev) => ({ ...prev, ...patch }));
   };
 
@@ -412,36 +417,19 @@ export function CheckoutView() {
       return false;
     }
 
-    if (!delivery.areaType) {
-      setError(
-        tr(
-          'Please choose City Corporation or Upazila / Union.',
-          'দয়া করে সিটি কর্পোরেশন অথবা উপজেলা / ইউনিয়ন বেছে নিন।'
-        )
-      );
+    if (!delivery.areaType || !delivery.thana?.trim()) {
+      setError(tr('Please choose the Thana / Upazila.', 'দয়া করে থানা / উপজেলা বেছে নিন।'));
       return false;
     }
 
     if (delivery.areaType === 'city-corporation') {
-      if (!delivery.cityCorporation?.trim() || !delivery.ward?.trim()) {
-        setError(
-          tr(
-            'Please choose the City Corporation and Ward.',
-            'দয়া করে সিটি কর্পোরেশন ও ওয়ার্ড বেছে নিন।'
-          )
-        );
+      if (!delivery.cityCorporation?.trim() || !delivery.area?.trim()) {
+        setError(tr('Please write the area / place name.', 'দয়া করে এলাকা / মহল্লার নাম লিখুন।'));
         return false;
       }
-    } else {
-      if (!delivery.thana?.trim() || !delivery.union?.trim() || !delivery.ward?.trim()) {
-        setError(
-          tr(
-            'Please choose the Thana / Upazila, Union and Ward.',
-            'দয়া করে থানা / উপজেলা, ইউনিয়ন ও ওয়ার্ড বেছে নিন।'
-          )
-        );
-        return false;
-      }
+    } else if (!delivery.union?.trim()) {
+      setError(tr('Please choose the Union / Pourashava.', 'দয়া করে ইউনিয়ন / পৌরসভা বেছে নিন।'));
+      return false;
     }
 
     if (!delivery.recipientAddress.trim()) {
@@ -549,10 +537,16 @@ export function CheckoutView() {
       return;
     }
 
+    const located: DeliveryInfo = {
+      ...delivery,
+      ward: '',
+      postalCode: '',
+      zone: detectedZone ?? 'outside-dhaka',
+    };
     const finalDelivery: DeliveryInfo = isGiftOrder
-      ? delivery
+      ? located
       : {
-          ...delivery,
+          ...located,
           senderName: delivery.recipientName.trim(),
           senderPhone: delivery.recipientPhone.trim(),
         };
@@ -695,7 +689,7 @@ export function CheckoutView() {
                   {tr('Delivery', 'ডেলিভারি')}
                   {zoneSelected
                     ? ` (${
-                        delivery.zone === 'inside-dhaka'
+                        detectedZone === 'inside-dhaka'
                           ? tr('Inside Dhaka', 'ঢাকার ভেতরে')
                           : tr('Outside Dhaka', 'ঢাকার বাইরে')
                       })`
@@ -983,8 +977,8 @@ export function CheckoutView() {
                   <BangladeshLocationSelector delivery={delivery} onChange={handleLocationPatch} />
                 </div>
 
-                {/* Delivery Zone Summary (auto-detected & switchable) */}
-                <div className="grid grid-cols-1 min-[380px]:grid-cols-2 gap-2.5 pt-1">
+                {/* Delivery zone: worked out from the address above, shown but not selectable */}
+                <div className="grid grid-cols-1 min-[380px]:grid-cols-2 gap-2.5 pt-1" aria-live="polite">
                   {[
                     {
                       key: 'inside-dhaka' as const,
@@ -998,66 +992,48 @@ export function CheckoutView() {
                       charge: catalog.delivery.outsideDhakaCharge,
                       eta: catalog.delivery.estimatedOutsideDhaka,
                     },
-                  ].map((opt) => (
-                    <button
-                      key={opt.key}
-                      type="button"
-                      onClick={() => {
-                        setZoneSelected(true);
-                        setDelivery((prev) =>
-                          opt.key === 'inside-dhaka'
-                            ? {
-                                ...prev,
-                                division: 'Dhaka',
-                                district: 'Dhaka',
-                                areaType: 'city-corporation',
-                                cityCorporation: prev.cityCorporation?.includes('Dhaka')
-                                  ? prev.cityCorporation
-                                  : '',
-                                union: '',
-                                zone: 'inside-dhaka',
-                              }
-                            : {
-                                ...prev,
-                                zone: 'outside-dhaka',
-                                // Switching away from Dhaka: the Dhaka district no longer applies
-                                ...(prev.district.trim().toLowerCase() === 'dhaka'
-                                  ? { division: '', district: '' }
-                                  : {}),
-                                ...(prev.cityCorporation?.includes('Dhaka')
-                                  ? {
-                                      areaType: 'upazila',
-                                      cityCorporation: '',
-                                      thana: '',
-                                      union: '',
-                                      ward: '',
-                                      area: '',
-                                    }
-                                  : {}),
-                              }
-                        );
-                      }}
-                      className={`min-w-0 flex items-center justify-between gap-2 p-3 sm:p-3.5 rounded-xl border text-left transition-colors cursor-pointer ${
-                        zoneSelected && delivery.zone === opt.key
-                          ? 'bg-[#FBF4F5] border-[#B86B77] ring-1 ring-[#B86B77]/20'
-                          : 'bg-white border-[#E7DDD5] hover:border-[#C9AEB2]'
-                      }`}
-                    >
-                      <div className="min-w-0">
-                        <p className="text-xs sm:text-sm font-semibold text-[#231F20]">
-                          {opt.label}
-                        </p>
-                        <p className="text-[0.6875rem] text-[#6F6561] leading-snug">{opt.eta}</p>
+                  ].map((opt) => {
+                    const active = detectedZone === opt.key;
+                    return (
+                      <div
+                        key={opt.key}
+                        aria-current={active ? 'true' : undefined}
+                        className={`min-w-0 flex items-center justify-between gap-2 p-3 sm:p-3.5 rounded-xl border text-left transition-colors ${
+                          active
+                            ? 'bg-[#FBF4F5] border-[#B86B77] ring-1 ring-[#B86B77]/20'
+                            : zoneSelected
+                            ? 'bg-white border-[#E7DDD5] opacity-50'
+                            : 'bg-white border-[#E7DDD5]'
+                        }`}
+                      >
+                        <div className="min-w-0">
+                          <p className="flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-[#231F20]">
+                            {active && <Check className="w-3.5 h-3.5 shrink-0 text-[#B86B77]" />}
+                            {opt.label}
+                          </p>
+                          <p className="text-[0.6875rem] text-[#6F6561] leading-snug">{opt.eta}</p>
+                        </div>
+                        <PriceText
+                          amount={opt.key === 'inside-dhaka' && isFreeDhaka ? 0 : opt.charge}
+                          size="sm"
+                          freeLabel={tr('Free', 'ফ্রি')}
+                          className="shrink-0"
+                        />
                       </div>
-                      <PriceText
-                        amount={opt.key === 'inside-dhaka' && isFreeDhaka ? 0 : opt.charge}
-                        size="sm"
-                        freeLabel={tr('Free', 'ফ্রি')}
-                        className="shrink-0"
-                      />
-                    </button>
-                  ))}
+                    );
+                  })}
                 </div>
+                <p className="-mt-1 text-[0.6875rem] text-[#8E817A] leading-snug">
+                  {zoneSelected
+                    ? tr(
+                        'Set automatically from the address above.',
+                        'উপরের ঠিকানা দেখে নিজে থেকেই ঠিক হয়েছে।'
+                      )
+                    : tr(
+                        'Choose the district and thana above; the delivery charge will be set from it.',
+                        'উপরে জেলা ও থানা বেছে নিন, সেই অনুযায়ী ডেলিভারি চার্জ ঠিক হবে।'
+                      )}
+                </p>
 
                 {isGiftOrder && (
                   <div className="pt-4 border-t border-[#F0E8E1] space-y-3">
@@ -1345,7 +1321,7 @@ export function CheckoutView() {
                 {tr('Delivery', 'ডেলিভারি')}
                 {zoneSelected
                   ? ` (${
-                      delivery.zone === 'inside-dhaka'
+                      detectedZone === 'inside-dhaka'
                         ? tr('Inside Dhaka', 'ঢাকার ভেতরে')
                         : tr('Outside Dhaka', 'ঢাকার বাইরে')
                     })`

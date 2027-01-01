@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useMemo, useState } from 'react';
-import { Building2, MapPin, Search, Trees, X } from 'lucide-react';
+import { Building2, Lock, MapPin, Trees } from 'lucide-react';
 import { useLanguage } from '@/context/LanguageContext';
 import {
   formatFullDeliveryAddress,
@@ -9,8 +9,6 @@ import {
   loadBdCityCorps,
   loadBdGeoCore,
   loadBdUnions,
-  toBnNumber,
-  UNION_WARD_NUMBERS,
   type BdAreaTuple,
   type BdCityCorpDetail,
   type BdGeoCore,
@@ -24,7 +22,21 @@ interface BangladeshLocationSelectorProps {
 }
 
 const POURASHAVA_VALUE = '__POURASHAVA__';
-const OTHER_AREA_VALUE = '__OTHER_AREA__';
+// Thana option values carry where the thana belongs, because one name can sit both inside a
+// City Corporation and in the upazila list of the same district (e.g. Bandar, Narayanganj).
+const CC_PREFIX = 'cc:';
+const UP_PREFIX = 'up:';
+
+/** Everything below the district is cleared when a higher level changes. */
+const CLEARED_BELOW_DISTRICT: Partial<DeliveryInfo> = {
+  areaType: undefined,
+  cityCorporation: '',
+  thana: '',
+  union: '',
+  ward: '',
+  area: '',
+  postalCode: '',
+};
 
 function bilingual(name: string, bn?: string) {
   return bn && bn !== name ? `${name} (${bn})` : name;
@@ -39,16 +51,12 @@ export function BangladeshLocationSelector({
   const [unionsMap, setUnionsMap] = useState<Record<string, BdAreaTuple[]> | null>(null);
   const [cityCorpsMap, setCityCorpsMap] = useState<Record<string, BdCityCorpDetail> | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
-  const [areaSearch, setAreaSearch] = useState('');
-  const [customAreaMode, setCustomAreaMode] = useState(false);
 
-  // Load core divisions/districts/upazilas/city corporations index immediately
   useEffect(() => {
     let active = true;
     loadBdGeoCore()
       .then((data) => {
-        if (!active) return;
-        setCore(data);
+        if (active) setCore(data);
       })
       .catch(() => {
         if (active) setLoadError('Could not load Bangladesh location list. Please refresh.');
@@ -58,7 +66,6 @@ export function BangladeshLocationSelector({
     };
   }, []);
 
-  // Derive selected division & district (no auto-selection for new users)
   const selectedDivision = useMemo(
     () =>
       delivery.division
@@ -89,17 +96,14 @@ export function BangladeshLocationSelector({
         : [],
     [core, selectedDistrict]
   );
-
   const hasCityCorp = cityCorpsInDistrict.length > 0;
-  const effectiveAreaType: 'city-corporation' | 'upazila' | null = !selectedDistrict
-    ? null
-    : hasCityCorp
-    ? delivery.areaType === 'city-corporation' || delivery.areaType === 'upazila'
-      ? delivery.areaType
-      : null
-    : 'upazila';
 
-  // Lazily load City Corps detail when needed
+  const upazilasInDistrict = useMemo(
+    () => (core && selectedDistrict ? core.upazilas.filter((u) => u.districtId === selectedDistrict.id) : []),
+    [core, selectedDistrict]
+  );
+
+  // City Corporation thanas are needed to list them next to the upazilas
   useEffect(() => {
     if (!hasCityCorp || cityCorpsMap) return;
     let active = true;
@@ -113,9 +117,11 @@ export function BangladeshLocationSelector({
     };
   }, [hasCityCorp, cityCorpsMap]);
 
-  // Lazily load Unions when in Upazila mode
+  const areaType: 'city-corporation' | 'upazila' | null =
+    delivery.areaType === 'city-corporation' || delivery.areaType === 'upazila' ? delivery.areaType : null;
+
   useEffect(() => {
-    if (effectiveAreaType !== 'upazila' || unionsMap) return;
+    if (areaType !== 'upazila' || unionsMap) return;
     let active = true;
     loadBdUnions()
       .then((data) => {
@@ -125,26 +131,21 @@ export function BangladeshLocationSelector({
     return () => {
       active = false;
     };
-  }, [effectiveAreaType, unionsMap]);
+  }, [areaType, unionsMap]);
 
-  // Derive selected city corp detail (no auto-selection)
-  const selectedCityCorpSummary = useMemo(() => {
-    if (!cityCorpsInDistrict.length || !delivery.cityCorporation) return null;
-    return cityCorpsInDistrict.find((c) => c.name === delivery.cityCorporation) || null;
-  }, [cityCorpsInDistrict, delivery.cityCorporation]);
-
+  const selectedCityCorpSummary = useMemo(
+    () =>
+      areaType === 'city-corporation' && delivery.cityCorporation
+        ? cityCorpsInDistrict.find((c) => c.name === delivery.cityCorporation) || null
+        : null,
+    [areaType, cityCorpsInDistrict, delivery.cityCorporation]
+  );
   const selectedCityCorpDetail =
     selectedCityCorpSummary && cityCorpsMap ? cityCorpsMap[selectedCityCorpSummary.id] || null : null;
 
-  // Derive upazilas & unions
-  const upazilasInDistrict = useMemo(
-    () => (core && selectedDistrict ? core.upazilas.filter((u) => u.districtId === selectedDistrict.id) : []),
-    [core, selectedDistrict]
-  );
-
   const selectedUpazila = useMemo(
-    () => upazilasInDistrict.find((u) => u.name === delivery.thana) || null,
-    [upazilasInDistrict, delivery.thana]
+    () => (areaType === 'upazila' ? upazilasInDistrict.find((u) => u.name === delivery.thana) || null : null),
+    [areaType, upazilasInDistrict, delivery.thana]
   );
 
   const unionsInUpazila = useMemo(
@@ -152,240 +153,103 @@ export function BangladeshLocationSelector({
     [selectedUpazila, unionsMap]
   );
 
-  // City Corp Wards (optionally filtered by thana when ward carries thana metadata)
-  const visibleWards = useMemo(() => {
+  const thanaValue =
+    areaType === 'city-corporation' && selectedCityCorpSummary && delivery.thana
+      ? `${CC_PREFIX}${selectedCityCorpSummary.id}:${delivery.thana}`
+      : selectedUpazila
+      ? `${UP_PREFIX}${selectedUpazila.id}`
+      : '';
+
+  // Named places in the chosen City Corporation, narrowed to the chosen thana when the data knows it
+  const areaSuggestions = useMemo(() => {
     if (!selectedCityCorpDetail) return [];
-    const thanaFilter = (delivery.thana || '').trim().toLowerCase();
-    if (!thanaFilter) return selectedCityCorpDetail.wards;
-    const matched = selectedCityCorpDetail.wards.filter(
-      (w) => w.thanas && w.thanas.some((t) => t.toLowerCase().includes(thanaFilter) || thanaFilter.includes(t.toLowerCase()))
+    const thana = (delivery.thana || '').toLowerCase();
+    const inThana = selectedCityCorpDetail.wards.filter((w) =>
+      (w.thanas || []).some((t) => t.toLowerCase() === thana)
     );
-    return matched.length > 0 ? matched : selectedCityCorpDetail.wards;
-  }, [selectedCityCorpDetail, delivery.thana]);
-
-  const selectedWardObj = useMemo(() => {
-    if (!selectedCityCorpDetail || !delivery.ward) return null;
-    const wNum = parseInt(delivery.ward.replace(/\D/g, ''), 10);
-    if (!wNum) return null;
-    return selectedCityCorpDetail.wards.find((w) => w.ward === wNum) || null;
-  }, [selectedCityCorpDetail, delivery.ward]);
-
-  // Quick search across ALL named areas in the selected City Corporation
-  const areaSearchMatches = useMemo(() => {
-    const q = areaSearch.trim().toLowerCase();
-    if (!q || !selectedCityCorpDetail) return [];
-    const results: Array<{ ward: number; wardLabel: string; areaEn: string; areaBn: string; thana?: string }> = [];
-    for (const w of selectedCityCorpDetail.wards) {
-      for (const [en, bn] of w.areas) {
-        if (en.toLowerCase().includes(q) || (bn && bn.toLowerCase().includes(q))) {
-          results.push({
-            ward: w.ward,
-            wardLabel: w.label,
-            areaEn: en,
-            areaBn: bn,
-            thana: w.thanas?.[0],
-          });
-          if (results.length >= 16) return results;
+    const wards = inThana.length > 0 ? inThana : selectedCityCorpDetail.wards;
+    const seen = new Set<string>();
+    const out: BdAreaTuple[] = [];
+    for (const w of wards) {
+      for (const a of w.areas) {
+        if (!seen.has(a[0])) {
+          seen.add(a[0]);
+          out.push(a);
         }
       }
     }
-    return results;
-  }, [areaSearch, selectedCityCorpDetail]);
+    return out;
+  }, [selectedCityCorpDetail, delivery.thana]);
 
-  // Handlers
   const handleDivisionSelect = (divId: string) => {
-    if (!core) return;
-    setAreaSearch('');
-    setCustomAreaMode(false);
-    const div = core.divisions.find((d) => d.id === divId);
-    if (!div) {
-      onChange({
-        division: '',
-        district: '',
-        areaType: undefined,
-        cityCorporation: '',
-        thana: '',
-        union: '',
-        ward: '',
-        area: '',
-        postalCode: '',
-      });
-      return;
-    }
-    onChange({
-      division: div.name,
-      district: '',
-      areaType: undefined,
-      cityCorporation: '',
-      thana: '',
-      union: '',
-      ward: '',
-      area: '',
-      postalCode: '',
-    });
+    const div = core?.divisions.find((d) => d.id === divId);
+    onChange({ division: div?.name || '', district: '', ...CLEARED_BELOW_DISTRICT });
   };
 
   const handleDistrictSelect = (distId: string) => {
-    if (!core) return;
-    setAreaSearch('');
-    setCustomAreaMode(false);
-    const dist = core.districts.find((d) => d.id === distId);
+    const dist = core?.districts.find((d) => d.id === distId);
     if (!dist) {
-      onChange({
-        district: '',
-        areaType: undefined,
-        cityCorporation: '',
-        thana: '',
-        union: '',
-        ward: '',
-        area: '',
-        postalCode: '',
-      });
+      onChange({ district: '', ...CLEARED_BELOW_DISTRICT });
       return;
     }
-    const dCCs = core.cityCorporations.filter((c) => c.districtId === dist.id);
+    const distHasCc = core!.cityCorporations.some((c) => c.districtId === dist.id);
     onChange({
       district: dist.name,
-      areaType: dCCs.length > 0 ? undefined : 'upazila',
-      cityCorporation: '',
-      thana: '',
-      union: '',
-      ward: '',
-      area: '',
-      postalCode: '',
-      zone: dist.name.toLowerCase() === 'dhaka' ? 'inside-dhaka' : 'outside-dhaka',
+      ...CLEARED_BELOW_DISTRICT,
+      // Without a City Corporation in the district, the address can only be an upazila outside Dhaka
+      ...(distHasCc ? {} : { areaType: 'upazila' as const, zone: 'outside-dhaka' as const }),
     });
   };
 
-  const handleAreaTypeSwitch = (nextType: 'city-corporation' | 'upazila') => {
+  const handleThanaSelect = (value: string) => {
     if (!selectedDistrict) return;
-    setAreaSearch('');
-    setCustomAreaMode(false);
-    onChange({
-      areaType: nextType,
-      cityCorporation: '',
-      thana: '',
-      union: '',
-      ward: '',
-      area: '',
-      postalCode: '',
-      zone:
-        nextType === 'city-corporation' && selectedDistrict.name.toLowerCase() === 'dhaka'
-          ? 'inside-dhaka'
-          : 'outside-dhaka',
-    });
-  };
-
-  const handleCityCorpSelect = (ccId: string) => {
-    setAreaSearch('');
-    setCustomAreaMode(false);
-    const cc = cityCorpsInDistrict.find((c) => c.id === ccId);
-    if (!cc || !selectedDistrict) {
+    if (value.startsWith(CC_PREFIX)) {
+      const rest = value.slice(CC_PREFIX.length);
+      const sep = rest.indexOf(':');
+      const cc = cityCorpsInDistrict.find((c) => c.id === rest.slice(0, sep));
+      if (!cc) return;
       onChange({
         areaType: 'city-corporation',
-        cityCorporation: '',
-        thana: '',
+        cityCorporation: cc.name,
+        thana: rest.slice(sep + 1),
         union: '',
         ward: '',
         area: '',
         postalCode: '',
+        zone: isInsideDhakaCityCorp(cc.name, selectedDistrict.name) ? 'inside-dhaka' : 'outside-dhaka',
+      });
+      return;
+    }
+    if (value.startsWith(UP_PREFIX)) {
+      const up = upazilasInDistrict.find((u) => u.id === value.slice(UP_PREFIX.length));
+      if (!up) return;
+      onChange({
+        areaType: 'upazila',
+        cityCorporation: '',
+        thana: up.name,
+        union: '',
+        ward: '',
+        area: '',
+        postalCode: '',
+        zone: 'outside-dhaka',
       });
       return;
     }
     onChange({
-      areaType: 'city-corporation',
-      cityCorporation: cc.name,
-      thana: '',
-      union: '',
-      ward: '',
-      area: '',
-      zone: isInsideDhakaCityCorp(cc.name, selectedDistrict.name) ? 'inside-dhaka' : 'outside-dhaka',
-    });
-  };
-
-  const handleCcThanaSelect = (thana: string) => {
-    if (!selectedDistrict) return;
-    onChange({
-      thana,
-      ward: '',
-      area: '',
-    });
-  };
-
-  const handleCcWardSelect = (wardValue: string) => {
-    setCustomAreaMode(false);
-    const wNum = parseInt(wardValue, 10);
-    const wardObj = selectedCityCorpDetail?.wards.find((w) => w.ward === wNum);
-    const autoArea = wardObj && wardObj.areas.length === 1 ? wardObj.areas[0][0] : '';
-    const autoThana =
-      !delivery.thana && wardObj?.thanas && wardObj.thanas.length > 0 ? wardObj.thanas[0] : delivery.thana;
-    onChange({
-      ward: wardObj ? wardObj.label : wardValue ? `Ward ${wardValue}` : '',
-      area: autoArea,
-      ...(autoThana && !delivery.thana ? { thana: autoThana } : {}),
-    });
-  };
-
-  const handleCcAreaSelect = (areaValue: string) => {
-    if (areaValue === OTHER_AREA_VALUE) {
-      setCustomAreaMode(true);
-      onChange({ area: '' });
-      return;
-    }
-    setCustomAreaMode(false);
-    onChange({
-      area: areaValue,
-    });
-  };
-
-  const handlePickSearchArea = (match: {
-    ward: number;
-    wardLabel: string;
-    areaEn: string;
-    areaBn: string;
-    thana?: string;
-  }) => {
-    setAreaSearch('');
-    setCustomAreaMode(false);
-    onChange({
-      ward: match.wardLabel || `Ward ${match.ward}`,
-      area: match.areaEn,
-      ...(match.thana ? { thana: match.thana } : {}),
-    });
-  };
-
-  const handleUpazilaSelect = (upazilaId: string) => {
-    if (!selectedDistrict) return;
-    const up = upazilasInDistrict.find((u) => u.id === upazilaId);
-    if (!up) {
-      onChange({ thana: '', union: '', ward: '', area: '' });
-      return;
-    }
-    onChange({
-      thana: up.name,
-      union: '',
-      ward: '',
-      area: '',
+      ...CLEARED_BELOW_DISTRICT,
+      ...(hasCityCorp ? {} : { areaType: 'upazila' as const }),
     });
   };
 
   const handleUnionSelect = (unionVal: string) => {
     if (unionVal === POURASHAVA_VALUE) {
-      onChange({
-        union: `${delivery.thana || ''} Pourashava`.trim(),
-        ward: '',
-        area: 'Pourashava',
-      });
+      onChange({ union: `${delivery.thana || ''} Pourashava`.trim(), ward: '', area: 'Pourashava' });
       return;
     }
-    onChange({
-      union: unionVal,
-      ward: '',
-      area: unionVal,
-    });
+    onChange({ union: unionVal, ward: '', area: unionVal });
   };
 
-  const fullPreview = formatFullDeliveryAddress(delivery);
+  const fullPreview = formatFullDeliveryAddress({ ...delivery, ward: '', postalCode: '' });
 
   if (loadError) {
     return (
@@ -398,9 +262,12 @@ export function BangladeshLocationSelector({
     );
   }
 
+  const thanaReady = Boolean(selectedDistrict) && (!hasCityCorp || Boolean(cityCorpsMap));
+  const areaListId = 'bd-cc-area-suggestions';
+
   return (
     <div className="space-y-3.5">
-      {/* Row 1: Division & District */}
+      {/* Division & District */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
         <div className="min-w-0">
           <label className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 text-xs font-medium text-[#5A514D] mb-1">
@@ -419,9 +286,7 @@ export function BangladeshLocationSelector({
             className="bg-[#FAF6F2]"
           >
             <option value="">
-              {!core
-                ? tr('Loading divisions…', 'বিভাগ লোড হচ্ছে…')
-                : tr('Select Division', 'বিভাগ বেছে নিন')}
+              {!core ? tr('Loading divisions…', 'বিভাগ লোড হচ্ছে…') : tr('Select Division', 'বিভাগ বেছে নিন')}
             </option>
             {core?.divisions.map((div) => (
               <option key={div.id} value={div.id}>
@@ -461,397 +326,176 @@ export function BangladeshLocationSelector({
         </div>
       </div>
 
-      {/* Area Type Toggle when District has a City Corporation */}
-      {hasCityCorp && (
-        <div className="space-y-1.5">
-          <p className="text-xs font-medium text-[#5A514D]">
-            {tr('Area Type *', 'এলাকার ধরন *')}
-          </p>
-          <div className="grid grid-cols-1 min-[360px]:grid-cols-2 gap-2 p-1 bg-[#F4EDE7] rounded-xl border border-[#E7DDD5]">
-            <button
-              type="button"
-              onClick={() => handleAreaTypeSwitch('city-corporation')}
-              className={`min-w-0 min-h-[42px] inline-flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
-                effectiveAreaType === 'city-corporation'
-                  ? 'bg-white text-[#231F20] shadow-xs ring-1 ring-[#B86B77]/30'
-                  : 'text-[#6F6561] hover:text-[#231F20]'
-              }`}
-            >
-              <Building2 className="w-3.5 h-3.5 shrink-0 text-[#B86B77]" />
-              <span className="truncate">{tr('City Corporation', 'সিটি কর্পোরেশন')}</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => handleAreaTypeSwitch('upazila')}
-              className={`min-w-0 min-h-[42px] inline-flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
-                effectiveAreaType === 'upazila'
-                  ? 'bg-white text-[#231F20] shadow-xs ring-1 ring-[#B86B77]/30'
-                  : 'text-[#6F6561] hover:text-[#231F20]'
-              }`}
-            >
-              <Trees className="w-3.5 h-3.5 shrink-0 text-[#6F6561]" />
-              <span className="truncate">{tr('Upazila / Union', 'উপজেলা / ইউনিয়ন')}</span>
-            </button>
-          </div>
-        </div>
-      )}
-
-      {/* CITY CORPORATION FLOW */}
-      {effectiveAreaType === 'city-corporation' && (
-        <div className="space-y-3.5 p-3.5 sm:p-4 rounded-xl bg-[#FCF9F6] border border-[#E7DDD5]">
-          <div className="flex flex-col sm:flex-row sm:items-end gap-3">
-            <div className="flex-1 min-w-0">
-              <label className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 text-xs font-medium text-[#5A514D] mb-1">
-                <span>{tr('City Corporation *', 'সিটি কর্পোরেশন *')}</span>
-                {selectedCityCorpSummary && (
-                  <span className="text-[0.625rem] text-[#8E817A] tabular-nums">
-                    {num(selectedCityCorpSummary.wardCount)} {tr('wards', 'টি ওয়ার্ড')}
-                  </span>
-                )}
-              </label>
-              <Select
-                required
-                value={selectedCityCorpSummary?.id || ''}
-                onChange={(e) => handleCityCorpSelect(e.target.value)}
-                className="bg-white"
-              >
-                <option value="">
-                  {tr('Select City Corporation', 'সিটি কর্পোরেশন বেছে নিন')}
-                </option>
-                {cityCorpsInDistrict.map((cc) => (
-                  <option key={cc.id} value={cc.id}>
-                    {cc.name} ({cc.shortTag}) — {cc.bn}
-                  </option>
-                ))}
-              </Select>
-            </div>
-          </div>
-
-          {/* Quick search any area inside this City Corporation */}
-          {selectedCityCorpDetail && (
-            <div className="relative">
-              <div className="relative flex items-center">
-                <Search className="w-4 h-4 sm:w-3.5 sm:h-3.5 text-[#8E817A] absolute left-3 pointer-events-none" />
-                <input
-                  type="text"
-                  value={areaSearch}
-                  onChange={(e) => setAreaSearch(e.target.value)}
-                  placeholder={tr(
-                    `Search area in ${selectedCityCorpDetail.shortTag} (e.g. Banani, Mirpur, Dhanmondi)…`,
-                    `${selectedCityCorpDetail.shortTag}-এর এলাকা খুঁজুন (যেমন: বনানী, মিরপুর, ধানমন্ডি)…`
-                  )}
-                  className="w-full min-w-0 pl-9 pr-9 py-2.5 sm:py-2 text-base sm:text-xs bg-white border border-[#E7DDD5] rounded-xl text-[#231F20] placeholder:text-[#9A8E88] focus:border-[#B86B77] transition-colors"
-                />
-                {areaSearch && (
-                  <button
-                    type="button"
-                    onClick={() => setAreaSearch('')}
-                    aria-label={tr('Clear area search', 'খোঁজ মুছুন')}
-                    className="absolute right-2.5 p-1 text-[#8E817A] hover:text-[#231F20] cursor-pointer"
-                  >
-                    <X className="w-3.5 h-3.5" />
-                  </button>
-                )}
-              </div>
-              {areaSearch.trim() && (
-                <div className="absolute z-20 left-0 right-0 mt-1 max-h-56 overflow-y-auto bg-white border border-[#E7DDD5] rounded-xl shadow-lg divide-y divide-[#F4EDE7]">
-                  {areaSearchMatches.length === 0 ? (
-                    <p className="px-3.5 py-2.5 text-xs text-[#6F6561]">
-                      {tr(
-                        'No match found. Choose the ward below, or write the area in Full Address.',
-                        'মিল পাওয়া যায়নি। নিচ থেকে ওয়ার্ড বেছে নিন, অথবা পূর্ণ ঠিকানার ঘরে এলাকার নাম লিখুন।'
-                      )}
-                    </p>
-                  ) : (
-                    areaSearchMatches.map((m, idx) => (
-                      <button
-                        key={`${m.ward}-${m.areaEn}-${idx}`}
-                        type="button"
-                        onClick={() => handlePickSearchArea(m)}
-                        className="w-full px-3.5 py-2.5 text-left hover:bg-[#FBF4F5] transition-colors flex items-center justify-between gap-2 cursor-pointer"
-                      >
-                        <span className="text-xs font-medium text-[#231F20] min-w-0 break-words">
-                          {bilingual(m.areaEn, m.areaBn)}
-                        </span>
-                        <span className="text-[0.625rem] font-semibold text-[#B86B77] bg-[#F7ECEE] px-2 py-0.5 rounded-md shrink-0 tabular-nums">
-                          {tr(`Ward ${m.ward}`, `ওয়ার্ড ${num(m.ward)}`)}
-                        </span>
-                      </button>
-                    ))
-                  )}
-                </div>
-              )}
-            </div>
-          )}
-
-          {/* Thana / Zone & Ward */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div className="min-w-0">
-              <label className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 text-xs font-medium text-[#5A514D] mb-1">
-                <span>{tr('Thana', 'থানা')}</span>
-                {selectedCityCorpDetail && (
-                  <span className="text-[0.625rem] text-[#8E817A] tabular-nums">
-                    {num(selectedCityCorpDetail.thanas.length)} {tr('thanas', 'টি থানা')}
-                  </span>
-                )}
-              </label>
-              <Select
-                value={delivery.thana || ''}
-                disabled={!selectedCityCorpDetail}
-                onChange={(e) => handleCcThanaSelect(e.target.value)}
-                className="bg-white"
-              >
-                <option value="">{tr('All Thanas / Select Thana', 'সব থানা / থানা বেছে নিন')}</option>
-                {selectedCityCorpDetail?.thanas.map((t) => (
-                  <option key={t} value={t}>
-                    {t}
-                  </option>
-                ))}
-              </Select>
-            </div>
-
-            <div className="min-w-0">
-              <label className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 text-xs font-medium text-[#5A514D] mb-1">
-                <span>{tr('Ward *', 'ওয়ার্ড *')}</span>
-                {visibleWards.length > 0 && (
-                  <span className="text-[0.625rem] text-[#8E817A] tabular-nums">
-                    {num(visibleWards.length)} {tr('wards', 'টি ওয়ার্ড')}
-                  </span>
-                )}
-              </label>
-              <Select
-                required
-                value={selectedWardObj ? String(selectedWardObj.ward) : ''}
-                disabled={!selectedCityCorpDetail}
-                onChange={(e) => handleCcWardSelect(e.target.value)}
-                className="bg-white"
-              >
-                <option value="">
-                  {!selectedCityCorpDetail
-                    ? tr('Loading wards…', 'ওয়ার্ড লোড হচ্ছে…')
-                    : tr('Select Ward', 'ওয়ার্ড বেছে নিন')}
-                </option>
-                {visibleWards.map((w) => (
-                  <option key={w.ward} value={String(w.ward)}>
-                    {w.label}
-                  </option>
-                ))}
-              </Select>
-            </div>
-          </div>
-
-          {/* Area / Mahalla / Place Name inside selected Ward */}
-          <div className="min-w-0">
-            <label className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 text-xs font-medium text-[#5A514D] mb-1">
-              <span>{tr('Area / Place Name *', 'এলাকা / মহল্লা *')}</span>
-              {selectedWardObj && (
-                <span className="text-[0.625rem] text-[#8E817A] tabular-nums shrink-0">
-                  {num(selectedWardObj.areas.length)} {tr('places', 'টি স্থান')}
-                </span>
-              )}
-            </label>
-            <Select
-              required={!customAreaMode}
-              disabled={!selectedWardObj}
-              value={
-                customAreaMode
-                  ? OTHER_AREA_VALUE
-                  : selectedWardObj?.areas.some((a) => a[0] === delivery.area)
-                  ? delivery.area
-                  : ''
-              }
-              onChange={(e) => handleCcAreaSelect(e.target.value)}
-              className="bg-white"
-            >
-              <option value="">
-                {!selectedWardObj
-                  ? tr('Select a Ward first', 'প্রথমে ওয়ার্ড বেছে নিন')
-                  : tr(
-                      `Select Area in Ward ${selectedWardObj.ward}`,
-                      `ওয়ার্ড ${num(selectedWardObj.ward)}-এর এলাকা বেছে নিন`
-                    )}
-              </option>
-              {selectedWardObj?.areas.map(([en, bn], idx) => (
-                <option key={`${en}-${idx}`} value={en}>
-                  {bilingual(en, bn)}
-                </option>
-              ))}
-              {selectedWardObj && (
-                <option value={OTHER_AREA_VALUE}>
-                  {tr('Other area (write it in Full Address below)', 'অন্য এলাকা (নিচে পূর্ণ ঠিকানায় লিখুন)')}
-                </option>
-              )}
-            </Select>
-            {selectedWardObj && (
-              <p className="mt-1.5 text-[0.6875rem] text-[#6F6561] leading-snug break-words">
-                <span className="font-medium text-[#5A514D]">
-                  {tr(`Ward ${selectedWardObj.ward}:`, `ওয়ার্ড ${num(selectedWardObj.ward)}:`)}
-                </span>{' '}
-                {selectedWardObj.areas
-                  .slice(0, 6)
-                  .map(([en, bn]) => (bn ? `${en} (${bn})` : en))
-                  .join(' · ')}
-                {selectedWardObj.areas.length > 6
-                  ? tr(
-                      ` · ${selectedWardObj.areas.length - 6} more`,
-                      ` · আরও ${num(selectedWardObj.areas.length - 6)}টি`
-                    )
-                  : ''}
-              </p>
-            )}
-          </div>
-        </div>
-      )}
-
-      {/* UPAZILA / THANA -> UNION -> WARD FLOW */}
-      {effectiveAreaType === 'upazila' && (
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-3 p-3.5 sm:p-4 rounded-xl bg-[#FCF9F6] border border-[#E7DDD5] min-w-0">
+      {/* Thana / Upazila: the choice decides City Corporation or Union by itself */}
+      {selectedDistrict && (
+        <div className="space-y-3.5 p-3.5 sm:p-4 rounded-xl bg-[#FCF9F6] border border-[#E7DDD5] min-w-0">
           <div className="min-w-0">
             <label className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 text-xs font-medium text-[#5A514D] mb-1">
               <span>{tr('Thana / Upazila *', 'থানা / উপজেলা *')}</span>
-              {upazilasInDistrict.length > 0 && (
-                <span className="text-[0.625rem] text-[#8E817A] tabular-nums shrink-0">
-                  {num(upazilasInDistrict.length)}
-                </span>
-              )}
             </label>
             <Select
               required
-              value={selectedUpazila?.id || ''}
-              disabled={!selectedDistrict || upazilasInDistrict.length === 0}
-              onChange={(e) => handleUpazilaSelect(e.target.value)}
-              className="bg-white"
-            >
-              <option value="">{tr('Select Thana / Upazila', 'থানা / উপজেলা বেছে নিন')}</option>
-              {upazilasInDistrict.map((u) => (
-                <option key={u.id} value={u.id}>
-                  {bilingual(u.name, u.bn)}
-                </option>
-              ))}
-            </Select>
-          </div>
-
-          <div className="min-w-0">
-            <label className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 text-xs font-medium text-[#5A514D] mb-1">
-              <span>{tr('Union / Pourashava *', 'ইউনিয়ন / পৌরসভা *')}</span>
-              {selectedUpazila && unionsMap && (
-                <span className="text-[0.625rem] text-[#8E817A] tabular-nums shrink-0">
-                  {num(unionsInUpazila.length)} {tr('unions', 'টি ইউনিয়ন')}
-                </span>
-              )}
-            </label>
-            <Select
-              required
-              value={
-                delivery.union && /pourashava$/i.test(delivery.union)
-                  ? POURASHAVA_VALUE
-                  : delivery.union || ''
-              }
-              disabled={!selectedUpazila || !unionsMap}
-              onChange={(e) => handleUnionSelect(e.target.value)}
+              value={thanaValue}
+              disabled={!thanaReady}
+              onChange={(e) => handleThanaSelect(e.target.value)}
               className="bg-white"
             >
               <option value="">
-                {!selectedUpazila
-                  ? tr('Select Thana first', 'প্রথমে থানা বেছে নিন')
-                  : !unionsMap
-                  ? tr('Loading unions…', 'ইউনিয়ন লোড হচ্ছে…')
-                  : tr('Select Union', 'ইউনিয়ন বেছে নিন')}
+                {!thanaReady
+                  ? tr('Loading thanas…', 'থানা লোড হচ্ছে…')
+                  : tr('Select Thana / Upazila', 'থানা / উপজেলা বেছে নিন')}
               </option>
-              {unionsInUpazila.map(([en, bn], idx) => (
-                <option key={`${en}-${idx}`} value={en}>
-                  {bilingual(en, bn)}
+              {hasCityCorp && cityCorpsMap
+                ? cityCorpsInDistrict.map((cc) => {
+                    const detail = cityCorpsMap[cc.id];
+                    if (!detail) return null;
+                    return (
+                      <optgroup key={cc.id} label={`${cc.name} — ${cc.bn}`}>
+                        {detail.thanas.map((t) => (
+                          <option key={`${cc.id}-${t}`} value={`${CC_PREFIX}${cc.id}:${t}`}>
+                            {t}
+                          </option>
+                        ))}
+                      </optgroup>
+                    );
+                  })
+                : null}
+              {hasCityCorp ? (
+                <optgroup label={tr('Upazila (outside the City Corporation)', 'উপজেলা (সিটি কর্পোরেশনের বাইরে)')}>
+                  {upazilasInDistrict.map((u) => (
+                    <option key={u.id} value={`${UP_PREFIX}${u.id}`}>
+                      {bilingual(u.name, u.bn)}
+                    </option>
+                  ))}
+                </optgroup>
+              ) : (
+                upazilasInDistrict.map((u) => (
+                  <option key={u.id} value={`${UP_PREFIX}${u.id}`}>
+                    {bilingual(u.name, u.bn)}
+                  </option>
+                ))
+              )}
+            </Select>
+          </div>
+
+          {/* Auto-detected area type: shown, never edited */}
+          {areaType && (thanaValue || !hasCityCorp) && (
+            <div
+              className="flex items-center gap-2.5 px-3 py-2.5 rounded-xl bg-[#F4EDE7] border border-[#E7DDD5] min-w-0"
+              aria-live="polite"
+            >
+              {areaType === 'city-corporation' ? (
+                <Building2 className="w-4 h-4 shrink-0 text-[#B86B77]" />
+              ) : (
+                <Trees className="w-4 h-4 shrink-0 text-[#6F6561]" />
+              )}
+              <div className="min-w-0 flex-1">
+                <p className="text-[0.625rem] uppercase tracking-wide text-[#8E817A]">
+                  {areaType === 'city-corporation'
+                    ? tr('City Corporation', 'সিটি কর্পোরেশন')
+                    : tr('Area type', 'এলাকার ধরন')}
+                </p>
+                <p className="text-xs sm:text-sm font-semibold text-[#231F20] break-words">
+                  {areaType === 'city-corporation'
+                    ? selectedCityCorpSummary
+                      ? `${selectedCityCorpSummary.name} (${selectedCityCorpSummary.bn})`
+                      : delivery.cityCorporation
+                    : tr('Upazila / Union', 'উপজেলা / ইউনিয়ন')}
+                </p>
+              </div>
+              <Lock
+                className="w-3.5 h-3.5 shrink-0 text-[#8E817A]"
+                aria-label={tr('Set automatically from the thana', 'থানা থেকে নিজে থেকেই ঠিক হয়েছে')}
+              />
+            </div>
+          )}
+
+          {/* City Corporation: area / place name, with suggestions from the list */}
+          {areaType === 'city-corporation' && thanaValue && (
+            <div className="min-w-0">
+              <label className="block text-xs font-medium text-[#5A514D] mb-1">
+                {tr('Area / Place Name *', 'এলাকা / মহল্লা *')}
+              </label>
+              <Input
+                required
+                type="text"
+                list={areaListId}
+                value={delivery.area || ''}
+                onChange={(e) => onChange({ area: e.target.value })}
+                placeholder={tr('Start typing, e.g. Banani, Mirpur 10', 'লিখতে শুরু করুন, যেমন: বনানী, মিরপুর ১০')}
+                className="bg-white"
+              />
+              <datalist id={areaListId}>
+                {areaSuggestions.map(([en, bn]) => (
+                  <option key={en} value={en}>
+                    {bn || undefined}
+                  </option>
+                ))}
+              </datalist>
+            </div>
+          )}
+
+          {/* Upazila: union / pourashava */}
+          {areaType === 'upazila' && selectedUpazila && (
+            <div className="min-w-0">
+              <label className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 text-xs font-medium text-[#5A514D] mb-1">
+                <span>{tr('Union / Pourashava *', 'ইউনিয়ন / পৌরসভা *')}</span>
+                {unionsMap && (
+                  <span className="text-[0.625rem] text-[#8E817A] tabular-nums shrink-0">
+                    {num(unionsInUpazila.length)} {tr('unions', 'টি ইউনিয়ন')}
+                  </span>
+                )}
+              </label>
+              <Select
+                required
+                value={
+                  delivery.union && /pourashava$/i.test(delivery.union) ? POURASHAVA_VALUE : delivery.union || ''
+                }
+                disabled={!unionsMap}
+                onChange={(e) => handleUnionSelect(e.target.value)}
+                className="bg-white"
+              >
+                <option value="">
+                  {!unionsMap ? tr('Loading unions…', 'ইউনিয়ন লোড হচ্ছে…') : tr('Select Union', 'ইউনিয়ন বেছে নিন')}
                 </option>
-              ))}
-              {selectedUpazila && (
+                {unionsInUpazila.map(([en, bn], idx) => (
+                  <option key={`${en}-${idx}`} value={en}>
+                    {bilingual(en, bn)}
+                  </option>
+                ))}
                 <option value={POURASHAVA_VALUE}>
                   {selectedUpazila.name} Pourashava / Municipality (পৌরসভা)
                 </option>
-              )}
-            </Select>
-          </div>
-
-          <div className="min-w-0">
-            <label className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 text-xs font-medium text-[#5A514D] mb-1">
-              <span>{tr('Ward *', 'ওয়ার্ড *')}</span>
-              <span className="text-[0.625rem] text-[#8E817A] tabular-nums shrink-0">{tr('1–9', '১–৯')}</span>
-            </label>
-            <Select
-              required
-              value={delivery.ward || ''}
-              disabled={!delivery.union}
-              onChange={(e) => onChange({ ward: e.target.value })}
-              className="bg-white"
-            >
-              <option value="">
-                {!delivery.union
-                  ? tr('Select Union first', 'প্রথমে ইউনিয়ন বেছে নিন')
-                  : tr('Select Ward', 'ওয়ার্ড বেছে নিন')}
-              </option>
-              {UNION_WARD_NUMBERS.map((wNum) => (
-                <option key={wNum} value={`Ward ${wNum}`}>
-                  Ward {wNum} (ওয়ার্ড {toBnNumber(wNum)})
-                </option>
-              ))}
-            </Select>
-            <p className="mt-1 text-[0.625rem] text-[#8E817A] leading-tight break-words">
-              {tr(
-                'Union wards are numbered 1 to 9. Write the village or para in Full Address.',
-                'ইউনিয়নের ওয়ার্ড ১ থেকে ৯ পর্যন্ত। গ্রাম বা পাড়ার নাম পূর্ণ ঠিকানায় লিখুন।'
-              )}
-            </p>
-          </div>
+              </Select>
+            </div>
+          )}
         </div>
       )}
 
-      {/* Exact Location & Postal Code */}
-      <div className="grid grid-cols-1 sm:grid-cols-12 gap-3.5">
-        <div className="sm:col-span-8 min-w-0">
-          <label className="block text-xs font-medium text-[#5A514D] mb-1">
-            {tr(
-              'Full Address (house, road, village, landmark) *',
-              'পূর্ণ ঠিকানা (বাসা, রোড, গ্রাম, পরিচিত জায়গা) *'
-            )}
-          </label>
-          <Input
-            required
-            type="text"
-            autoComplete="street-address"
-            value={delivery.recipientAddress}
-            onChange={(e) => onChange({ recipientAddress: e.target.value })}
-            placeholder={
-              effectiveAreaType === 'city-corporation'
-                ? tr('e.g. House 12, Road 5, Block C, Flat 4B', 'যেমন: বাসা ১২, রোড ৫, ব্লক সি, ফ্ল্যাট ৪বি')
-                : tr('e.g. village name, bazar / para, house or landmark', 'যেমন: গ্রামের নাম, বাজার / পাড়া, বাড়ি বা পরিচিত জায়গা')
-            }
-          />
-        </div>
-        <div className="sm:col-span-4 min-w-0">
-          <label className="block text-xs font-medium text-[#5A514D] mb-1">
-            {tr('Postal Code', 'পোস্ট কোড')}{' '}
-            <span className="font-normal text-[#8E817A]">
-              ({tr('Optional', 'ঐচ্ছিক')})
-            </span>
-          </label>
-          <Input
-            type="text"
-            inputMode="numeric"
-            value={delivery.postalCode}
-            maxLength={4}
-            autoComplete="postal-code"
-            onChange={(e) => onChange({ postalCode: e.target.value.replace(/\D/g, '').slice(0, 4) })}
-          />
-        </div>
+      {/* Full address */}
+      <div className="min-w-0">
+        <label className="block text-xs font-medium text-[#5A514D] mb-1">
+          {tr('Full Address (house, road, village, landmark) *', 'পূর্ণ ঠিকানা (বাসা, রোড, গ্রাম, পরিচিত জায়গা) *')}
+        </label>
+        <Input
+          required
+          type="text"
+          autoComplete="street-address"
+          value={delivery.recipientAddress}
+          onChange={(e) => onChange({ recipientAddress: e.target.value })}
+          placeholder={
+            areaType === 'city-corporation'
+              ? tr('e.g. House 12, Road 5, Block C, Flat 4B', 'যেমন: বাসা ১২, রোড ৫, ব্লক সি, ফ্ল্যাট ৪বি')
+              : tr('e.g. village name, bazar / para, house or landmark', 'যেমন: গ্রামের নাম, বাজার / পাড়া, বাড়ি বা পরিচিত জায়গা')
+          }
+        />
       </div>
 
-      {/* Live Address Preview */}
       {fullPreview && (
         <div className="flex items-start gap-2 px-3 py-2.5 rounded-xl bg-[#FAF6F2] border border-[#E7DDD5] text-xs text-[#5A514D] min-w-0">
           <MapPin className="w-3.5 h-3.5 text-[#B86B77] shrink-0 mt-0.5" />
           <p className="leading-relaxed break-words min-w-0">
-            <span className="font-semibold text-[#231F20]">
-              {tr('Delivery to: ', 'ডেলিভারি ঠিকানা: ')}
-            </span>
+            <span className="font-semibold text-[#231F20]">{tr('Delivery to: ', 'ডেলিভারি ঠিকানা: ')}</span>
             {fullPreview}
           </p>
         </div>
