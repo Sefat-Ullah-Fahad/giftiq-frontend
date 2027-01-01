@@ -12,6 +12,7 @@ import {
   MapPin,
   ShieldAlert,
   ShoppingBag,
+  Truck,
   User,
 } from 'lucide-react';
 import { useStore } from '@/context/StoreContext';
@@ -925,125 +926,107 @@ export function CheckoutView() {
                 </button>
               </div>
 
-              <div className="space-y-4">
-                <h2 className="font-display text-lg sm:text-xl font-semibold text-[#231F20]">
-                  {isGiftOrder
-                    ? tr('Recipient Details', 'প্রাপকের তথ্য')
-                    : tr('Delivery Details', 'ডেলিভারি তথ্য')}
-                </h2>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                  <div className="min-w-0">
-                    <label className="block text-xs font-medium text-[#5A514D] mb-1">
-                      {isGiftOrder
-                        ? tr('Recipient Name *', 'প্রাপকের নাম *')
-                        : tr('Full Name *', 'পুরো নাম *')}
-                    </label>
-                    <Input
-                      required
-                      type="text"
-                      autoComplete="name"
-                      value={delivery.recipientName}
-                      onChange={(e) => setDelivery({ ...delivery, recipientName: e.target.value })}
-                      placeholder={tr('Enter full name', 'পুরো নাম লিখুন')}
-                    />
-                  </div>
-                  <div className="min-w-0">
-                    <label className="block text-xs font-medium text-[#5A514D] mb-1">
-                      {isGiftOrder
-                        ? tr('Recipient Mobile Number *', 'প্রাপকের মোবাইল নম্বর *')
-                        : tr('Mobile Number *', 'মোবাইল নম্বর *')}
-                    </label>
-                    <Input
-                      required
-                      type="tel"
-                      inputMode="numeric"
-                      autoComplete="tel-national"
-                      maxLength={11}
-                      value={delivery.recipientPhone}
-                      onChange={(e) => setDelivery({ ...delivery, recipientPhone: toBdMobileInput(e.target.value) })}
-                      placeholder="01XXXXXXXXX"
-                    />
+              <div className="space-y-6">
+                {/* 1. Who receives it */}
+                <div className="space-y-3">
+                  <CheckoutSectionTitle
+                    n={1}
+                    title={isGiftOrder ? tr('Who is it for?', 'কাকে পাঠাবেন?') : tr('Your details', 'আপনার তথ্য')}
+                    hint={
+                      isGiftOrder
+                        ? tr('The delivery person will call this number.', 'ডেলিভারির সময় এই নম্বরে ফোন করা হবে।')
+                        : tr('We will call this number at delivery.', 'ডেলিভারির সময় এই নম্বরে ফোন করা হবে।')
+                    }
+                  />
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                    <div className="min-w-0">
+                      <label className="block text-xs font-medium text-[#5A514D] mb-1">
+                        {isGiftOrder ? tr('Recipient name *', 'প্রাপকের নাম *') : tr('Full name *', 'পুরো নাম *')}
+                      </label>
+                      <Input
+                        required
+                        type="text"
+                        autoComplete="name"
+                        value={delivery.recipientName}
+                        onChange={(e) => setDelivery({ ...delivery, recipientName: e.target.value })}
+                        placeholder={tr('Full name', 'পুরো নাম')}
+                      />
+                    </div>
+                    <div className="min-w-0">
+                      <label className="block text-xs font-medium text-[#5A514D] mb-1">
+                        {isGiftOrder ? tr('Recipient mobile *', 'প্রাপকের মোবাইল *') : tr('Mobile number *', 'মোবাইল নম্বর *')}
+                      </label>
+                      <Input
+                        required
+                        type="tel"
+                        inputMode="numeric"
+                        autoComplete="tel-national"
+                        maxLength={11}
+                        value={delivery.recipientPhone}
+                        onChange={(e) => setDelivery({ ...delivery, recipientPhone: toBdMobileInput(e.target.value) })}
+                        placeholder="01XXXXXXXXX"
+                      />
+                    </div>
                   </div>
                 </div>
 
-                <div className="pt-1 min-w-0">
-                  <p className="text-xs font-semibold text-[#5A514D] mb-2">
-                    {tr(
-                      'Delivery Address (anywhere in Bangladesh)',
-                      'ডেলিভারি ঠিকানা (বাংলাদেশের যেকোনো জায়গায়)'
-                    )}
-                  </p>
+                {/* 2. Where it goes */}
+                <div className="space-y-3 pt-5 border-t border-[#F0E8E1] min-w-0">
+                  <CheckoutSectionTitle
+                    n={2}
+                    title={tr('Delivery address', 'ডেলিভারি ঠিকানা')}
+                    hint={tr('We deliver anywhere in Bangladesh.', 'সারা বাংলাদেশে ডেলিভারি দেওয়া হয়।')}
+                  />
                   <BangladeshLocationSelector delivery={delivery} onChange={handleLocationPatch} />
-                </div>
 
-                {/* Delivery zone: worked out from the address above, shown but not selectable */}
-                <div className="grid grid-cols-1 min-[380px]:grid-cols-2 gap-2.5 pt-1" aria-live="polite">
-                  {[
-                    {
-                      key: 'inside-dhaka' as const,
-                      label: tr('Inside Dhaka', 'ঢাকার ভেতরে'),
-                      charge: catalog.delivery.insideDhakaCharge,
-                      eta: catalog.delivery.estimatedInsideDhaka,
-                    },
-                    {
-                      key: 'outside-dhaka' as const,
-                      label: tr('Outside Dhaka', 'ঢাকার বাইরে'),
-                      charge: catalog.delivery.outsideDhakaCharge,
-                      eta: catalog.delivery.estimatedOutsideDhaka,
-                    },
-                  ].map((opt) => {
-                    const active = detectedZone === opt.key;
-                    return (
-                      <div
-                        key={opt.key}
-                        aria-current={active ? 'true' : undefined}
-                        className={`min-w-0 flex items-center justify-between gap-2 p-3 sm:p-3.5 rounded-xl border text-left transition-colors ${
-                          active
-                            ? 'bg-[#FBF4F5] border-[#B86B77] ring-1 ring-[#B86B77]/20'
-                            : zoneSelected
-                            ? 'bg-white border-[#E7DDD5] opacity-50'
-                            : 'bg-white border-[#E7DDD5]'
-                        }`}
-                      >
+                  {/* Delivery charge: follows the address, never picked by hand */}
+                  <div
+                    aria-live="polite"
+                    className={`flex items-center justify-between gap-3 px-3.5 py-3 rounded-xl border min-w-0 ${
+                      zoneSelected ? 'bg-[#FBF4F5] border-[#E9CDD2]' : 'bg-[#FAF6F2] border-dashed border-[#E0D4CA]'
+                    }`}
+                  >
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <Truck className={`w-4 h-4 shrink-0 ${zoneSelected ? 'text-[#B86B77]' : 'text-[#A3958D]'}`} />
+                      {zoneSelected ? (
                         <div className="min-w-0">
-                          <p className="flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-[#231F20]">
-                            {active && <Check className="w-3.5 h-3.5 shrink-0 text-[#B86B77]" />}
-                            {opt.label}
+                          <p className="text-xs sm:text-sm font-semibold text-[#231F20]">
+                            {tr('Delivery charge', 'ডেলিভারি চার্জ')} ·{' '}
+                            {detectedZone === 'inside-dhaka' ? tr('Inside Dhaka', 'ঢাকার ভেতরে') : tr('Outside Dhaka', 'ঢাকার বাইরে')}
                           </p>
-                          <p className="text-[0.6875rem] text-[#6F6561] leading-snug">{opt.eta}</p>
+                          {(detectedZone === 'inside-dhaka' ? catalog.delivery.estimatedInsideDhaka : catalog.delivery.estimatedOutsideDhaka) && (
+                            <p className="text-[0.6875rem] text-[#6F6561] leading-snug">
+                              {tr('Arrives in', 'পৌঁছাতে সময়')} {detectedZone === 'inside-dhaka' ? catalog.delivery.estimatedInsideDhaka : catalog.delivery.estimatedOutsideDhaka}
+                            </p>
+                          )}
                         </div>
-                        <PriceText
-                          amount={opt.key === 'inside-dhaka' && isFreeDhaka ? 0 : opt.charge}
-                          size="sm"
-                          freeLabel={tr('Free', 'ফ্রি')}
-                          className="shrink-0"
-                        />
-                      </div>
-                    );
-                  })}
-                </div>
-                <p className="-mt-1 text-[0.6875rem] text-[#8E817A] leading-snug">
-                  {zoneSelected
-                    ? tr(
-                        'Set automatically from the address above.',
-                        'উপরের ঠিকানা দেখে নিজে থেকেই ঠিক হয়েছে।'
-                      )
-                    : tr(
-                        'Choose the district and thana above; the delivery charge will be set from it.',
-                        'উপরে জেলা ও থানা বেছে নিন, সেই অনুযায়ী ডেলিভারি চার্জ ঠিক হবে।'
+                      ) : (
+                        <p className="text-xs text-[#6F6561] leading-snug">
+                          {tr(
+                            'The delivery charge appears once you pick the thana.',
+                            'থানা বাছাই করলে ডেলিভারি চার্জ দেখাবে।'
+                          )}
+                        </p>
                       )}
-                </p>
+                    </div>
+                    {zoneSelected && (
+                      <PriceText amount={deliveryCharge} size="sm" freeLabel={tr('Free', 'ফ্রি')} className="shrink-0" />
+                    )}
+                  </div>
+                </div>
 
+                {/* 3. Sender, for gifts */}
                 {isGiftOrder && (
-                  <div className="pt-4 border-t border-[#F0E8E1] space-y-3">
-                    <p className="text-xs font-semibold text-[#5A514D]">
-                      {tr('Your Details (Sender)', 'আপনার তথ্য (প্রেরক)')}
-                    </p>
+                  <div className="space-y-3 pt-5 border-t border-[#F0E8E1]">
+                    <CheckoutSectionTitle
+                      n={3}
+                      title={tr('From you', 'আপনার তথ্য (প্রেরক)')}
+                      hint={tr('So we can reach you about the order.', 'অর্ডার নিয়ে দরকার হলে আপনাকে জানানোর জন্য।')}
+                    />
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                       <div className="min-w-0">
                         <label className="block text-xs font-medium text-[#5A514D] mb-1">
-                          {tr('Sender Name *', 'প্রেরকের নাম *')}
+                          {tr('Your name *', 'আপনার নাম *')}
                         </label>
                         <Input
                           required={isGiftOrder}
@@ -1055,7 +1038,7 @@ export function CheckoutView() {
                       </div>
                       <div className="min-w-0">
                         <label className="block text-xs font-medium text-[#5A514D] mb-1">
-                          {tr('Sender Mobile Number *', 'প্রেরকের মোবাইল নম্বর *')}
+                          {tr('Your mobile *', 'আপনার মোবাইল *')}
                         </label>
                         <Input
                           required={isGiftOrder}
@@ -1479,6 +1462,20 @@ export function CheckoutView() {
             </Button>
           )}
         </div>
+      </div>
+    </div>
+  );
+}
+
+function CheckoutSectionTitle({ n, title, hint }: { n: number; title: string; hint?: string }) {
+  return (
+    <div className="flex items-start gap-2.5">
+      <span className="mt-0.5 w-6 h-6 shrink-0 rounded-full bg-[#231F20] text-white text-[0.6875rem] font-semibold inline-flex items-center justify-center tabular-nums">
+        {n}
+      </span>
+      <div className="min-w-0">
+        <h2 className="font-display text-base sm:text-lg font-semibold text-[#231F20] leading-tight">{title}</h2>
+        {hint && <p className="mt-0.5 text-[0.75rem] text-[#6F6561] leading-snug">{hint}</p>}
       </div>
     </div>
   );

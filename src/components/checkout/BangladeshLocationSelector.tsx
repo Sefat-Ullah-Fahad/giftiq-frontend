@@ -46,7 +46,7 @@ export function BangladeshLocationSelector({
   delivery,
   onChange,
 }: BangladeshLocationSelectorProps) {
-  const { tr, num } = useLanguage();
+  const { tr } = useLanguage();
   const [core, setCore] = useState<BdGeoCore | null>(null);
   const [unionsMap, setUnionsMap] = useState<Record<string, BdAreaTuple[]> | null>(null);
   const [cityCorpsMap, setCityCorpsMap] = useState<Record<string, BdCityCorpDetail> | null>(null);
@@ -270,13 +270,8 @@ export function BangladeshLocationSelector({
       {/* Division & District */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
         <div className="min-w-0">
-          <label className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 text-xs font-medium text-[#5A514D] mb-1">
+          <label className="block text-xs font-medium text-[#5A514D] mb-1">
             <span>{tr('Division *', 'বিভাগ *')}</span>
-            {core && (
-              <span className="text-[0.625rem] text-[#8E817A] tabular-nums">
-                {num(core.divisions.length)} {tr('divisions', 'টি বিভাগ')}
-              </span>
-            )}
           </label>
           <Select
             required
@@ -297,13 +292,8 @@ export function BangladeshLocationSelector({
         </div>
 
         <div className="min-w-0">
-          <label className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 text-xs font-medium text-[#5A514D] mb-1">
+          <label className="block text-xs font-medium text-[#5A514D] mb-1">
             <span>{tr('District *', 'জেলা *')}</span>
-            {districtsInDivision.length > 0 && (
-              <span className="text-[0.625rem] text-[#8E817A] tabular-nums">
-                {num(districtsInDivision.length)} {tr('districts', 'টি জেলা')}
-              </span>
-            )}
           </label>
           <Select
             required
@@ -330,7 +320,7 @@ export function BangladeshLocationSelector({
       {selectedDistrict && (
         <div className="space-y-3.5 p-3.5 sm:p-4 rounded-xl bg-[#FCF9F6] border border-[#E7DDD5] min-w-0">
           <div className="min-w-0">
-            <label className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 text-xs font-medium text-[#5A514D] mb-1">
+            <label className="block text-xs font-medium text-[#5A514D] mb-1">
               <span>{tr('Thana / Upazila *', 'থানা / উপজেলা *')}</span>
             </label>
             <Select
@@ -438,13 +428,8 @@ export function BangladeshLocationSelector({
           {/* Upazila: union / pourashava */}
           {areaType === 'upazila' && selectedUpazila && (
             <div className="min-w-0">
-              <label className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 text-xs font-medium text-[#5A514D] mb-1">
+              <label className="block text-xs font-medium text-[#5A514D] mb-1">
                 <span>{tr('Union / Pourashava *', 'ইউনিয়ন / পৌরসভা *')}</span>
-                {unionsMap && (
-                  <span className="text-[0.625rem] text-[#8E817A] tabular-nums shrink-0">
-                    {num(unionsInUpazila.length)} {tr('unions', 'টি ইউনিয়ন')}
-                  </span>
-                )}
               </label>
               <Select
                 required
@@ -475,7 +460,12 @@ export function BangladeshLocationSelector({
       {/* Full address */}
       <div className="min-w-0">
         <label className="block text-xs font-medium text-[#5A514D] mb-1">
-          {tr('Full Address (house, road, village, landmark) *', 'পূর্ণ ঠিকানা (বাসা, রোড, গ্রাম, পরিচিত জায়গা) *')}
+          {tr('Full address *', 'পূর্ণ ঠিকানা *')}
+          <span className="ml-1 font-normal text-[#8E817A]">
+            {areaType === 'city-corporation'
+              ? tr('— house, road, block, flat', '— বাসা, রোড, ব্লক, ফ্ল্যাট')
+              : tr('— village, para, bazar or a landmark', '— গ্রাম, পাড়া, বাজার বা পরিচিত জায়গা')}
+          </span>
         </label>
         <Input
           required
