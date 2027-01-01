@@ -53,6 +53,7 @@ import { AdminTabSkeleton, type AdminSkeletonKind } from '@/components/admin/Adm
 import { isSyntheticPhoneEmail } from '@/lib/avatar';
 import { formatBDT, formatDate } from '@/lib/format';
 import { NotificationBell } from '@/components/NotificationBell';
+import { UserAvatar } from '@/components/UserAvatar';
 import { NOTIFICATIONS_EVENT } from '@/lib/notificationText';
 import type {
   AppNotification,
@@ -820,9 +821,12 @@ export function AdminView() {
         </nav>
 
         <div className="p-3 border-t border-[#1E293B] space-y-1.5 shrink-0">
-          <div className="px-3 py-2">
-            <p className="text-xs font-semibold text-white truncate">{user.name}</p>
-            <p className="text-[0.6875rem] text-[#94A3B8] truncate">{user.email}</p>
+          <div className="px-3 py-2 flex items-center gap-2.5 min-w-0">
+            <UserAvatar name={user.name} avatarUrl={user.avatarUrl} size="sm" className="ring-1 ring-[#334155]" />
+            <div className="min-w-0">
+              <p className="text-xs font-semibold text-white truncate">{user.name}</p>
+              <p className="text-[0.6875rem] text-[#94A3B8] truncate">{user.email}</p>
+            </div>
           </div>
           <Link
             href="/"
@@ -1323,10 +1327,15 @@ export function AdminView() {
                         return (
                           <tr key={u.id} className="hover:bg-[#F8FAFC]">
                             <td className="py-3 px-4">
-                              <p className="font-medium text-[#0F172A]">{u.name}</p>
-                              <p className="text-[0.6875rem] text-[#94A3B8]">
-                                {formatDate(u.createdAt)}
-                              </p>
+                              <div className="flex items-center gap-3 min-w-0">
+                                <UserAvatar name={u.name} avatarUrl={u.avatarUrl} size="md" className="ring-1 ring-[#E2E8F0]" />
+                                <div className="min-w-0">
+                                  <p className="font-medium text-[#0F172A] truncate">{u.name}</p>
+                                  <p className="text-[0.6875rem] text-[#94A3B8]">
+                                    {formatDate(u.createdAt)}
+                                  </p>
+                                </div>
+                              </div>
                             </td>
                             <td className="py-3 px-3 text-xs text-[#475569]">
                               {cleanEmail && <p>{cleanEmail}</p>}
