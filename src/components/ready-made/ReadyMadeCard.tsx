@@ -7,6 +7,7 @@ import { findProductAndVariant } from '@/lib/format';
 import { getWrappingPaperStyle, ProductArtwork } from '@/components/VisualAsset';
 import { Button, PriceText } from '@/components/ui';
 import { useLanguage } from '@/context/LanguageContext';
+import { optimizedImage } from '@/lib/imageUrl';
 
 interface ReadyMadeCardProps {
   edition: ReadyMadeBox;
@@ -48,7 +49,7 @@ export const ReadyMadeCard = memo(function ReadyMadeCard({
       >
         {showCustomImage ? (
           <img
-            src={rm.image}
+            src={optimizedImage(rm.image, 900)}
             alt={rm.name}
             loading="lazy"
             decoding="async"
@@ -60,7 +61,7 @@ export const ReadyMadeCard = memo(function ReadyMadeCard({
           <>
             {paper?.image && (
               <img
-                src={paper.image}
+                src={optimizedImage(paper.image, 700)}
                 alt={paper.name}
                 loading="lazy"
                 decoding="async"
@@ -85,7 +86,7 @@ export const ReadyMadeCard = memo(function ReadyMadeCard({
             </div>
             {bow?.image && (
               <img
-                src={bow.image}
+                src={optimizedImage(bow.image, 200)}
                 alt={bow.name}
                 loading="lazy"
                 decoding="async"

@@ -9,6 +9,7 @@ import { ProductArtwork } from '@/components/VisualAsset';
 import { sanitizeImageUrl } from '@/lib/safeUrl';
 import type { CartEntry, CatalogSnapshot } from '@/types';
 import { Button, Card, CatalogPending, EmptyState, IconButton, Input, PriceText, QuantityStepper } from '@/components/ui';
+import { optimizedImage } from '@/lib/imageUrl';
 
 export function CartView() {
   const {
@@ -360,7 +361,7 @@ function CartThumb({ entry, catalog }: { entry: CartEntry; catalog: CatalogSnaps
     <div className={`${frame} bg-[#FBF5F3]`}>
       {src && !failed ? (
         <img
-          src={src}
+          src={optimizedImage(src, 320)}
           alt={entry.title}
           loading="lazy"
           decoding="async"

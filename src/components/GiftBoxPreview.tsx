@@ -7,6 +7,7 @@ import { findProductAndVariant } from '../lib/format';
 import { enabledFixedSteps } from '../lib/builderSteps';
 import { useLanguage } from '../context/LanguageContext';
 import { BowSvg, getBoxColors, ProductArtwork } from './VisualAsset';
+import { optimizedImage } from '@/lib/imageUrl';
 
 interface GiftBoxPreviewProps {
   config: GiftBoxConfig;
@@ -132,7 +133,7 @@ export function GiftBoxPreview({ config, catalog, compact = false }: GiftBoxPrev
                 <>
                   {box.image ? (
                     <img
-                      src={box.image}
+                      src={optimizedImage(box.image, 900)}
                       alt={box.name}
                       referrerPolicy="no-referrer"
                       onError={(e) => {
@@ -165,7 +166,7 @@ export function GiftBoxPreview({ config, catalog, compact = false }: GiftBoxPrev
                 <>
                   {paper.image ? (
                     <img
-                      src={paper.image}
+                      src={optimizedImage(paper.image, 900)}
                       alt={paper.name}
                       referrerPolicy="no-referrer"
                       onError={(e) => {
@@ -195,7 +196,7 @@ export function GiftBoxPreview({ config, catalog, compact = false }: GiftBoxPrev
                       {box.image && (
                         <span className="w-3 h-3 rounded-[2px] overflow-hidden shrink-0 border border-white/40">
                           <img
-                            src={box.image}
+                            src={optimizedImage(box.image, 900)}
                             alt=""
                             referrerPolicy="no-referrer"
                             onError={(e) => {
@@ -307,7 +308,7 @@ export function GiftBoxPreview({ config, catalog, compact = false }: GiftBoxPrev
             {/* Subtle real box photo peek along the frame */}
             {box?.image && (
               <img
-                src={box.image}
+                src={optimizedImage(box.image, 900)}
                 alt=""
                 aria-hidden="true"
                 referrerPolicy="no-referrer"

@@ -23,7 +23,8 @@ import { isValidBdMobile, toBdMobileInput } from '@/lib/phone';
 import { AuthPanel } from '@/components/auth/AuthPanel';
 import { BangladeshLocationSelector } from '@/components/checkout/BangladeshLocationSelector';
 import { BrandBackdrop } from '@/components/BrandBackdrop';
-import type { DeliveryInfo, Order } from '@/types';
+import type { CartEntry, DeliveryInfo, Order } from '@/types';
+import { trackEcommerce, type AnalyticsItem } from '@/lib/analytics';
 import { Button, CatalogPending, Input, PageLoader, PriceText, Textarea } from '@/components/ui';
 
 type CheckoutStep = 1 | 2 | 3;
@@ -91,6 +92,14 @@ export function CheckoutView() {
     return null;
   })();
   const zoneSelected = detectedZone !== null;
+
+  // GA4: checkout opened with something in the bag (sent once per visit to this page).
+  const checkoutTrackedRef = useRef(false);
+  useEffect(() => {
+    if (checkoutTrackedRef.current || cart.length === 0) return;
+    checkoutTrackedRef.current = true;
+    trackEcommerce('begin_checkout', cart.map(cartEntryToAnalyticsItem));
+  }, [cart]);
 
   useEffect(() => {
     const defaultDate = new Date(Date.now() + 86400000 * 2).toISOString().slice(0, 10);
@@ -560,6 +569,12 @@ export function CheckoutView() {
         delivery: finalDelivery,
         paymentMethod: 'cod',
         couponCode: appliedCoupon?.code || null,
+      });
+      trackEcommerce('purchase', cart.map(cartEntryToAnalyticsItem), {
+        transaction_id: order.orderNumber,
+        value: order.grandTotal,
+        shipping: order.deliveryCharge,
+        coupon: appliedCoupon?.code || undefined,
       });
       setPlacedOrder(order);
       setLastOrderNumber(order.orderNumber);
@@ -1504,4 +1519,15 @@ function CheckoutSectionTitle({ n, title, hint }: { n: number; title: string; hi
       </div>
     </div>
   );
+}
+
+function cartEntryToAnalyticsItem(entry: CartEntry): AnalyticsItem {
+  return {
+    item_id: entry.productId || entry.readyMadeId || entry.giftConfig?.boxId || entry.id,
+    item_name: entry.title,
+    item_category:
+      entry.type === 'custom-box' ? 'Custom Gift Box' : entry.type === 'ready-made' ? 'Ready-Made Box' : undefined,
+    price: entry.unitPrice,
+    quantity: entry.quantity,
+  };
 }

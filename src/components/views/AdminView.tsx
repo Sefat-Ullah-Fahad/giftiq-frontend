@@ -93,7 +93,7 @@ const ORDER_STATUSES: OrderStatus[] = [
   'Cancelled',
 ];
 
-const LOGO_SRC = '/assets/aistudio/Gemini_Generated_Image__18_-Photoroom_cdb80805.png';
+const LOGO_SRC = '/assets/aistudio/logo-240.webp';
 
 export function AdminView() {
   const { user, authReady, catalog, login, loginWithGoogle, logout, refreshCatalog, navigate, notify } =

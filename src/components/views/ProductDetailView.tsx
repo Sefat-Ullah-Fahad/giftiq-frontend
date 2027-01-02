@@ -21,6 +21,7 @@ import { WishlistButton } from '@/components/WishlistButton';
 import { Button, CatalogPending, PriceText, QuantityStepper } from '@/components/ui';
 import { buildBuilderSteps, findCategoryStep } from '@/lib/builderSteps';
 import { useLanguage } from '@/context/LanguageContext';
+import { trackEcommerce } from '@/lib/analytics';
 
 export function ProductDetailView({ slug }: { slug: string }) {
   const {
@@ -36,9 +37,8 @@ export function ProductDetailView({ slug }: { slug: string }) {
   const { user } = useStore();
 
   const product = useMemo(
-    () =>
-      catalog?.products.find((p) => p.slug === slug && p.isAvailable) ||
-      catalog?.products.find((p) => p.isAvailable),
+    // Only this exact product; never a different one in its place.
+    () => catalog?.products.find((p) => p.slug === slug && p.isAvailable),
     [catalog, slug]
   );
 
@@ -52,6 +52,23 @@ export function ProductDetailView({ slug }: { slug: string }) {
     }
   }, [product?.id]);
 
+  // GA4: product page viewed (once per product).
+  useEffect(() => {
+    if (!product) return;
+    const v = product.variants[0];
+    trackEcommerce('view_item', [
+      {
+        item_id: product.id,
+        item_name: product.name,
+        item_category: product.category,
+        item_variant: v?.label,
+        price: v?.price ?? product.basePrice,
+        quantity: 1,
+      },
+    ]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [product?.id]);
+
   const handleAddToCartRelated = useCallback(
     (p: Parameters<typeof addProductToCart>[0], vid: string) => addProductToCart(p, vid, 1),
     [addProductToCart]
@@ -63,7 +80,24 @@ export function ProductDetailView({ slug }: { slug: string }) {
   );
 
   if (!catalog) return <CatalogPending />;
-  if (!product) return null;
+  if (!product) {
+    return (
+      <div className="max-w-xl mx-auto px-4 py-20 text-center">
+        <h1 className="font-display text-2xl sm:text-3xl font-semibold text-[#231F20]">
+          {tr('This product is not available', 'এই পণ্যটি এখন পাওয়া যাচ্ছে না')}
+        </h1>
+        <p className="mt-2 text-sm text-[#6F6561]">
+          {tr('It may have been removed. Have a look at our other gifts.', 'এটি সরিয়ে নেওয়া হয়ে থাকতে পারে। আমাদের অন্য উপহারগুলো দেখুন।')}
+        </p>
+        <Link
+          href="/products"
+          className="mt-6 inline-flex px-6 py-3 text-sm font-semibold text-white bg-[#B86B77] hover:bg-[#9F5561] rounded-lg transition-colors"
+        >
+          {tr('See all products', 'সব পণ্য দেখুন')}
+        </Link>
+      </div>
+    );
+  }
 
   const activeVariant = product.variants.find((v) => v.id === variantId) || product.variants[0];
   const category = catalog.categories.find((c) => c.slug === product.category);
@@ -153,13 +187,12 @@ export function ProductDetailView({ slug }: { slug: string }) {
         <ChevronRight className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
         <Link href="/products" className="hover:text-[#231F20] transition-colors shrink-0">{tr('Products', 'প্রোডাক্ট')}</Link>
         <ChevronRight className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-        <button
-          type="button"
-          onClick={() => navigate('shop', { category: product.category })}
-          className="hover:text-[#231F20] transition-colors cursor-pointer truncate"
+        <Link
+          href={`/products?category=${encodeURIComponent(product.category)}`}
+          className="hover:text-[#231F20] transition-colors truncate"
         >
           {categoryLabel}
-        </button>
+        </Link>
       </nav>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-10 items-start">

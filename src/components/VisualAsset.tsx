@@ -10,6 +10,7 @@ import {
   WrappingPaper,
 } from '../types';
 import { sanitizeCssUrl, sanitizeImageUrl } from '@/lib/safeUrl';
+import { optimizedImage } from '@/lib/imageUrl';
 
 /**
  * Generates crisp CSS background styles for every wrapping paper pattern
@@ -161,7 +162,7 @@ export function BoxVisual({ box, className = 'w-full h-36' }: { box: GiftBoxItem
       {photoSrc && !imgFailed ? (
         <>
           <img
-            src={photoSrc}
+            src={optimizedImage(photoSrc, 500)}
             alt={`${box.name} ${box.dimensions}`}
             loading="lazy"
             decoding="async"
@@ -353,7 +354,7 @@ export function ProductArtwork({
   if (safeProductImage && !imgFailed) {
     return (
       <img
-        src={safeProductImage}
+        src={optimizedImage(safeProductImage, 600)}
         alt={product.name}
         referrerPolicy="no-referrer"
         loading="lazy"

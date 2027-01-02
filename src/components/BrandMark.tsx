@@ -10,7 +10,7 @@ export interface BrandMarkProps {
   className?: string;
 }
 
-const LOGO_SRC = '/assets/aistudio/Gemini_Generated_Image__18_-Photoroom_cdb80805.png';
+const LOGO_SRC = '/assets/aistudio/logo-240.webp';
 
 const SIZE_CLASSES: Record<NonNullable<BrandMarkProps['size']>, string> = {
   sm: 'w-8 h-8',

@@ -16,9 +16,16 @@ const authDomain = process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN
 
 // Content-Security-Policy: only our own scripts, our API and Firebase sign-in may run or be called.
 // Next.js needs inline scripts for hydration ('unsafe-inline'); dev mode also needs 'unsafe-eval'.
+// Google Analytics is allowed only when it is switched on (NEXT_PUBLIC_GA_MEASUREMENT_ID).
+const gaEnabled = Boolean(process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID?.trim());
+const gaScript = gaEnabled ? ' https://www.googletagmanager.com' : '';
+const gaConnect = gaEnabled
+  ? 'https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com'
+  : '';
+
 const csp = [
   "default-src 'self'",
-  `script-src 'self' 'unsafe-inline' https://apis.google.com${isDev ? " 'unsafe-eval'" : ''}`,
+  `script-src 'self' 'unsafe-inline' https://apis.google.com${gaScript}${isDev ? " 'unsafe-eval'" : ''}`,
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob: https:",
   "font-src 'self' data:",
@@ -29,6 +36,7 @@ const csp = [
     'https://securetoken.googleapis.com',
     'https://www.googleapis.com',
     'https://firebaseinstallations.googleapis.com',
+    gaConnect,
     // Dev only: the hot-reload websocket. The API origin above comes from NEXT_PUBLIC_API_URL.
     isDev ? 'ws:' : '',
   ]

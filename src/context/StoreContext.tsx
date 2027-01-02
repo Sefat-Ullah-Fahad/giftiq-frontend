@@ -2,7 +2,7 @@
 
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
-import { api, CATALOG_CHANGED_CHANNEL } from '@/lib/api';
+import { api, CATALOG_CHANGED_CHANNEL, withGiftsInsideBox } from '@/lib/api';
 import { confirmDialog } from '@/components/ui/ConfirmDialog';
 import { useLanguage } from '@/context/LanguageContext';
 import { toBnDigits } from '@/lib/i18n';
@@ -15,6 +15,7 @@ import {
 } from '@/lib/capacityEngine';
 import { calculateGiftBoxPrice, createEmptyGiftBox } from '@/lib/format';
 import { enabledFixedSteps } from '@/lib/builderSteps';
+import { trackEcommerce } from '@/lib/analytics';
 import type {
   CartEntry,
   CatalogSnapshot,
@@ -229,7 +230,13 @@ function pathnameToRoute(pathname: string): PageRoute {
   return 'home';
 }
 
-export function StoreProvider({ children }: { children: React.ReactNode }) {
+export function StoreProvider({
+  children,
+  initialCatalog = null,
+}: {
+  children: React.ReactNode;
+  initialCatalog?: CatalogSnapshot | null;
+}) {
   const { tr, num, lang } = useLanguage();
   // Effects that load data read the current language from here, so switching language does not re-run them
   const trRef = useRef(tr);
@@ -239,8 +246,11 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const pathname = usePathname() || '/';
 
-  const [catalog, setCatalog] = useState<CatalogSnapshot | null>(null);
-  const [loading, setLoading] = useState(true);
+  // Starts from the catalog the server already fetched (if any); the browser still refreshes it on mount.
+  const [catalog, setCatalog] = useState<CatalogSnapshot | null>(() =>
+    initialCatalog ? withGiftsInsideBox(initialCatalog) : null
+  );
+  const [loading, setLoading] = useState(!initialCatalog);
   const [error, setError] = useState<string | null>(null);
 
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
@@ -310,6 +320,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
 
   // The last catalog as JSON: a refresh that brings nothing new does not re-render the site.
   const catalogJsonRef = useRef<string>('');
+  // The catalog the server sent counts as already loaded: an identical refresh then changes nothing.
+  const initialCatalogRef = useRef(initialCatalog);
   const refreshCatalog = useCallback(async () => {
     try {
       const data = await api.getCatalog();
@@ -332,6 +344,9 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
 
   // Load the catalog and the signed-in user from the backend on mount
   useEffect(() => {
+    if (!catalogJsonRef.current && initialCatalogRef.current) {
+      catalogJsonRef.current = JSON.stringify(withGiftsInsideBox(initialCatalogRef.current));
+    }
     refreshCatalog();
 
     if (!isFirebaseConfigured) {
@@ -770,6 +785,9 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       };
       // No success message: the builder opens the bag (or checkout) right after this.
       setCart((prev) => [entry, ...prev]);
+      trackEcommerce('add_to_cart', [
+        { item_id: `custom-${config.boxId}`, item_name: title, item_category: 'Custom Gift Box', price: entry.unitPrice, quantity: 1 },
+      ]);
     },
     [catalog, notify, tr]
   );
@@ -793,6 +811,9 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
           ...prev,
         ];
       });
+      trackEcommerce('add_to_cart', [
+        { item_id: box.id, item_name: box.name, item_category: 'Ready-Made Box', price: box.price, quantity: 1 },
+      ]);
       notify(tr(`${box.name} is in your bag.`, `${box.name} ব্যাগে যোগ হয়েছে।`), 'success', {
         title: tr('Added to bag', 'ব্যাগে যোগ হয়েছে'),
       });
@@ -824,6 +845,16 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
           ...prev,
         ];
       });
+      trackEcommerce('add_to_cart', [
+        {
+          item_id: product.id,
+          item_name: product.name,
+          item_category: product.category,
+          item_variant: variant.label,
+          price: variant.price,
+          quantity: Math.max(1, Math.min(50, qty)),
+        },
+      ]);
       notify(tr(`${product.name} is in your bag.`, `${product.name} ব্যাগে যোগ হয়েছে।`), 'success', {
         title: tr('Added to bag', 'ব্যাগে যোগ হয়েছে'),
       });

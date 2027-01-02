@@ -51,7 +51,7 @@ function requireApiBaseUrl(): string {
  * Gifts always sit inside the box and take up its space. The "internal packaging / filler" switch
  * only decides that for packaging add-ons (categories in the Extras step), so it is ignored elsewhere.
  */
-function withGiftsInsideBox(catalog: CatalogSnapshot): CatalogSnapshot {
+export function withGiftsInsideBox(catalog: CatalogSnapshot): CatalogSnapshot {
   const extras = new Set(catalog.categories.filter((c) => builderRoleOf(c) === 'extras').map((c) => c.slug));
   return {
     ...catalog,

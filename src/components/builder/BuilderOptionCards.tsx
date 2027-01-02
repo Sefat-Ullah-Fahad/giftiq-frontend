@@ -6,6 +6,7 @@ import type { BowStyle, CardDesign, RibbonColor, RibbonType, WrappingPaper } fro
 import { getWrappingPaperStyle } from '@/components/VisualAsset';
 import { PriceText } from '@/components/ui';
 import { useLanguage } from '@/context/LanguageContext';
+import { optimizedImage } from '@/lib/imageUrl';
 
 export const WrapPaperCard = memo(function WrapPaperCard({
   paper,
@@ -33,7 +34,7 @@ export const WrapPaperCard = memo(function WrapPaperCard({
       >
         {paper.image && (
           <img
-            src={paper.image}
+            src={optimizedImage(paper.image, 400)}
             alt={paper.name}
             loading="lazy"
             referrerPolicy="no-referrer"
@@ -88,7 +89,7 @@ export const RibbonTypeCard = memo(function RibbonTypeCard({
       <div className="flex items-center gap-3 min-w-0">
         {ribbon.image && (
           <img
-            src={ribbon.image}
+            src={optimizedImage(ribbon.image, 400)}
             alt={ribbon.name}
             loading="lazy"
             referrerPolicy="no-referrer"
@@ -167,7 +168,7 @@ export const BowStyleCard = memo(function BowStyleCard({
       <div className="relative w-full aspect-[4/3] bg-[#F5EFEA] overflow-hidden border-b border-[#E7DDD5]/70">
         {bow.image && (
           <img
-            src={bow.image}
+            src={optimizedImage(bow.image, 400)}
             alt={bow.name}
             loading="lazy"
             referrerPolicy="no-referrer"
@@ -239,7 +240,7 @@ export const CardDesignOption = memo(function CardDesignOption({
       >
         {card.image && !imgFailed ? (
           <img
-            src={card.image}
+            src={optimizedImage(card.image, 400)}
             alt={card.name}
             loading="lazy"
             referrerPolicy="no-referrer"

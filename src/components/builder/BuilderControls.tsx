@@ -26,6 +26,7 @@ import { formatDimsCm, formatWeight, type BoxUpgradeOption } from '@/lib/capacit
 import type { GiftBoxItem } from '@/types';
 import type { BuilderStepDef } from '@/lib/builderSteps';
 import { Button, HorizontalScrollRow, PriceText } from '@/components/ui';
+import { optimizedImage } from '@/lib/imageUrl';
 
 export type { BuilderStepDef } from '@/lib/builderSteps';
 
@@ -377,7 +378,7 @@ export const BoxFullModal = memo(function BoxFullModal({
                       className="w-full flex flex-wrap sm:flex-nowrap items-center gap-2.5 sm:gap-3 p-2.5 rounded-xl border border-[#E7DDD5] hover:border-[#B86B77] hover:bg-[#FCF7F7] transition-all text-left cursor-pointer"
                     >
                       <img
-                        src={opt.box.image}
+                        src={optimizedImage(opt.box.image, 120)}
                         alt={opt.box.name}
                         className="w-12 h-12 rounded-lg object-cover border border-[#EFE7DF] shrink-0"
                       />

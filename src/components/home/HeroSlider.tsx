@@ -8,22 +8,22 @@ import { Button } from '@/components/ui';
 
 const HERO_SLIDES = [
   {
-    src: '/assets/aistudio/Gemini_Generated_Image__15__1efd3b79.jpeg',
+    src: '/assets/aistudio/Gemini_Generated_Image__15__1efd3b79.webp',
     alt: 'Open blush pink magnetic gift box with chocolates, perfume, silk pouch, pearl earrings, and note card',
     objectPosition: '68% center',
   },
   {
-    src: '/assets/aistudio/Gemini_Generated_Image__16__3f3c74f9.jpeg',
+    src: '/assets/aistudio/Gemini_Generated_Image__16__3f3c74f9.webp',
     alt: 'Bespoke gift wrapping table with botanical paper rolls, satin ribbon spools, brass scissors, and ribboned boxes',
     objectPosition: '68% center',
   },
   {
-    src: '/assets/aistudio/Gemini_Generated_Image__17__8269ea0e.jpeg',
+    src: '/assets/aistudio/Gemini_Generated_Image__17__8269ea0e.webp',
     alt: 'Round blush hatbox gift hamper with roses, jewelry, wax-sealed card, perfume, and dark chocolates',
     objectPosition: '70% center',
   },
   {
-    src: '/assets/aistudio/Gemini_Generated_Image__14__345ea952.jpeg',
+    src: '/assets/aistudio/Gemini_Generated_Image__14__345ea952.webp',
     alt: 'Blush keepsake box with artisan truffles, pearl necklace, mini perfumes, and stacked ribboned gift boxes',
     objectPosition: '68% center',
   },

@@ -9,6 +9,7 @@ import { Header } from '@/components/Header';
 import { Footer } from '@/components/Footer';
 import { MobileBottomNav } from '@/components/MobileBottomNav';
 import { BusyIndicator, ConfirmHost, ToastStack } from '@/components/ui';
+import type { CatalogSnapshot } from '@/types';
 
 function ShellLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname() || '/';
@@ -39,10 +40,17 @@ function ShellLayout({ children }: { children: React.ReactNode }) {
   );
 }
 
-export function AppShell({ children }: { children: React.ReactNode }) {
+export function AppShell({
+  children,
+  initialCatalog = null,
+}: {
+  children: React.ReactNode;
+  /** Catalog fetched on the server, so the first HTML already holds the products (good for search engines). */
+  initialCatalog?: CatalogSnapshot | null;
+}) {
   return (
     <LanguageProvider>
-      <StoreProvider>
+      <StoreProvider initialCatalog={initialCatalog}>
         <NotificationProvider>
           <ShellLayout>{children}</ShellLayout>
         </NotificationProvider>
