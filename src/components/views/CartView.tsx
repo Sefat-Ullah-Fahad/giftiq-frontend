@@ -1,12 +1,13 @@
 'use client';
 
 import React, { useState } from 'react';
-import { ArrowRight, Mail, Minus, ShoppingBag, Tag, Trash2, X } from 'lucide-react';
+import { ArrowRight, Gift, Mail, Minus, ShoppingBag, Tag, Trash2, X } from 'lucide-react';
 import { useStore } from '@/context/StoreContext';
 import { useLanguage } from '@/context/LanguageContext';
 import { findProductAndVariant } from '@/lib/format';
-import { GiftBoxPreview } from '@/components/GiftBoxPreview';
 import { ProductArtwork } from '@/components/VisualAsset';
+import { sanitizeImageUrl } from '@/lib/safeUrl';
+import type { CartEntry, CatalogSnapshot } from '@/types';
 import { Button, Card, CatalogPending, EmptyState, IconButton, Input, PriceText, QuantityStepper } from '@/components/ui';
 
 export function CartView() {
@@ -97,18 +98,8 @@ export function CartView() {
 
             return (
               <Card key={entry.id} padded>
-                <div className="flex flex-col sm:flex-row gap-4 sm:gap-5">
-                  {isCustom && entry.giftConfig ? (
-                    <div className="w-full sm:w-60 md:w-64 shrink-0 min-w-0">
-                      <GiftBoxPreview config={entry.giftConfig} catalog={catalog} compact />
-                    </div>
-                  ) : (
-                    <div className="sm:w-32 h-24 shrink-0 rounded-xl bg-[#F4EDE7] border border-[#E7DDD5] flex items-center justify-center text-xs font-display text-[#6F6561] text-center px-2">
-                      {entry.type === 'ready-made'
-                        ? tr('Ready-Made Box', 'রেডি-মেড বক্স')
-                        : tr('Single Gift', 'আলাদা গিফট')}
-                    </div>
-                  )}
+                <div className="flex flex-row gap-3.5 sm:gap-5">
+                  <CartThumb entry={entry} catalog={catalog} />
 
                   <div className="flex-1 min-w-0">
                     <div className="flex items-start justify-between gap-4">
@@ -120,7 +111,7 @@ export function CartView() {
                             ? tr('Ready-Made Gift Box', 'রেডি-মেড গিফট বক্স')
                             : tr('Single Gift', 'আলাদা গিফট')}
                         </p>
-                        <h2 className="mt-0.5 font-display text-xl font-semibold text-[#231F20] break-words">
+                        <h2 className="mt-0.5 font-display text-base min-[400px]:text-lg sm:text-xl font-semibold text-[#231F20] break-words leading-snug">
                           {entry.title}
                         </h2>
                         {isCustom && (
@@ -150,6 +141,8 @@ export function CartView() {
                       <PriceText amount={entry.unitPrice * entry.quantity} size="lg" />
                     </div>
 
+                  </div>
+                </div>
                     {/* What is inside the box: always shown, no click needed */}
                     {isCustom && entry.giftConfig && (() => {
                       const cfg = entry.giftConfig;
@@ -162,7 +155,7 @@ export function CartView() {
                       const message = cfg.messageCard.message?.trim();
                       if (rows.length === 0 && !message) return null;
                       return (
-                        <div className="mt-4 rounded-xl bg-[#FAF6F2] border border-[#EFE5DD] p-3 sm:p-4">
+                        <div className="mt-4 sm:ml-[8.25rem] rounded-xl bg-[#FAF6F2] border border-[#EFE5DD] p-3 sm:p-4">
                           {rows.length > 0 && (
                             <>
                               <p className="text-xs font-semibold text-[#231F20]">
@@ -228,8 +221,6 @@ export function CartView() {
                         </div>
                       );
                     })()}
-                  </div>
-                </div>
               </Card>
             );
           })}
@@ -333,6 +324,60 @@ export function CartView() {
           </Button>
         </div>
       </div>
+    </div>
+  );
+}
+
+/**
+ * One picture per bag line, always the same square size: the product photo for a single gift,
+ * the ready-made box photo, or the chosen box photo for a custom box.
+ */
+function CartThumb({ entry, catalog }: { entry: CartEntry; catalog: CatalogSnapshot }) {
+  const [failed, setFailed] = useState(false);
+  const frame =
+    'relative w-20 h-20 min-[400px]:w-24 min-[400px]:h-24 sm:w-28 sm:h-28 shrink-0 rounded-2xl overflow-hidden bg-white border border-[#EDE3DD]';
+
+  if (entry.type === 'single-product' && entry.productId) {
+    const product = catalog.products.find((p) => p.id === entry.productId);
+    if (product) {
+      return (
+        <div className={frame}>
+          <ProductArtwork product={product} fit="contain" className="w-full h-full !p-1.5" />
+        </div>
+      );
+    }
+  }
+
+  const readyMade = entry.type === 'ready-made' ? catalog.readyMadeBoxes.find((r) => r.id === entry.readyMadeId) : null;
+  const boxId = entry.giftConfig?.boxId || readyMade?.boxId;
+  const box = boxId ? catalog.boxes.find((b) => b.id === boxId) : null;
+  const src = sanitizeImageUrl(readyMade?.image) || sanitizeImageUrl(box?.image);
+  const itemCount = entry.giftConfig
+    ? entry.giftConfig.selectedProducts.reduce((sum, it) => sum + it.quantity, 0)
+    : 0;
+
+  return (
+    <div className={`${frame} bg-[#FBF5F3]`}>
+      {src && !failed ? (
+        <img
+          src={src}
+          alt={entry.title}
+          loading="lazy"
+          decoding="async"
+          referrerPolicy="no-referrer"
+          onError={() => setFailed(true)}
+          className="w-full h-full object-cover"
+        />
+      ) : (
+        <span className="w-full h-full flex items-center justify-center text-[#C99AA2]">
+          <Gift className="w-8 h-8" strokeWidth={1.5} aria-hidden="true" />
+        </span>
+      )}
+      {itemCount > 0 && (
+        <span className="absolute bottom-1.5 right-1.5 rounded-full bg-[#231F20]/80 px-1.5 py-0.5 text-[0.625rem] font-semibold text-white tabular-nums">
+          {itemCount}
+        </span>
+      )}
     </div>
   );
 }

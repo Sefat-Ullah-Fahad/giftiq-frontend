@@ -1,7 +1,7 @@
 'use client';
 
 import React, { memo, useEffect, useState } from 'react';
-import { ShoppingBag, SlidersHorizontal } from 'lucide-react';
+import { ShoppingBag, Zap } from 'lucide-react';
 import type { CatalogSnapshot, ReadyMadeBox } from '@/types';
 import { findProductAndVariant } from '@/lib/format';
 import { getWrappingPaperStyle, ProductArtwork } from '@/components/VisualAsset';
@@ -12,8 +12,8 @@ interface ReadyMadeCardProps {
   edition: ReadyMadeBox;
   catalog: CatalogSnapshot;
   showContents?: boolean;
-  customizeLabel?: string;
-  onCustomize: (edition: ReadyMadeBox) => void;
+  // Ready-made boxes are fixed: shoppers can only add them as they are.
+  onAddToBag: (edition: ReadyMadeBox) => void;
   onOrderNow: (edition: ReadyMadeBox) => void;
 }
 
@@ -21,8 +21,7 @@ export const ReadyMadeCard = memo(function ReadyMadeCard({
   edition: rm,
   catalog,
   showContents = false,
-  customizeLabel = 'Customize',
-  onCustomize,
+  onAddToBag,
   onOrderNow,
 }: ReadyMadeCardProps) {
   const { tr, num } = useLanguage();
@@ -115,7 +114,7 @@ export const ReadyMadeCard = memo(function ReadyMadeCard({
         </h3>
         <p className="mt-2 text-sm sm:text-[0.9375rem] text-[#6F6561] leading-[1.6] flex-1 break-words">{rm.description}</p>
 
-        {showContents && (
+        {showContents && rm.items.length > 0 && (
           <div className="mt-4 pt-4 border-t border-[#F0E8E1] space-y-1">
             <p className="type-label font-semibold text-[#5A514D] mb-1.5">
               {tr('What’s inside:', 'ভেতরে যা আছে:')}
@@ -142,22 +141,18 @@ export const ReadyMadeCard = memo(function ReadyMadeCard({
               variant="outline"
               size="sm"
               fullWidth
-              onClick={() => onCustomize(rm)}
-              leftIcon={showContents ? <SlidersHorizontal className="w-3.5 h-3.5" /> : undefined}
+              onClick={() => onAddToBag(rm)}
+              leftIcon={<ShoppingBag className="w-3.5 h-3.5" />}
               className="py-2.5"
             >
-              {customizeLabel === 'Edit'
-                ? tr('Edit', 'বদলে নিন')
-                : customizeLabel === 'Customize'
-                ? tr('Customize', 'কাস্টমাইজ')
-                : customizeLabel}
+              {tr('Add to Bag', 'ব্যাগে যোগ করুন')}
             </Button>
             <Button
               variant="primary"
               size="sm"
               fullWidth
               onClick={() => onOrderNow(rm)}
-              leftIcon={showContents ? <ShoppingBag className="w-3.5 h-3.5" /> : undefined}
+              leftIcon={<Zap className="w-3.5 h-3.5" />}
               className="py-2.5"
             >
               {tr('Order Now', 'অর্ডার করুন')}

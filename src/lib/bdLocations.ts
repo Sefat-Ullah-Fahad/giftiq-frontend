@@ -57,9 +57,6 @@ export interface BdCityCorpDetail {
   wards: BdCityCorpWard[];
 }
 
-// [thana, postOffice, postcode, upazilaId, cityCorpId]
-export type BdPostcodeTuple = [string, string, string, string, string];
-
 export const UNION_WARD_NUMBERS = [1, 2, 3, 4, 5, 6, 7, 8, 9] as const;
 
 export const BN_DIGITS: Record<string, string> = {
@@ -82,7 +79,6 @@ export function toBnNumber(n: number | string): string {
 let corePromise: Promise<BdGeoCore> | null = null;
 let unionsPromise: Promise<Record<string, BdAreaTuple[]>> | null = null;
 let cityCorpsPromise: Promise<Record<string, BdCityCorpDetail>> | null = null;
-let postcodesPromise: Promise<Record<string, BdPostcodeTuple[]>> | null = null;
 
 export function loadBdGeoCore(): Promise<BdGeoCore> {
   if (!corePromise) {
@@ -112,59 +108,6 @@ export function loadBdCityCorps(): Promise<Record<string, BdCityCorpDetail>> {
     });
   }
   return cityCorpsPromise;
-}
-
-export function loadBdPostcodes(): Promise<Record<string, BdPostcodeTuple[]>> {
-  if (!postcodesPromise) {
-    postcodesPromise = fetch('/data/bd-postcodes.json').then((res) => {
-      if (!res.ok) throw new Error('Failed to load postal codes.');
-      return res.json() as Promise<Record<string, BdPostcodeTuple[]>>;
-    });
-  }
-  return postcodesPromise;
-}
-
-export function findMatchingPostcode(
-  postcodes: BdPostcodeTuple[] | undefined,
-  opts: { upazilaId?: string; thana?: string; area?: string; cityCorpId?: string }
-): string | null {
-  if (!postcodes || postcodes.length === 0) return null;
-
-  if (opts.upazilaId) {
-    const byUpazila = postcodes.find((p) => p[3] === opts.upazilaId);
-    if (byUpazila) return byUpazila[2];
-  }
-
-  const areaLower = (opts.area || '').trim().toLowerCase();
-  const thanaLower = (opts.thana || '').trim().toLowerCase();
-
-  if (areaLower) {
-    const byArea = postcodes.find(
-      (p) =>
-        p[1].toLowerCase().includes(areaLower) ||
-        areaLower.includes(p[1].toLowerCase()) ||
-        (p[0] && areaLower.includes(p[0].toLowerCase()))
-    );
-    if (byArea) return byArea[2];
-  }
-
-  if (thanaLower) {
-    const byThana = postcodes.find(
-      (p) =>
-        p[0] &&
-        (p[0].toLowerCase() === thanaLower ||
-          p[0].toLowerCase().includes(thanaLower) ||
-          thanaLower.includes(p[0].toLowerCase()))
-    );
-    if (byThana) return byThana[2];
-  }
-
-  if (opts.cityCorpId) {
-    const byCc = postcodes.find((p) => p[4] === opts.cityCorpId);
-    if (byCc) return byCc[2];
-  }
-
-  return null;
 }
 
 export function isInsideDhakaCityCorp(cityCorpName?: string, districtName?: string): boolean {

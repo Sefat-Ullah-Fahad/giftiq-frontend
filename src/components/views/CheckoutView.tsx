@@ -22,6 +22,7 @@ import { formatFullDeliveryAddress, isInsideDhakaCityCorp } from '@/lib/bdLocati
 import { isValidBdMobile, toBdMobileInput } from '@/lib/phone';
 import { AuthPanel } from '@/components/auth/AuthPanel';
 import { BangladeshLocationSelector } from '@/components/checkout/BangladeshLocationSelector';
+import { BrandBackdrop } from '@/components/BrandBackdrop';
 import type { DeliveryInfo, Order } from '@/types';
 import { Button, CatalogPending, Input, PageLoader, PriceText, Textarea } from '@/components/ui';
 
@@ -49,7 +50,7 @@ export function CheckoutView() {
     notify,
     refreshCatalog,
   } = useStore();
-  const { tr, num, price } = useLanguage();
+  const { tr, num, price, lang } = useLanguage();
 
   const [orderType, setOrderType] = useState<OrderType | null>(null);
   const [step, setStep] = useState<CheckoutStep>(1);
@@ -135,7 +136,7 @@ export function CheckoutView() {
   if (placedOrder) {
     return (
       <div className="max-w-3xl mx-auto px-4 sm:px-6 py-8 sm:py-12 overflow-x-clip">
-        <div className="bg-white border border-[#E7DDD5] rounded-2xl p-5 sm:p-10 space-y-6 min-w-0">
+        <div className="bg-white/90 backdrop-blur-sm border border-[#EBDDD8] rounded-3xl shadow-[0_24px_50px_-36px_rgba(184,107,119,0.55)] p-5 sm:p-10 space-y-6 min-w-0">
           <div className="text-center">
             <CheckCircle2 className="w-12 h-12 mx-auto text-[#4F7D5B]" strokeWidth={1.6} />
             <p className="mt-4 text-xs font-medium uppercase tracking-wider text-[#9A5B13]">
@@ -600,15 +601,38 @@ export function CheckoutView() {
         : tr('Payment', 'পেমেন্ট'),
   }));
 
+  const heading =
+    step === 1
+      ? lang === 'bn'
+        ? { before: '', accent: 'অর্ডারটি', after: ' কার জন্য?' }
+        : { before: 'Who is this ', accent: 'order', after: ' for?' }
+      : step === 2
+      ? lang === 'bn'
+        ? { before: '', accent: 'ডেলিভারির তথ্য', after: ' দিন' }
+        : { before: 'Add your ', accent: 'delivery details', after: '' }
+      : lang === 'bn'
+      ? { before: 'মিলিয়ে দেখে ', accent: 'অর্ডার করুন', after: '' }
+      : { before: 'Review and ', accent: 'place your order', after: '' };
+
   return (
-    <div className="max-w-7xl mx-auto px-3.5 sm:px-6 lg:px-8 py-5 sm:py-10 pb-32 lg:pb-12 overflow-x-clip">
+    <div className="relative isolate">
+    <BrandBackdrop />
+    <div className="max-w-7xl mx-auto px-3.5 sm:px-6 lg:px-8 py-5 sm:py-8 pb-32 lg:pb-12 overflow-x-clip">
       {/* Header */}
-      <div className="pb-4 sm:pb-6 border-b border-[#E7DDD5] flex flex-col sm:flex-row sm:items-end justify-between gap-2">
+      <div className="pb-1 flex flex-col sm:flex-row sm:items-end justify-between gap-2">
         <div className="min-w-0">
-          <h1 className="font-display text-2xl min-[400px]:text-3xl sm:text-4xl font-semibold text-[#231F20]">
-            {tr('Checkout', 'চেকআউট')}
+          <p className="inline-flex items-center gap-2 rounded-full bg-white/80 border border-[#EBD3D7] pl-1 pr-3 py-1 text-xs xl:text-sm font-medium text-[#7A6A65] tabular-nums shadow-[0_6px_18px_-14px_rgba(184,107,119,0.8)]">
+            <span className="px-2 py-0.5 rounded-full bg-[#B86B77] text-white font-semibold">
+              {tr(`Step ${step} of 3`, `ধাপ ${num(step)} / ${num(3)}`)}
+            </span>
+            <span>{tr('Checkout', 'চেকআউট')}</span>
+          </p>
+          <h1 className="mt-3 font-display text-[1.625rem] min-[400px]:text-3xl sm:text-4xl xl:text-[2.75rem] font-semibold text-[#231F20] text-balance leading-[1.1]">
+            {heading.before}
+            <span className="text-[#B86B77]">{heading.accent}</span>
+            {heading.after}
           </h1>
-          <p className="text-xs sm:text-sm text-[#6F6561] mt-1">
+          <p className="text-sm xl:text-base text-[#6F6561] mt-2">
             {step === 1
               ? tr(
                   'First, tell us if this order is for you or a gift for someone.',
@@ -628,14 +652,14 @@ export function CheckoutView() {
         <button
           type="button"
           onClick={() => navigate('cart')}
-          className="text-xs font-medium text-[#B86B77] hover:underline self-start sm:self-auto cursor-pointer shrink-0 py-1"
+          className="inline-flex items-center gap-1 rounded-full bg-white/80 border border-[#EBD3D7] px-3 py-1.5 text-xs font-medium text-[#9F5561] hover:bg-white self-start sm:self-auto cursor-pointer shrink-0"
         >
           ← {tr('Back to Bag', 'ব্যাগে ফিরে যান')} ({num(totalItems)})
         </button>
       </div>
 
       {/* Collapsible Order Summary for Mobile & Tablet */}
-      <div className="mt-4 lg:hidden bg-white border border-[#E7DDD5] rounded-2xl overflow-hidden">
+      <div className="mt-4 lg:hidden bg-white/90 backdrop-blur-sm border border-[#EBDDD8] rounded-3xl shadow-[0_24px_50px_-36px_rgba(184,107,119,0.55)] overflow-hidden">
         <button
           type="button"
           onClick={() => setShowMobileSummary((prev) => !prev)}
@@ -732,20 +756,20 @@ export function CheckoutView() {
               type="button"
               onClick={() => goToStep(s.id)}
               aria-current={isCurrent ? 'step' : undefined}
-              className={`min-w-0 flex items-center justify-center sm:justify-start gap-1.5 sm:gap-2.5 px-2 sm:px-4 py-2.5 rounded-xl border text-left transition-all cursor-pointer ${
+              className={`min-w-0 flex items-center justify-center sm:justify-start gap-1.5 sm:gap-2.5 px-2 sm:px-4 py-2.5 sm:py-3 rounded-2xl border text-left transition-all cursor-pointer ${
                 isCurrent
-                  ? 'bg-[#231F20] border-[#231F20] text-white shadow-xs'
+                  ? 'bg-[#B86B77] border-[#B86B77] text-white shadow-[0_12px_24px_-14px_rgba(184,107,119,0.95)]'
                   : isCompleted
-                  ? 'bg-[#FBF4F5] border-[#DFBFC5] text-[#231F20] hover:border-[#B86B77]'
+                  ? 'bg-white/90 border-[#E8CCD1] text-[#231F20] hover:border-[#B86B77]'
                   : isLocked
-                  ? 'bg-[#FAF6F2] border-[#E7DDD5] text-[#9A8E88] hover:border-[#D9CCC1]'
-                  : 'bg-white border-[#E7DDD5] text-[#5A514D] hover:border-[#B86B77]'
+                  ? 'bg-white/60 border-[#EDE3DE] text-[#9A8E88] hover:border-[#D9CCC1]'
+                  : 'bg-white/90 border-[#EBDDD8] text-[#5A514D] hover:border-[#B86B77]'
               }`}
             >
               <span
                 className={`w-5 h-5 sm:w-6 sm:h-6 rounded-full flex items-center justify-center text-[0.6875rem] sm:text-xs font-semibold shrink-0 ${
                   isCurrent
-                    ? 'bg-white text-[#231F20]'
+                    ? 'bg-white text-[#B86B77]'
                     : isCompleted
                     ? 'bg-[#B86B77] text-white'
                     : 'bg-[#EFE8E1] text-[#6F6561]'
@@ -780,7 +804,7 @@ export function CheckoutView() {
 
           {/* STEP 1: MANDATORY ORDER TYPE SELECTION */}
           {step === 1 && (
-            <section className="bg-white border border-[#E7DDD5] rounded-2xl p-4 sm:p-7 space-y-5 min-w-0">
+            <section className="bg-white/90 backdrop-blur-sm border border-[#EBDDD8] rounded-3xl shadow-[0_24px_50px_-36px_rgba(184,107,119,0.55)] p-4 sm:p-7 space-y-5 min-w-0">
               <div className="space-y-1">
                 <p className="text-[0.6875rem] font-semibold uppercase tracking-wider text-[#B86B77]">
                   {tr('Step 1 of 3 · Required', 'ধাপ ১/৩ · আবশ্যক')}
@@ -899,7 +923,7 @@ export function CheckoutView() {
 
           {/* STEP 2: CONTACT & FULL BANGLADESH LOCATION */}
           {step === 2 && orderType && (
-            <section className="bg-white border border-[#E7DDD5] rounded-2xl p-4 sm:p-6 space-y-5 min-w-0">
+            <section className="bg-white/90 backdrop-blur-sm border border-[#EBDDD8] rounded-3xl shadow-[0_24px_50px_-36px_rgba(184,107,119,0.55)] p-4 sm:p-6 space-y-5 min-w-0">
               {/* Compact chosen Order Type bar */}
               <div className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl bg-[#FAF6F2] border border-[#E7DDD5]">
                 <div className="flex items-center gap-2 text-xs sm:text-sm font-medium text-[#231F20] min-w-0">
@@ -1141,7 +1165,7 @@ export function CheckoutView() {
           {step === 3 && orderType && (
             <div className="space-y-4 sm:space-y-5 min-w-0">
               {/* Review Summary Card */}
-              <section className="bg-white border border-[#E7DDD5] rounded-2xl p-4 sm:p-6 space-y-4 min-w-0">
+              <section className="bg-white/90 backdrop-blur-sm border border-[#EBDDD8] rounded-3xl shadow-[0_24px_50px_-36px_rgba(184,107,119,0.55)] p-4 sm:p-6 space-y-4 min-w-0">
                 <h2 className="font-display text-lg sm:text-xl font-semibold text-[#231F20]">
                   {tr('Check Your Order', 'অর্ডারের তথ্য মিলিয়ে নিন')}
                 </h2>
@@ -1207,7 +1231,7 @@ export function CheckoutView() {
               </section>
 
               {/* Payment Method Card */}
-              <section className="bg-white border border-[#E7DDD5] rounded-2xl p-4 sm:p-6 space-y-4 min-w-0">
+              <section className="bg-white/90 backdrop-blur-sm border border-[#EBDDD8] rounded-3xl shadow-[0_24px_50px_-36px_rgba(184,107,119,0.55)] p-4 sm:p-6 space-y-4 min-w-0">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <h2 className="font-display text-lg sm:text-xl font-semibold text-[#231F20]">
                     {tr('Payment Method', 'পেমেন্টের পদ্ধতি')}
@@ -1267,7 +1291,7 @@ export function CheckoutView() {
         </div>
 
         {/* Desktop Sticky Order Summary Sidebar */}
-        <aside className="hidden lg:block lg:col-span-5 xl:col-span-4 lg:sticky lg:top-24 self-start bg-white border border-[#E7DDD5] rounded-2xl p-5 xl:p-6 space-y-4 min-w-0">
+        <aside className="hidden lg:block lg:col-span-5 xl:col-span-4 lg:sticky lg:top-24 self-start bg-white/90 backdrop-blur-sm border border-[#EBDDD8] rounded-3xl shadow-[0_24px_50px_-36px_rgba(184,107,119,0.55)] p-5 xl:p-6 space-y-4 min-w-0">
           <h2 className="font-display text-xl font-semibold text-[#231F20]">
             {tr('Order Summary', 'অর্ডার সামারি')}
           </h2>
@@ -1463,6 +1487,7 @@ export function CheckoutView() {
           )}
         </div>
       </div>
+    </div>
     </div>
   );
 }

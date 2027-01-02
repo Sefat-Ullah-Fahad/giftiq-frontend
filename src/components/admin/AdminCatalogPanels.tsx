@@ -38,6 +38,7 @@ import type {
   ReadyMadeBox,
   RibbonColor,
   RibbonType,
+  SelectedProductItem,
   WrappingPaper,
 } from '@/types';
 
@@ -629,7 +630,6 @@ export function ProductsPanel({
       basePrice,
       stock: totalStock,
       inStock: form.inStock,
-      isAvailable: form.inStock,
       isFeatured: form.isFeatured,
       dimensions: form.dimensionsText.trim(),
       dimensionsCm,
@@ -673,6 +673,19 @@ export function ProductsPanel({
       await api.adminUpdateProduct(p.id, { inStock: !inStock });
       await refreshCatalog();
     });
+
+  // isAvailable = shown on the storefront (independent of stock).
+  const toggleProductVisibility = (p: Product) =>
+    runAdminAction(
+      notify,
+      async () => {
+        await api.adminUpdateProduct(p.id, { isAvailable: !p.isAvailable });
+        await refreshCatalog();
+      },
+      p.isAvailable
+        ? tr(`${p.name} is now hidden from the site.`, `${p.name} এখন সাইটে দেখাবে না।`)
+        : tr(`${p.name} is now shown on the site.`, `${p.name} এখন সাইটে দেখাবে।`)
+    );
 
   const deleteProduct = async (p: Product) => {
     if (!await confirmAction(tr(`"${p.name}" will be deleted. This cannot be undone.`, `"${p.name}" মুছে যাবে। এটি আর ফেরত আনা যাবে না।`))) return;
@@ -1281,6 +1294,7 @@ export function ProductsPanel({
                 {!lockedCategory && <th className="py-2.5 px-3">{tr('Category', 'ক্যাটাগরি')}</th>}
                 <th className="py-2.5 px-3 text-right">{tr('Price', 'দাম')}</th>
                 <th className="py-2.5 px-3">{tr('Stock', 'স্টক')}</th>
+                <th className="py-2.5 px-3">{tr('On site', 'সাইটে')}</th>
                 <th className="py-2.5 px-4 text-right">{tr('Actions', 'অ্যাকশন')}</th>
               </tr>
             </thead>
@@ -1288,7 +1302,7 @@ export function ProductsPanel({
               {filtered.length === 0 ? (
                 <tr>
                   <td
-                    colSpan={lockedCategory ? 6 : 7}
+                    colSpan={lockedCategory ? 7 : 8}
                     className="py-10 text-center text-sm text-[#64748B]"
                   >
                     {lockedCategory
@@ -1362,6 +1376,35 @@ export function ProductsPanel({
                             : tr('Out of stock', 'শেষ')}
                         </button>
                       </td>
+                      <td className="py-2.5 px-3">
+                        <button
+                          type="button"
+                          role="switch"
+                          aria-checked={p.isAvailable}
+                          aria-label={tr(`Show ${p.name} on site`, `${p.name} সাইটে দেখান`)}
+                          onClick={() => void toggleProductVisibility(p)}
+                          className="inline-flex items-center gap-2 cursor-pointer group"
+                        >
+                          <span
+                            className={`relative inline-flex h-5 w-9 shrink-0 rounded-full transition-colors ${
+                              p.isAvailable ? 'bg-[#16A34A]' : 'bg-[#CBD5E1]'
+                            }`}
+                          >
+                            <span
+                              className={`absolute top-0.5 left-0.5 h-4 w-4 rounded-full bg-white shadow transition-transform ${
+                                p.isAvailable ? 'translate-x-4' : ''
+                              }`}
+                            />
+                          </span>
+                          <span
+                            className={`text-xs font-medium whitespace-nowrap ${
+                              p.isAvailable ? 'text-[#166534]' : 'text-[#64748B]'
+                            }`}
+                          >
+                            {p.isAvailable ? tr('Shown', 'দেখাচ্ছে') : tr('Hidden', 'লুকানো')}
+                          </span>
+                        </button>
+                      </td>
                       <td className="py-2.5 px-4">
                         <div className="flex items-center justify-end gap-2">
                           <button
@@ -1397,6 +1440,8 @@ export function ProductsPanel({
 export function ReadyMadePanel({ catalog, refreshCatalog, notify, tr }: PanelProps) {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  // What goes inside the box — fixed by the admin, shoppers cannot change it.
+  const [items, setItems] = useState<SelectedProductItem[]>([]);
   const [form, setForm] = useState({
     name: '',
     occasion: '',
@@ -1410,6 +1455,7 @@ export function ReadyMadePanel({ catalog, refreshCatalog, notify, tr }: PanelPro
 
   const resetForm = () => {
     setEditingId(null);
+    setItems([]);
     setForm({
       name: '',
       occasion: '',
@@ -1424,6 +1470,7 @@ export function ReadyMadePanel({ catalog, refreshCatalog, notify, tr }: PanelPro
 
   const startEdit = (rm: ReadyMadeBox) => {
     setEditingId(rm.id);
+    setItems((rm.items || []).map((it) => ({ ...it })));
     setForm({
       name: rm.name,
       occasion: rm.occasion || '',
@@ -1445,6 +1492,13 @@ export function ReadyMadePanel({ catalog, refreshCatalog, notify, tr }: PanelPro
           if (saving) return;
           const validImage = validateRequiredImage(form.image, tr, notify);
           if (!validImage) return;
+          if (items.length === 0) {
+            notify(
+              tr('Add at least one item inside the box.', 'বক্সের ভেতরে অন্তত একটি আইটেম যোগ করুন।'),
+              'error'
+            );
+            return;
+          }
 
           const originalRaw = form.originalPrice.trim();
           const payload: ReadyMadePayload = {
@@ -1461,6 +1515,7 @@ export function ReadyMadePanel({ catalog, refreshCatalog, notify, tr }: PanelPro
             image: validImage,
             boxId: form.boxId,
             wrappingPaperId: form.wrappingPaperId,
+            items,
           };
 
           setSaving(true);
@@ -1574,6 +1629,13 @@ export function ReadyMadePanel({ catalog, refreshCatalog, notify, tr }: PanelPro
             folder="ready-made"
             className="sm:col-span-2"
           />
+          <ReadyMadeItemsPicker
+            catalog={catalog}
+            items={items}
+            onChange={setItems}
+            boxPrice={Number(form.price) || 0}
+            tr={tr}
+          />
           <div className="sm:col-span-2 lg:col-span-4 flex flex-col sm:flex-row gap-3 items-stretch sm:items-end">
             <div className="flex-1">
               <label className={LABEL_CLS}>{tr('Description (optional)', 'বিবরণ (ঐচ্ছিক)')}</label>
@@ -1614,7 +1676,12 @@ export function ReadyMadePanel({ catalog, refreshCatalog, notify, tr }: PanelPro
                     <span className="font-medium text-[#0F172A]">{rm.name}</span>
                   </div>
                 </td>
-                <td className="py-2.5 px-3 text-xs text-[#475569]">{rm.occasion}</td>
+                <td className="py-2.5 px-3 text-xs text-[#475569]">
+                  <p>{rm.occasion}</p>
+                  <p className="text-[0.6875rem] text-[#94A3B8] tabular-nums">
+                    {(rm.items || []).reduce((n, it) => n + it.quantity, 0)} {tr('items inside', 'টি আইটেম')}
+                  </p>
+                </td>
                 <td className="py-2.5 px-3 text-right text-xs font-medium tabular-nums">
                   {formatBDT(rm.price)}
                 </td>
@@ -1670,6 +1737,190 @@ export function ReadyMadePanel({ catalog, refreshCatalog, notify, tr }: PanelPro
           </tbody>
         </table>
       </div>
+    </div>
+  );
+}
+
+function ReadyMadeItemsPicker({
+  catalog,
+  items,
+  onChange,
+  boxPrice,
+  tr,
+}: {
+  catalog: CatalogSnapshot;
+  items: SelectedProductItem[];
+  onChange: (next: SelectedProductItem[]) => void;
+  boxPrice: number;
+  tr: (en: string, bn: string) => string;
+}) {
+  const products = catalog.products;
+  const [productId, setProductId] = useState('');
+  const [variantId, setVariantId] = useState('');
+  const [qty, setQty] = useState(1);
+  const picked = products.find((p) => p.id === productId);
+
+  const lookup = (it: SelectedProductItem) => {
+    const product = products.find((p) => p.id === it.productId);
+    const variant = product?.variants.find((v) => v.id === it.variantId);
+    return { product, variant };
+  };
+
+  const itemsTotal = items.reduce((sum, it) => sum + (lookup(it).variant?.price ?? 0) * it.quantity, 0);
+
+  const add = () => {
+    if (!picked) return;
+    const vId = variantId || picked.variants[0]?.id;
+    if (!vId) return;
+    const q = Math.min(50, Math.max(1, Math.round(qty) || 1));
+    const existing = items.findIndex((it) => it.productId === picked.id && it.variantId === vId);
+    if (existing >= 0) {
+      onChange(
+        items.map((it, i) => (i === existing ? { ...it, quantity: Math.min(50, it.quantity + q) } : it))
+      );
+    } else {
+      onChange([...items, { productId: picked.id, variantId: vId, quantity: q }]);
+    }
+    setProductId('');
+    setVariantId('');
+    setQty(1);
+  };
+
+  const setQuantity = (index: number, q: number) =>
+    onChange(items.map((it, i) => (i === index ? { ...it, quantity: Math.min(50, Math.max(1, q)) } : it)));
+
+  return (
+    <div className="sm:col-span-2 lg:col-span-4 rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] p-3.5 space-y-3">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <p className="text-sm font-semibold text-[#0F172A]">
+          {tr("What's inside the box *", 'বক্সের ভেতরে কী কী থাকবে *')}
+        </p>
+        <p className="text-xs text-[#64748B]">
+          {tr('Shoppers get exactly these items; they cannot change them.', 'কাস্টমার ঠিক এই আইটেমগুলোই পাবে, পরিবর্তন করতে পারবে না।')}
+        </p>
+      </div>
+
+      <div className="grid grid-cols-1 sm:grid-cols-[minmax(0,2fr)_minmax(0,1.3fr)_5.5rem_auto] gap-2.5 items-end">
+        <div>
+          <label className={LABEL_CLS}>{tr('Product', 'পণ্য')}</label>
+          <select
+            value={productId}
+            onChange={(e) => {
+              setProductId(e.target.value);
+              setVariantId('');
+            }}
+            className={INPUT_CLS}
+          >
+            <option value="">{tr('Choose a product…', 'পণ্য বাছাই করুন…')}</option>
+            {products.map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.name}
+                {!p.isAvailable ? ` (${tr('hidden', 'লুকানো')})` : ''}
+              </option>
+            ))}
+          </select>
+        </div>
+        <div>
+          <label className={LABEL_CLS}>{tr('Size / Option', 'সাইজ / ধরন')}</label>
+          <select
+            value={variantId || picked?.variants[0]?.id || ''}
+            onChange={(e) => setVariantId(e.target.value)}
+            disabled={!picked}
+            className={`${INPUT_CLS} disabled:opacity-60`}
+          >
+            {!picked && <option value="">—</option>}
+            {picked?.variants.map((v) => (
+              <option key={v.id} value={v.id}>
+                {v.label} · {formatBDT(v.price)}
+              </option>
+            ))}
+          </select>
+        </div>
+        <div>
+          <label className={LABEL_CLS}>{tr('Qty', 'পরিমাণ')}</label>
+          <input
+            type="number"
+            min={1}
+            max={50}
+            value={qty}
+            onChange={(e) => setQty(Number(e.target.value))}
+            className={`${INPUT_CLS} tabular-nums`}
+          />
+        </div>
+        <button type="button" onClick={add} disabled={!picked} className={`${BTN_GHOST} disabled:opacity-50 disabled:cursor-not-allowed justify-center`}>
+          <Plus className="w-4 h-4" />
+          <span>{tr('Add item', 'যোগ করুন')}</span>
+        </button>
+      </div>
+
+      {items.length === 0 ? (
+        <p className="text-xs text-[#94A3B8] py-2">
+          {tr('No items yet. Pick a product above and click "Add item".', 'এখনো কোনো আইটেম নেই। উপরে থেকে পণ্য বাছাই করে "যোগ করুন" চাপুন।')}
+        </p>
+      ) : (
+        <ul className="divide-y divide-[#E2E8F0] rounded-md border border-[#E2E8F0] bg-white">
+          {items.map((it, i) => {
+            const { product, variant } = lookup(it);
+            return (
+              <li key={`${it.productId}-${it.variantId}`} className="flex flex-wrap items-center gap-x-3 gap-y-2 px-3 py-2">
+                <ImageThumb src={product?.image} alt={product?.name || ''} fallbackColor={product?.secondaryColor} />
+                <div className="min-w-0 flex-1 basis-[9rem]">
+                  <p className="text-sm font-medium text-[#0F172A] line-clamp-2 break-words">
+                    {product?.name || tr('Deleted product', 'মুছে ফেলা পণ্য')}
+                  </p>
+                  <p className="text-xs text-[#64748B] tabular-nums">
+                    {variant ? `${variant.label} · ${formatBDT(variant.price)}` : tr('Option not found', 'ধরন পাওয়া যায়নি')}
+                    {product && !product.isAvailable ? ` · ${tr('hidden on site', 'সাইটে লুকানো')}` : ''}
+                  </p>
+                </div>
+                <div className="ml-auto flex items-center gap-2">
+                <div className="flex items-center rounded-md border border-[#E2E8F0]">
+                  <button
+                    type="button"
+                    onClick={() => setQuantity(i, it.quantity - 1)}
+                    disabled={it.quantity <= 1}
+                    className="px-2 py-1 text-[#475569] hover:bg-[#F1F5F9] disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
+                    aria-label={tr('Decrease', 'কমান')}
+                  >
+                    −
+                  </button>
+                  <span className="w-7 text-center text-sm tabular-nums">{it.quantity}</span>
+                  <button
+                    type="button"
+                    onClick={() => setQuantity(i, it.quantity + 1)}
+                    disabled={it.quantity >= 50}
+                    className="px-2 py-1 text-[#475569] hover:bg-[#F1F5F9] disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
+                    aria-label={tr('Increase', 'বাড়ান')}
+                  >
+                    +
+                  </button>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => onChange(items.filter((_, j) => j !== i))}
+                  className="p-1.5 text-[#991B1B] hover:bg-[#FEE2E2] rounded-md cursor-pointer"
+                  aria-label={tr('Remove item', 'আইটেম সরান')}
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                </button>
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+
+      {items.length > 0 && (
+        <p className="text-xs text-[#475569] tabular-nums">
+          {tr('Items value', 'আইটেমগুলোর দাম')}: <span className="font-semibold">{formatBDT(itemsTotal)}</span>
+          {boxPrice > 0 && (
+            <>
+              {' · '}
+              {tr('Box price', 'বক্সের দাম')}: <span className="font-semibold">{formatBDT(boxPrice)}</span>
+            </>
+          )}
+        </p>
+      )}
     </div>
   );
 }

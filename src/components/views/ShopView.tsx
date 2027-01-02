@@ -46,8 +46,10 @@ export function ShopView({ initialCategory }: { initialCategory?: string }) {
 
   const chipItems = useMemo(() => {
     if (!catalog) return [];
+    // Products the admin hid from the site are not listed.
+    const visibleTotal = catalog.products.filter((p) => p.isAvailable).length;
     return [
-      { key: 'all', label: tr(`All (${catalog.products.length})`, `সব (${num(catalog.products.length)})`) },
+      { key: 'all', label: tr(`All (${visibleTotal})`, `সব (${num(visibleTotal)})`) },
       ...activeCategories.map((c) => ({ key: c.slug, label: categoryShort(c.slug, c.shortName) })),
     ];
   }, [catalog, activeCategories, tr, num, categoryShort]);
@@ -56,6 +58,7 @@ export function ShopView({ initialCategory }: { initialCategory?: string }) {
     if (!catalog) return [];
     const q = search.trim().toLowerCase();
     const list = catalog.products.filter((p) => {
+      if (!p.isAvailable) return false;
       const catMatch = activeCat === 'all' || p.category === activeCat;
       const qMatch =
         !q ||

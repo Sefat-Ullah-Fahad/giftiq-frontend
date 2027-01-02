@@ -36,7 +36,9 @@ export function ProductDetailView({ slug }: { slug: string }) {
   const { user } = useStore();
 
   const product = useMemo(
-    () => catalog?.products.find((p) => p.slug === slug) || catalog?.products[0],
+    () =>
+      catalog?.products.find((p) => p.slug === slug && p.isAvailable) ||
+      catalog?.products.find((p) => p.isAvailable),
     [catalog, slug]
   );
 
@@ -66,7 +68,7 @@ export function ProductDetailView({ slug }: { slug: string }) {
   const activeVariant = product.variants.find((v) => v.id === variantId) || product.variants[0];
   const category = catalog.categories.find((c) => c.slug === product.category);
   const related = catalog.products
-    .filter((p) => p.category === product.category && p.id !== product.id)
+    .filter((p) => p.isAvailable && p.category === product.category && p.id !== product.id)
     .slice(0, 4);
 
   // Only categories the admin put in the gift box builder can be added to a box.

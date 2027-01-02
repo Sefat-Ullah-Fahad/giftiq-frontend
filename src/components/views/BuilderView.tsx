@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   AlertCircle,
+  ArrowRight,
   Bookmark,
   ChevronDown,
   ChevronUp,
@@ -24,7 +25,10 @@ import {
 } from '@/lib/capacityEngine';
 import { calculateGiftBoxPrice, findProductAndVariant } from '@/lib/format';
 import type { BoxColorKey, CardDesign, GiftBoxItem, MessageCardConfig } from '@/types';
+import type { BuilderStepDef } from '@/lib/builderSteps';
 import { ProductCard } from '@/components/ProductCard';
+import { ProductArtwork } from '@/components/VisualAsset';
+import { BrandBackdrop } from '@/components/BrandBackdrop';
 import { GiftBoxPreview } from '@/components/GiftBoxPreview';
 import { MessageCardPreview } from '@/components/MessageCardPreview';
 import { BoxOptionCard } from '@/components/builder/BoxOptionCard';
@@ -87,7 +91,7 @@ export function BuilderView({ initialStep }: { initialStep?: number }) {
     navigate,
     notify,
   } = useStore();
-  const { tr, num, price } = useLanguage();
+  const { tr, num, price, lang } = useLanguage();
 
   const [boxColorFilter, setBoxColorFilter] = useState<BoxColorKey | 'all'>('all');
   const [searchQuery, setSearchQuery] = useState('');
@@ -183,7 +187,7 @@ export function BuilderView({ initialStep }: { initialStep?: number }) {
 
   const activeCategoryProducts = useMemo(() => {
     if (!catalog || !activeStepDef.category) return [];
-    return catalog.products.filter((p) => p.category === activeStepDef.category);
+    return catalog.products.filter((p) => p.isAvailable && p.category === activeStepDef.category);
   }, [catalog, activeStepDef.category]);
 
   const subcategories = useMemo(() => {
@@ -365,10 +369,14 @@ export function BuilderView({ initialStep }: { initialStep?: number }) {
   const selectedRibbonType = catalog.ribbonTypes.find((r) => r.id === builderConfig.ribbonTypeId) || null;
   const selectedRibbonColor = catalog.ribbonColors.find((c) => c.id === builderConfig.ribbonColorId) || null;
   const selectedCard = catalog.cardDesigns.find((c) => c.id === builderConfig.messageCard.designId) || null;
-  const progressPercent = Math.round((Math.min(builderStep, totalSteps) / totalSteps) * 100);
 
   const getQtyInBox = (bucket: 'selectedProducts' | 'packagingExtras', productId: string, variantId: string) =>
     builderConfig[bucket].find((i) => i.productId === productId && i.variantId === variantId)?.quantity ?? 0;
+
+  const hasBoxItems = builderConfig.selectedProducts.length > 0 || builderConfig.packagingExtras.length > 0;
+  // Empties the box but keeps the box, paper, ribbon and card the customer already chose.
+  const clearBoxItems = () =>
+    setBuilderConfig((prev) => ({ ...prev, selectedProducts: [], packagingExtras: [] }));
 
   const handleAddToBagAndCheckout = () => {
     if (!builderConfig.boxId) {
@@ -522,8 +530,11 @@ export function BuilderView({ initialStep }: { initialStep?: number }) {
                 return (
                   <li
                     key={`${sel.productId}-${sel.variantId}`}
-                    className="flex items-start justify-between gap-2 text-xs"
+                    className="flex items-start justify-between gap-2.5 text-xs"
                   >
+                    <span className="w-10 h-10 shrink-0 rounded-xl overflow-hidden bg-white border border-[#F0E6E1]">
+                      <ProductArtwork product={product} fit="contain" className="w-full h-full" />
+                    </span>
                     <div className="min-w-0 flex-1">
                       <p className="font-medium text-[#231F20] truncate">{product.name}</p>
                       <p className="text-[#6F6561] truncate">{variant.label}</p>
@@ -661,11 +672,13 @@ export function BuilderView({ initialStep }: { initialStep?: number }) {
       <div className="space-y-2 pt-1">
         <Button
           variant="primary"
-          size="md"
+          size="lg"
           fullWidth
           onClick={handleAddToBagAndCheckout}
           disabled={!builderConfig.boxId}
           leftIcon={<ShoppingBag className="w-4 h-4" />}
+          rightIcon={<ArrowRight className="w-4 h-4" />}
+          className="rounded-2xl shadow-[0_14px_28px_-16px_rgba(184,107,119,0.95)]"
         >
           {tr('Add Gift Box to Bag', 'গিফট বক্স ব্যাগে যোগ করুন')}
         </Button>
@@ -693,65 +706,43 @@ export function BuilderView({ initialStep }: { initialStep?: number }) {
     </div>
   );
 
+  const heading = stepHeading(activeStepDef, tr, lang === 'bn');
+
   return (
+    <div className="relative isolate">
+      <BrandBackdrop />
+
     <div className="max-w-[90rem] mx-auto px-4 sm:px-6 lg:px-8 py-6 lg:py-8 pb-28 lg:pb-12">
-      {/* Top Progress Header */}
+      {/* Page header */}
       <div className="mb-5 lg:mb-7">
-        <div className="flex items-end justify-between gap-4">
-          <div className="min-w-0">
-            <p className="inline-flex items-center gap-2 text-xs xl:text-sm font-medium text-[#8A756E] tabular-nums">
-              <span className="px-2 py-0.5 rounded-full bg-[#F7ECEE] text-[#9F5561] font-semibold">
-                {tr(
-                  `Step ${builderStep} of ${totalSteps}`,
-                  `ধাপ ${num(builderStep)} / ${num(totalSteps)}`
-                )}
-              </span>
-              <span className="hidden min-[380px]:inline">{tr('Build Your Gift Box', 'নিজের মতো গিফট বক্স সাজান')}</span>
-            </p>
-            <h1 className="mt-2 font-display text-[1.625rem] min-[400px]:text-3xl sm:text-4xl font-semibold text-[#231F20] text-balance">
-              {activeStepDef.label}
-            </h1>
-          </div>
-          <p className="hidden sm:block shrink-0 text-right">
-            <span className="block font-display text-3xl font-semibold text-[#231F20] tabular-nums leading-none">
-              {num(progressPercent)}%
-            </span>
-            <span className="text-xs text-[#8A7E79]">{tr('done', 'হয়েছে')}</span>
-          </p>
-        </div>
-        {/* Segmented progress: one segment per step */}
-        <div
-          className="mt-4 grid gap-1 sm:gap-1.5"
-          style={{ gridTemplateColumns: `repeat(${totalSteps}, minmax(0, 1fr))` }}
-          aria-hidden="true"
-        >
-          {Array.from({ length: totalSteps }, (_, i) => {
-            const n = i + 1;
-            const tone =
-              n === builderStep
-                ? 'bg-[#231F20]'
-                : isStepCompleted(n)
-                ? 'bg-[#B86B77]'
-                : n < builderStep
-                ? 'bg-[#E3C9CD]'
-                : 'bg-[#EAE0D6]';
-            return <span key={n} className={`h-1.5 rounded-full transition-colors duration-300 ${tone}`} />;
-          })}
-        </div>
+        <p className="inline-flex items-center gap-2 rounded-full bg-white/80 border border-[#EBD3D7] pl-1 pr-3 py-1 text-xs xl:text-sm font-medium text-[#7A6A65] tabular-nums shadow-[0_6px_18px_-14px_rgba(184,107,119,0.8)]">
+          <span className="px-2 py-0.5 rounded-full bg-[#B86B77] text-white font-semibold">
+            {tr(`Step ${builderStep} of ${totalSteps}`, `ধাপ ${num(builderStep)} / ${num(totalSteps)}`)}
+          </span>
+          <span className="hidden min-[380px]:inline">{tr('Build Your Gift Box', 'নিজের মতো গিফট বক্স সাজান')}</span>
+        </p>
+        <h1 className="mt-3 font-display text-[1.625rem] min-[400px]:text-3xl sm:text-4xl xl:text-[2.75rem] font-semibold text-[#231F20] text-balance leading-[1.1]">
+          {heading.before}
+          <span className="text-[#B86B77]">{heading.accent}</span>
+          {heading.after}
+        </h1>
+        <p className="mt-2 text-sm xl:text-base text-[#6F6561] max-w-2xl">{heading.sub}</p>
       </div>
 
       {/* Main 3-Column Builder Grid */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-7 items-start">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-5 xl:gap-6 items-start">
         <BuilderStepRail
           steps={steps}
           activeStep={builderStep}
           hasBox={Boolean(builderConfig.boxId)}
           isCompleted={isStepCompleted}
           onGoStep={handleGoStep}
+          specialStep={fixedOn.card ? messageCardStep : undefined}
+          specialDone={builderConfig.messageCard.message.trim().length > 0}
         />
 
         {/* CENTER: Step Content */}
-        <section className="lg:col-span-6 xl:col-span-7 min-w-0">
+        <section className="lg:col-span-5 xl:col-span-7 min-w-0 bg-white/90 backdrop-blur-sm border border-[#EBDDD8] rounded-3xl p-3.5 sm:p-5 xl:p-6 shadow-[0_24px_50px_-36px_rgba(184,107,119,0.55)]">
           <AnimatePresence mode="wait" initial={false}>
             <motion.div
               key={builderStep}
@@ -763,12 +754,6 @@ export function BuilderView({ initialStep }: { initialStep?: number }) {
               {/* BOX STEP */}
               {activeStepDef.kind === 'box' && (
                 <div>
-                  <p className="text-sm xl:text-base text-[#6F6561] mb-4">
-                    {tr(
-                      'Pick a box to start. Each box shows its size and price.',
-                      'শুরু করতে একটি বক্স বেছে নিন। প্রতিটি বক্সের মাপ ও দাম সাথেই দেওয়া আছে।'
-                    )}
-                  </p>
                   <div className="mb-5">
                     <FilterChipBar
                       items={availableBoxColorTabs}
@@ -844,12 +829,6 @@ export function BuilderView({ initialStep }: { initialStep?: number }) {
               {/* WRAPPING PAPER STEP */}
               {activeStepDef.kind === 'wrap' && (
                 <div>
-                  <p className="text-sm xl:text-base text-[#6F6561] mb-4 sm:mb-5">
-                    {tr(
-                      'Pick a wrapping paper. Tap one to see it on your box in the preview.',
-                      'একটি র‍্যাপিং পেপার বেছে নিন। যেকোনো পেপারে ট্যাপ করলে প্রিভিউতে আপনার বক্সের ওপর সেটি দেখতে পাবেন।'
-                    )}
-                  </p>
                   <div className="lg:hidden mb-5">
                     <GiftBoxPreview config={builderConfig} catalog={catalog} compact />
                   </div>
@@ -1043,7 +1022,7 @@ export function BuilderView({ initialStep }: { initialStep?: number }) {
 
                   <div className="flex flex-col sm:flex-row sm:items-center gap-3 mb-4">
                     <div className="relative flex-1">
-                      <Search className="w-4 h-4 text-[#8A7E79] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                      <Search className="w-4 h-4 text-[#A08F89] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                       <Input
                         type="search"
                         value={searchQuery}
@@ -1052,7 +1031,7 @@ export function BuilderView({ initialStep }: { initialStep?: number }) {
                           `Search ${activeStepDef.label.toLowerCase()}…`,
                           `${activeStepDef.label} খুঁজুন…`
                         )}
-                        className="pl-9 py-2"
+                        className="pl-10 py-2.5 rounded-full bg-[#FBF7F5] border-[#EDE2DC]"
                       />
                     </div>
                     <div className="flex items-center justify-between sm:justify-end gap-3 shrink-0">
@@ -1067,7 +1046,7 @@ export function BuilderView({ initialStep }: { initialStep?: number }) {
                           {tr('Fits my box', 'আমার বক্সে আঁটবে')} ({num(activeCategoryProducts.length - incompatibleHiddenCount)})
                         </label>
                       )}
-                      <span className="text-xs text-[#6F6561] tabular-nums whitespace-nowrap">
+                      <span className="px-2.5 py-1 rounded-full bg-[#F7ECEE] text-xs font-medium text-[#9F5561] tabular-nums whitespace-nowrap">
                         {num(visibleProducts.length)} {tr('items', 'টি পণ্য')}
                       </span>
                     </div>
@@ -1101,7 +1080,7 @@ export function BuilderView({ initialStep }: { initialStep?: number }) {
                     </div>
                   ) : (
                     <>
-                      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-2 xl:grid-cols-3 gap-2.5 sm:gap-4">
+                      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-2 xl:grid-cols-3 gap-2.5 sm:gap-3.5">
                         {visibleProducts.slice(0, visibleLimit).map((product) => {
                           const bucket = isExtrasStep ? 'packagingExtras' : 'selectedProducts';
                           return (
@@ -1348,24 +1327,26 @@ export function BuilderView({ initialStep }: { initialStep?: number }) {
 
         {/* RIGHT: Sticky Live Order Summary */}
         <aside className="hidden lg:block lg:col-span-4 xl:col-span-3 sticky top-24 self-start">
-          <div className="flex flex-col bg-white border border-[#E7DDD5] rounded-2xl shadow-[0_14px_34px_-22px_rgba(35,31,32,0.2)] max-h-[calc(100dvh-8rem)] overflow-hidden">
-            <div className="flex items-center justify-between gap-2 px-4 pt-4 pb-3 shrink-0">
+          <div className="flex flex-col bg-white/95 backdrop-blur-sm border border-[#EBDDD8] rounded-3xl shadow-[0_24px_50px_-34px_rgba(184,107,119,0.6)] max-h-[calc(100dvh-8rem)] overflow-hidden">
+            <div className="flex items-center justify-between gap-2 px-4 xl:px-5 pt-4 pb-3 shrink-0">
               <h2 className="font-display text-lg xl:text-xl font-semibold text-[#231F20]">
                 {tr('Your Gift Box', 'আপনার গিফট বক্স')}
               </h2>
-              {breakdown.itemCount > 0 && (
-                <span className="px-2 py-0.5 rounded-full bg-[#F4EDE7] text-[0.6875rem] font-semibold text-[#5A514D] tabular-nums">
-                  {tr(
-                    `${breakdown.itemCount} gift${breakdown.itemCount === 1 ? '' : 's'}`,
-                    `${num(breakdown.itemCount)}টি উপহার`
-                  )}
-                </span>
+              {hasBoxItems && (
+                <button
+                  type="button"
+                  onClick={clearBoxItems}
+                  className="inline-flex items-center gap-1 text-xs font-medium text-[#8E817A] hover:text-[#9E3D47] transition-colors cursor-pointer"
+                >
+                  <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
+                  {tr('Clear all', 'সব সরান')}
+                </button>
               )}
             </div>
-            <div className="flex-1 min-h-0 overflow-y-auto scroll-subtle px-4 pb-4">
+            <div className="flex-1 min-h-0 overflow-y-auto scroll-subtle px-4 xl:px-5 pb-4">
               {renderSummaryBody(false)}
             </div>
-            <div className="shrink-0 px-4 pb-4 bg-white shadow-[0_-10px_18px_-14px_rgba(35,31,32,0.25)]">
+            <div className="shrink-0 px-4 xl:px-5 pb-4 bg-white shadow-[0_-10px_18px_-14px_rgba(35,31,32,0.25)]">
               {renderSummaryFooter()}
             </div>
           </div>
@@ -1466,5 +1447,32 @@ export function BuilderView({ initialStep }: { initialStep?: number }) {
         }}
       />
     </div>
+    </div>
   );
+}
+
+type Tr = (en: string, bn: string) => string;
+
+/** Page title for each step, with the step's own name picked out in the brand colour. */
+function stepHeading(
+  step: BuilderStepDef,
+  tr: Tr,
+  bn: boolean
+): { before: string; accent: string; after: string; sub: string } {
+  const make = (enBefore: string, bnAfter: string, sub: string) =>
+    bn ? { before: '', accent: step.label, after: bnAfter, sub } : { before: enBefore, accent: step.label, after: '', sub };
+  switch (step.kind) {
+    case 'box':
+      return bn
+        ? { before: '', accent: 'গিফট বক্স', after: ' বেছে নিন', sub: 'শুরু করতে একটি বক্স বেছে নিন। প্রতিটি বক্সের মাপ ও দাম সাথেই দেওয়া আছে।' }
+        : { before: 'Choose your ', accent: 'Gift Box', after: '', sub: 'Pick a box to start. Each box shows its size and price.' };
+    case 'wrap':
+      return make('Pick a ', ' বেছে নিন', tr('Tap a paper to see it on your box in the preview.', 'যেকোনো পেপারে ট্যাপ করলে প্রিভিউতে আপনার বক্সের ওপর সেটি দেখতে পাবেন।'));
+    case 'ribbon':
+      return make('Add a ', ' যোগ করুন', tr('Choose the ribbon, its colour and a bow. This step is optional.', 'রিবন, তার রঙ আর বো বেছে নিন। এই ধাপটা ঐচ্ছিক।'));
+    case 'card':
+      return make('Write a ', ' লিখুন', tr('Pick a card and write a few words. We print it and put it in the box.', 'একটা কার্ড বেছে নিয়ে কয়েকটা কথা লিখুন। আমরা সেটা প্রিন্ট করে বক্সে দিয়ে দেব।'));
+    default:
+      return make('Add products to ', ' থেকে পণ্য যোগ করুন', tr('Choose your favourite items. Everything you add appears in your box on the right.', 'পছন্দের জিনিস বেছে নিন। যা যোগ করবেন, তা পাশের বক্সে দেখা যাবে।'));
+  }
 }

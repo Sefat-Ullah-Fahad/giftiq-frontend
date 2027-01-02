@@ -2,7 +2,24 @@
 
 import React, { memo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { AlertCircle, ArrowLeft, ArrowRight, Check, ShoppingBag, X } from 'lucide-react';
+import {
+  AlertCircle,
+  ArrowLeft,
+  ArrowRight,
+  Candy,
+  Check,
+  Gem,
+  Gift,
+  Mail,
+  Package,
+  Ribbon,
+  Scroll,
+  Shirt,
+  ShoppingBag,
+  ShoppingBasket,
+  X,
+  type LucideIcon,
+} from 'lucide-react';
 import type { BoxFullAlert } from '@/context/StoreContext';
 import { useLanguage } from '@/context/LanguageContext';
 import { formatDimsCm, formatWeight, type BoxUpgradeOption } from '@/lib/capacityEngine';
@@ -12,18 +29,36 @@ import { Button, HorizontalScrollRow, PriceText } from '@/components/ui';
 
 export type { BuilderStepDef } from '@/lib/builderSteps';
 
+/** A small picture for each builder step; product steps get one that suits their category name. */
+function stepIcon(st: BuilderStepDef): LucideIcon {
+  if (st.kind === 'box') return Package;
+  if (st.kind === 'wrap') return Scroll;
+  if (st.kind === 'ribbon') return Ribbon;
+  if (st.kind === 'card') return Mail;
+  const key = `${st.category || ''} ${st.label}`.toLowerCase();
+  if (/choc|sweet|candy|cake|snack/.test(key)) return Candy;
+  if (/jewel|ring|earring|necklace|gem/.test(key)) return Gem;
+  if (/men|fashion|cloth|shirt|wear|watch/.test(key)) return Shirt;
+  return ShoppingBasket;
+}
+
 export const BuilderStepRail = memo(function BuilderStepRail({
   steps,
   activeStep,
   hasBox,
   isCompleted,
   onGoStep,
+  specialStep,
+  specialDone,
 }: {
   steps: BuilderStepDef[];
   activeStep: number;
   hasBox: boolean;
   isCompleted: (num: number) => boolean;
   onGoStep: (num: number) => void;
+  /** Step number of the message card, when that step is on: shows the "Make it special" nudge. */
+  specialStep?: number;
+  specialDone?: boolean;
 }) {
   const { tr, num } = useLanguage();
   return (
@@ -71,18 +106,21 @@ export const BuilderStepRail = memo(function BuilderStepRail({
       </div>
 
       {/* Desktop vertical stepper */}
-      <aside className="hidden lg:block lg:col-span-2 sticky top-24">
+      <aside className="hidden lg:flex lg:col-span-3 xl:col-span-2 sticky top-24 flex-col gap-3">
         <nav
           aria-label={tr('Gift box builder steps', 'গিফট বক্স সাজানোর ধাপ')}
-          className="bg-white border border-[#E7DDD5] rounded-2xl p-2"
+          className="bg-white/85 backdrop-blur-sm border border-[#EBDDD8] rounded-3xl p-2.5 shadow-[0_18px_40px_-30px_rgba(184,107,119,0.55)]"
         >
-          <ol>
+          <ol className="space-y-0.5">
             {steps.map((st, idx) => {
               const active = st.num === activeStep;
-              const done = isCompleted(st.num);
+              const done = isCompleted(st.num) && !active;
               const locked = st.num > 1 && !hasBox;
               const isLast = idx === steps.length - 1;
-              const status = done
+              const Icon = stepIcon(st);
+              const status = active
+                ? tr('Current step', 'এখনকার ধাপ')
+                : done
                 ? tr('Done', 'হয়ে গেছে')
                 : st.required
                 ? tr('Required', 'আবশ্যক')
@@ -92,8 +130,8 @@ export const BuilderStepRail = memo(function BuilderStepRail({
                   {!isLast && (
                     <span
                       aria-hidden="true"
-                      className={`absolute left-[25px] top-[42px] bottom-[-6px] w-px ${
-                        done ? 'bg-[#E3B9C0]' : 'bg-[#EDE5DE]'
+                      className={`absolute left-[27px] top-[44px] bottom-[-4px] w-0.5 rounded-full ${
+                        done ? 'bg-[#DDA7B0]' : 'bg-[#F0E6E1]'
                       }`}
                     />
                   )}
@@ -101,38 +139,39 @@ export const BuilderStepRail = memo(function BuilderStepRail({
                     type="button"
                     onClick={() => onGoStep(st.num)}
                     aria-current={active ? 'step' : undefined}
-                    className={`relative w-full flex items-center gap-3 px-2.5 py-2 rounded-xl text-left transition-colors cursor-pointer ${
-                      active ? 'bg-[#F7F1EC]' : 'hover:bg-[#FAF6F2]'
+                    className={`relative w-full flex items-center gap-2.5 px-2 py-2 rounded-2xl text-left transition-colors cursor-pointer ${
+                      active ? 'bg-[#F7ECEE] ring-1 ring-[#E8CCD1]' : 'hover:bg-[#FBF5F3]'
                     }`}
                   >
                     <span
-                      className={`w-7 h-7 shrink-0 rounded-full inline-flex items-center justify-center text-[0.6875rem] font-semibold tabular-nums transition-colors ${
+                      className={`w-8 h-8 shrink-0 rounded-full inline-flex items-center justify-center text-xs font-semibold tabular-nums transition-colors ${
                         active
-                          ? 'bg-[#231F20] text-white ring-4 ring-[#231F20]/10'
+                          ? 'bg-[#B86B77] text-white shadow-[0_6px_14px_-6px_rgba(184,107,119,0.9)]'
                           : done
                           ? 'bg-[#B86B77] text-white'
                           : locked
-                          ? 'bg-white border border-[#E7DDD5] text-[#B3A8A2]'
-                          : 'bg-white border border-[#D9CCC1] text-[#6F6561]'
+                          ? 'bg-white border border-[#EDE3DE] text-[#B9AEA8]'
+                          : 'bg-white border border-[#E3D3CC] text-[#6F6561]'
                       }`}
                     >
-                      {done && !active ? <Check className="w-3.5 h-3.5" /> : num(st.num)}
+                      {done ? <Check className="w-4 h-4" strokeWidth={2.75} /> : num(st.num)}
                     </span>
+                    <Icon
+                      aria-hidden="true"
+                      className={`w-4 h-4 shrink-0 ${active || done ? 'text-[#B86B77]' : locked ? 'text-[#C9BDB7]' : 'text-[#8E817A]'}`}
+                    />
                     <span className="min-w-0">
                       <span
-                        className={`block text-[0.8125rem] leading-tight truncate ${
-                          active
-                            ? 'font-semibold text-[#231F20]'
-                            : locked
-                            ? 'text-[#A69B96]'
-                            : 'font-medium text-[#3F3835]'
+                        className={`block text-[0.8125rem] leading-tight line-clamp-2 break-words ${
+                          active ? 'font-semibold text-[#231F20]' : locked ? 'text-[#A69B96]' : 'font-medium text-[#3F3835]'
                         }`}
+                        title={st.short}
                       >
                         {st.short}
                       </span>
                       <span
                         className={`block text-[0.6875rem] leading-tight mt-0.5 ${
-                          done ? 'text-[#B86B77]' : st.required ? 'text-[#9F5561]' : 'text-[#A0938D]'
+                          active ? 'text-[#9F5561] font-medium' : done ? 'text-[#B86B77]' : st.required ? 'text-[#9F5561]' : 'text-[#A0938D]'
                         }`}
                       >
                         {status}
@@ -144,6 +183,33 @@ export const BuilderStepRail = memo(function BuilderStepRail({
             })}
           </ol>
         </nav>
+
+        {specialStep && activeStep !== specialStep && !specialDone && (
+          <button
+            type="button"
+            onClick={() => onGoStep(specialStep)}
+            disabled={!hasBox}
+            className="group text-left rounded-3xl border border-[#EBDDD8] bg-gradient-to-br from-[#FBEFF1] to-white p-3.5 transition-shadow hover:shadow-[0_14px_30px_-22px_rgba(184,107,119,0.7)] disabled:opacity-60 cursor-pointer disabled:cursor-not-allowed"
+          >
+            <span className="flex items-start gap-2.5">
+              <span className="w-9 h-9 shrink-0 rounded-2xl bg-[#B86B77] text-white inline-flex items-center justify-center">
+                <Gift className="w-[1.125rem] h-[1.125rem]" aria-hidden="true" />
+              </span>
+              <span className="min-w-0">
+                <span className="block text-[0.8125rem] font-semibold text-[#231F20] leading-tight">
+                  {tr('Make it special', 'আরও বিশেষ করুন')}
+                </span>
+                <span className="mt-0.5 block text-[0.6875rem] text-[#6F6561] leading-snug">
+                  {tr('Add a personal message card.', 'নিজের লেখা একটা মেসেজ কার্ড যোগ করুন।')}
+                </span>
+                <span className="mt-1.5 inline-flex items-center gap-1 text-[0.6875rem] font-semibold text-[#B86B77] group-hover:gap-1.5 transition-all">
+                  {tr('Write a message', 'মেসেজ লিখুন')}
+                  <ArrowRight className="w-3 h-3" aria-hidden="true" />
+                </span>
+              </span>
+            </span>
+          </button>
+        )}
       </aside>
     </>
   );

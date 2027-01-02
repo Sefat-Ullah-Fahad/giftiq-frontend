@@ -10,7 +10,7 @@ import { CatalogPending, FilterChipBar, SectionHeader, ShowMoreBar } from '@/com
 const ITEMS_PER_PAGE = 8;
 
 export function ReadyMadeView() {
-  const { catalog, addReadyMadeToCart, loadConfigIntoBuilder, navigate } = useStore();
+  const { catalog, addReadyMadeToCart, navigate } = useStore();
   const { tr, num } = useLanguage();
   const [occasionFilter, setOccasionFilter] = useState('All');
   const [visibleCount, setVisibleCount] = useState(ITEMS_PER_PAGE);
@@ -32,33 +32,11 @@ export function ReadyMadeView() {
     );
   }, [catalog, occasionFilter]);
 
-  const handleCustomize = useCallback(
+  const handleAddToBag = useCallback(
     (rm: ReadyMadeBox) => {
-      loadConfigIntoBuilder(
-        {
-          id: `custom-from-${rm.id}-${Date.now()}`,
-          boxId: rm.boxId,
-          wrappingPaperId: rm.wrappingPaperId,
-          ribbonTypeId: rm.ribbonTypeId,
-          ribbonColorId: rm.ribbonColorId,
-          bowStyleId: rm.bowStyleId,
-          selectedProducts: rm.items,
-          packagingExtras: rm.packagingExtras,
-          messageCard: {
-            designId: null,
-            message: '',
-            toName: '',
-            fromName: '',
-            fontFamily: 'serif',
-            fontSize: 'md',
-            fontColor: '#231F20',
-            alignment: 'center',
-          },
-        },
-        4
-      );
+      addReadyMadeToCart(rm);
     },
-    [loadConfigIntoBuilder]
+    [addReadyMadeToCart]
   );
 
   const handleOrderNow = useCallback(
@@ -78,8 +56,8 @@ export function ReadyMadeView() {
           eyebrow={tr('Gift Sets', 'গিফট সেট')}
           title={tr('Ready-Made Gift Boxes', 'রেডি-মেড গিফট বক্স')}
           description={tr(
-            'Order any box as it is, or open it in the builder to change the box, paper, ribbon or gifts.',
-            'যেকোনো বক্স যেমন আছে তেমনই অর্ডার করুন, অথবা বিল্ডারে খুলে বক্স, পেপার, রিবন বা উপহার বদলে নিন।'
+            'Ready-packed gift boxes. Each box comes exactly as shown — just order it.',
+            'আগে থেকেই সাজানো গিফট বক্স। প্রতিটি বক্স ঠিক যেমন দেখানো আছে তেমনই আসবে — শুধু অর্ডার করুন।'
           )}
           as="h1"
         />
@@ -97,8 +75,7 @@ export function ReadyMadeView() {
             edition={rm}
             catalog={catalog}
             showContents
-            customizeLabel="Edit"
-            onCustomize={handleCustomize}
+            onAddToBag={handleAddToBag}
             onOrderNow={handleOrderNow}
           />
         ))}

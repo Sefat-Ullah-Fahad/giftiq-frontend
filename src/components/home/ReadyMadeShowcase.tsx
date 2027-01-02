@@ -9,7 +9,7 @@ import { ReadyMadeCard } from '@/components/ready-made/ReadyMadeCard';
 import { Button, PageLoader, SectionHeader } from '@/components/ui';
 
 export const ReadyMadeShowcase = memo(function ReadyMadeShowcase() {
-  const { catalog, loading, navigate, addReadyMadeToCart, loadConfigIntoBuilder } = useStore();
+  const { catalog, loading, navigate, addReadyMadeToCart } = useStore();
   const { tr } = useLanguage();
 
   const featuredReadyMade = useMemo(
@@ -17,33 +17,11 @@ export const ReadyMadeShowcase = memo(function ReadyMadeShowcase() {
     [catalog]
   );
 
-  const handleCustomize = useCallback(
+  const handleAddToBag = useCallback(
     (rm: ReadyMadeBox) => {
-      loadConfigIntoBuilder(
-        {
-          id: `rm-edit-${Date.now()}`,
-          boxId: rm.boxId,
-          wrappingPaperId: rm.wrappingPaperId,
-          ribbonTypeId: rm.ribbonTypeId,
-          ribbonColorId: rm.ribbonColorId,
-          bowStyleId: rm.bowStyleId,
-          selectedProducts: rm.items,
-          packagingExtras: rm.packagingExtras,
-          messageCard: {
-            designId: null,
-            message: '',
-            toName: '',
-            fromName: '',
-            fontFamily: 'serif',
-            fontSize: 'md',
-            fontColor: '#231F20',
-            alignment: 'center',
-          },
-        },
-        4
-      );
+      addReadyMadeToCart(rm);
     },
-    [loadConfigIntoBuilder]
+    [addReadyMadeToCart]
   );
 
   const handleOrderNow = useCallback(
@@ -88,7 +66,7 @@ export const ReadyMadeShowcase = memo(function ReadyMadeShowcase() {
             key={rm.id}
             edition={rm}
             catalog={catalog}
-            onCustomize={handleCustomize}
+            onAddToBag={handleAddToBag}
             onOrderNow={handleOrderNow}
           />
         ))}

@@ -61,7 +61,7 @@ export const ProductCard = memo(function ProductCard({
           type="button"
           onClick={() => onOpenDetail?.(product.slug)}
           aria-label={onOpenDetail ? tr(`View details of ${product.name}`, `${product.name}-এর বিস্তারিত দেখুন`) : undefined}
-          className={`relative block aspect-square w-full overflow-hidden bg-white border-b border-[#F0E8E1] ${onOpenDetail ? 'cursor-pointer' : 'cursor-default'}`}
+          className={`relative block ${mode === 'builder' ? 'aspect-[4/3]' : 'aspect-square'} w-full overflow-hidden ${mode === 'builder' ? 'bg-gradient-to-b from-[#FBF3F2] to-white' : 'bg-white border-b border-[#F0E8E1]'} ${onOpenDetail ? 'cursor-pointer' : 'cursor-default'}`}
         >
           <ProductArtwork
             product={product}
@@ -81,6 +81,12 @@ export const ProductCard = memo(function ProductCard({
               {tr(`Only ${stockLeft} left`, `মাত্র ${num(stockLeft)}টি বাকি`)}
             </span>
           ) : null}
+          {mode === 'builder' && qtyInBox > 0 && (
+            <span className="inline-flex items-center gap-1 rounded-full bg-[#B86B77] px-2 py-0.5 text-[0.625rem] sm:text-[0.6875rem] font-semibold text-white shadow-sm tabular-nums">
+              <Check className="w-3 h-3" aria-hidden="true" />
+              {tr(`In box · ${qtyInBox}`, `বক্সে · ${num(qtyInBox)}`)}
+            </span>
+          )}
           {product.isFeatured && !outOfStock && (
             <span className="inline-flex items-center gap-1 rounded-full bg-white/90 px-2 py-0.5 text-[0.625rem] sm:text-[0.6875rem] font-semibold text-[#9F5561] shadow-sm">
               <Sparkles className="w-3 h-3" aria-hidden="true" />
@@ -89,17 +95,88 @@ export const ProductCard = memo(function ProductCard({
           )}
         </div>
 
-        {mode === 'shop' && (
-          <WishlistButton productId={product.id} size="sm" className="absolute top-2 right-2" />
-        )}
-        {mode === 'builder' && qtyInBox > 0 && (
-          <span className="pointer-events-none absolute top-2 right-2 inline-flex items-center gap-1 rounded-full bg-[#B86B77] px-2 py-0.5 text-[0.625rem] sm:text-[0.6875rem] font-semibold text-white shadow-sm tabular-nums">
-            <Check className="w-3 h-3" aria-hidden="true" />
-            {tr(`In box · ${qtyInBox}`, `বক্সে · ${num(qtyInBox)}`)}
-          </span>
-        )}
+        <WishlistButton productId={product.id} size="sm" className="absolute top-2 right-2" />
       </div>
 
+      {mode === 'builder' ? (
+        <div className="flex flex-col flex-1 p-3 sm:p-3.5 min-w-0">
+          <h3 className="text-[0.8125rem] sm:text-sm xl:text-[0.9375rem] leading-snug text-[#231F20] font-semibold line-clamp-2 min-h-[2.6em]">{product.name}</h3>
+          <p className="mt-0.5 text-[0.6875rem] sm:text-xs text-[#8E817A] truncate">
+            {brand || product.subcategory || '\u00A0'}
+          </p>
+
+          {product.variants.length > 1 && (
+            <select
+              aria-label={tr(`Choose an option for ${product.name}`, `${product.name}-এর সাইজ বা ধরন বেছে নিন`)}
+              value={selectedVariant?.id || ''}
+              onChange={(e) => setVariantId(e.target.value)}
+              className="mt-2 w-full text-xs sm:text-[0.8125rem] text-[#3C3532] bg-[#FBF7F5] border border-[#EDE2DC] rounded-lg px-2 py-1.5 focus:border-[#B86B77]"
+            >
+              {product.variants.map((v) => (
+                <option key={v.id} value={v.id}>
+                  {v.label}
+                </option>
+              ))}
+            </select>
+          )}
+
+          {!compat.compatible && (
+            <p className="mt-1.5 inline-flex items-start gap-1 text-xs font-medium text-[#9E3D47] leading-snug">
+              <AlertCircle className="w-3.5 h-3.5 shrink-0 mt-0.5" />
+              <span>{tr('Needs a bigger box', 'বড় বক্স লাগবে')}</span>
+            </p>
+          )}
+
+          <div className="flex-1 min-h-2" />
+          <div className="mt-2 flex flex-wrap items-center gap-1.5">
+            <PriceText amount={selectedVariant?.price ?? product.basePrice} size="md" className="text-[#B86B77]" />
+            {sizeLabel && (
+              <span className="max-w-full truncate rounded-md border border-[#EDE2DC] px-1.5 py-0.5 text-[0.625rem] sm:text-[0.6875rem] text-[#6F6561] tabular-nums">
+                {sizeLabel}
+              </span>
+            )}
+            {!outOfStock && !lowStock && (
+              <span className="ml-auto hidden min-[420px]:inline-flex items-center gap-1 rounded-full bg-[#EEF6EF] px-1.5 py-0.5 text-[0.625rem] font-medium text-[#2F6B3B]">
+                <span className="w-1.5 h-1.5 rounded-full bg-[#3E8E4F]" aria-hidden="true" />
+                {tr('In stock', 'স্টকে আছে')}
+              </span>
+            )}
+          </div>
+
+          {onAdjustBox && selectedVariant && (
+            <div className="mt-2.5">
+              {qtyInBox > 0 ? (
+                <div className="flex items-center justify-center rounded-xl bg-[#F7ECEE] p-1">
+                  <QuantityStepper
+                    value={qtyInBox}
+                    tone="rose"
+                    label={product.name}
+                    onDecrement={() => onAdjustBox(product.id, selectedVariant.id, -1)}
+                    onIncrement={() => onAdjustBox(product.id, selectedVariant.id, 1)}
+                    disableIncrement={qtyInBox >= selectedVariant.stock}
+                  />
+                </div>
+              ) : (
+                <Button
+                  variant={compat.compatible ? 'primary' : 'soft'}
+                  size="sm"
+                  fullWidth
+                  disabled={outOfStock}
+                  onClick={() => onAdjustBox(product.id, selectedVariant.id, 1)}
+                  leftIcon={compat.compatible ? <ShoppingBag className="w-3.5 h-3.5" /> : <Plus className="w-3.5 h-3.5" />}
+                  className="rounded-xl"
+                >
+                  {outOfStock
+                    ? tr('Out of stock', 'স্টক শেষ')
+                    : compat.compatible
+                    ? tr('Add to Box', 'বক্সে যোগ করুন')
+                    : tr('Needs bigger box', 'বড় বক্স লাগবে')}
+                </Button>
+              )}
+            </div>
+          )}
+        </div>
+      ) : (
       <div className="flex flex-col flex-1 p-3 sm:p-4 min-w-0">
         {brand ? (
           <p className="flex items-center gap-1 text-[0.6875rem] sm:text-xs font-semibold uppercase tracking-[0.06em] text-[#9F5561] min-w-0">
@@ -157,47 +234,10 @@ export const ProductCard = memo(function ProductCard({
           </div>
         )}
 
-        {mode === 'builder' && !compat.compatible && (
-          <p className="mt-1.5 inline-flex items-start gap-1 text-xs font-medium text-[#9E3D47] leading-snug">
-            <AlertCircle className="w-3.5 h-3.5 shrink-0 mt-0.5" />
-            <span>{tr('Needs a bigger box', 'বড় বক্স লাগবে')}</span>
-          </p>
-        )}
-
         <div className="flex-1 min-h-2" />
         <div className="pt-2.5 sm:pt-3 mt-2.5 flex flex-wrap items-center justify-between gap-1.5 sm:gap-2 border-t border-[#F0E8E1]">
           <PriceText amount={selectedVariant?.price ?? product.basePrice} size="md" />
 
-          {mode === 'builder' && onAdjustBox && selectedVariant ? (
-            qtyInBox > 0 ? (
-              <QuantityStepper
-                value={qtyInBox}
-                tone="rose"
-                label={product.name}
-                onDecrement={() => onAdjustBox(product.id, selectedVariant.id, -1)}
-                onIncrement={() => onAdjustBox(product.id, selectedVariant.id, 1)}
-                disableIncrement={qtyInBox >= selectedVariant.stock}
-              />
-            ) : (
-              <Button
-                variant={compat.compatible ? 'dark' : 'soft'}
-                size="xs"
-                disabled={outOfStock}
-                onClick={() => onAdjustBox(product.id, selectedVariant.id, 1)}
-                leftIcon={<Plus className="w-3.5 h-3.5" />}
-                className="px-2 min-[380px]:px-2.5 sm:px-3"
-              >
-                <span className="sm:hidden">
-                  {compat.compatible ? tr('Add', 'যোগ') : tr('Bigger box', 'বড় বক্স')}
-                </span>
-                <span className="hidden sm:inline">
-                  {compat.compatible
-                    ? tr('Add to Box', 'বক্সে যোগ করুন')
-                    : tr('Needs Bigger Box', 'বড় বক্স লাগবে')}
-                </span>
-              </Button>
-            )
-          ) : (
             <Button
               variant="dark"
               size="xs"
@@ -208,10 +248,10 @@ export const ProductCard = memo(function ProductCard({
             >
               {tr('Add', 'যোগ')}
             </Button>
-          )}
         </div>
 
       </div>
+      )}
     </article>
   );
 });
